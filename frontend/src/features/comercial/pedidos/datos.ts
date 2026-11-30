@@ -41,7 +41,6 @@ export interface Etapa { l: string; d: string }
 
 export interface PedidoEnCurso extends Tarjeta {
   descripcion: string;
-  entregaEstimada: string;
   etapas: Etapa[];
   etapaActual: number;
   siguiente: Aviso;
@@ -49,9 +48,13 @@ export interface PedidoEnCurso extends Tarjeta {
   fotos: string;
   datos: { l: string; v: string; a?: string; ok?: boolean }[];
   cuenta: { total: string; pagos: { l: string; v: string }[]; saldo: string };
-  entrega: { asignada: boolean; texto: string; pasos?: string[]; accion?: Accion };
+  entrega: {
+    asignada: boolean; texto: string; pasos?: string[]; accion?: Accion;
+    /** W7 (decisiones AD): la entrega programada; «No estaré» solo antes del límite y si el camión no salió. */
+    programada?: { puedeAvisar: boolean; enRuta: boolean; limite: string };
+  };
   /** Qué se hará con cada mueble (sin horas ni costos, RG-08). */
-  tareas?: { mueble: string; trabajos: string[] }[];
+  tareas?: { mueble: string; trabajos: { nombre: string; hecha: boolean }[] }[];
   /** Fotos reales del mueble (las de la solicitud mientras no haya fotos del recojo). */
   imagenes?: string[];
   /** La solicitud de cancelación en línea (CU-C15) aún no existe: se pide llamando al taller. */
@@ -69,7 +72,7 @@ export const PEDIDOS_EN_CURSO: PedidoEnCurso[] = [
     aviso: { quien: 'you', icono: 'calendar', texto: 'Le toca a usted: el taller asignó la entrega al jue 15 oct entre 10:00 y 12:00. Confírmela o reprográmela hasta el mié 14, 10:00.' },
     monto: { valor: '$96', sub: 'saldo a pagar al recibir' },
     accion: { texto: 'Confirmar o reprogramar', a: '/cliente/entrega', tipo: 'primary' },
-    descripcion: 'PED-0071 · retapizado · Lino Navy 204', entregaEstimada: 'jue 15 oct',
+    descripcion: 'PED-0071 · retapizado · Lino Navy 204',
     etapas: [{ l: 'Pedido confirmado', d: '2 oct' }, { l: 'Recojo', d: 'lun 5 oct · 4 piezas' }, { l: 'Revisión inicial', d: '5 oct · sin sorpresas' }, { l: 'En el taller', d: '6–9 oct' }, { l: 'Listo', d: 'vie 9 oct' }, { l: 'Entrega', d: 'jue 15 oct · 10:00–12:00' }],
     etapaActual: 5,
     siguiente: { quien: 'you', icono: 'calendar', texto: 'Confirme la entrega del jue 15 oct entre 10:00 y 12:00, o reprográmela hasta el mié 14, 10:00.' },
@@ -82,13 +85,13 @@ export const PEDIDOS_EN_CURSO: PedidoEnCurso[] = [
   {
     id: 'PED-0076', titulo: 'Sofá de 3 cuerpos', codigo: 'PED-0076 · retapizado + espuma · Lino Navy 204', icono: 'sofa', thumb: '',
     estado: 'En producción', pasos: PASOS_PEDIDO, pasoActual: 2, necesitaAccion: false,
-    aviso: { quien: 'us', icono: 'info', texto: 'Estamos cambiando la espuma de los asientos (3 de 6 trabajos). Terminamos el vie 16 oct (estimado).' },
+    aviso: { quien: 'us', icono: 'info', texto: 'Estamos cambiando la espuma de los asientos (3 de 6 trabajos).' },
     monto: { valor: '$684', sub: 'saldo pendiente' },
-    descripcion: 'PED-0076 · retapizado + espuma · Lino Navy 204', entregaEstimada: 'semana del 19 oct',
+    descripcion: 'PED-0076 · retapizado + espuma · Lino Navy 204',
     etapas: [{ l: 'Pedido confirmado', d: '7 oct' }, { l: 'Recojo', d: 'jue 8 oct · 9 piezas' }, { l: 'Revisión inicial', d: '8 oct · sin sorpresas' }, { l: 'En el taller', d: 'desde lun 12 oct' }, { l: 'Listo', d: 'vie 16 oct (est.)' }, { l: 'Entrega', d: 'fecha por asignar' }],
     etapaActual: 3,
     siguiente: { quien: 'us', icono: 'info', texto: 'Por ahora no necesita hacer nada. Cuando su sofá esté terminado y asignado a una salida, le avisaremos la fecha y hora de entrega para que la confirme o la reprograme.' },
-    trabajo: { texto: 'El equipo del taller está cambiando la espuma de los asientos. Ya terminamos de desmontar, revisar la estructura y cortar la tela.', hechos: 3, total: 6, pie: '3 de 6 trabajos · terminamos el vie 16 oct (estimado)', actualizado: 'hoy 10:05' },
+    trabajo: { texto: 'El equipo del taller está cambiando la espuma de los asientos. Ya terminamos de desmontar, revisar la estructura y cortar la tela.', hechos: 3, total: 6, pie: '3 de 6 trabajos', actualizado: 'hoy 10:05' },
     fotos: 'Fotos del recojo (jue 8 oct) · 9 piezas contadas: estructura, 3 cojines de asiento, 3 de respaldo y 2 decorativos. Las mismas 9 vuelven en la entrega.',
     datos: [{ l: 'Trabajo', v: 'Retapizado + espuma' }, { l: 'Tela', v: 'Lino Navy 204 · 14 yd' }, { l: 'Traslado', v: 'Recojo y entrega' }, { l: 'Dirección', v: '48 Park St, Montclair' }, { l: 'Orden de servicio', v: 'OS-0076 · PDF', a: '/cliente/cotizacion' }, { l: 'Revisión inicial', v: 'Sin sorpresas · 8 oct', ok: true }],
     cuenta: { total: '$1,140', pagos: [{ l: 'Adelanto pagado · Zelle', v: '$456' }], saldo: '$684' },
@@ -109,7 +112,7 @@ export const PEDIDOS_EN_CURSO: PedidoEnCurso[] = [
     estado: 'Esperando material', pasos: ['Confirmado', 'Material', 'En el taller', 'Listo', 'Entrega'], pasoActual: 1, necesitaAccion: false,
     aviso: { quien: 'us', icono: 'clock', texto: 'La tela llega el jue 15 oct. Ese día empezamos a fabricarlo; no hace falta recoger nada en su casa.' },
     monto: { valor: '$288', sub: 'saldo pendiente · adelanto $192 pagado' },
-    descripcion: 'PED-0086 · fabricación nueva · Lino Navy 204', entregaEstimada: 'semana del 26 oct',
+    descripcion: 'PED-0086 · fabricación nueva · Lino Navy 204',
     etapas: [{ l: 'Pedido confirmado', d: '9 oct' }, { l: 'Material', d: 'tela llega jue 15 oct' }, { l: 'En el taller', d: 'desde jue 15 oct' }, { l: 'Listo', d: 'vie 23 oct (est.)' }, { l: 'Entrega', d: 'fecha por asignar' }],
     etapaActual: 1,
     siguiente: { quien: 'us', icono: 'clock', texto: 'Estamos esperando la tela. Cuando llegue, empezamos a fabricar su puff y le avisamos el avance aquí.' },

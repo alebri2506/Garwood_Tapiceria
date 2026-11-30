@@ -67,9 +67,13 @@ export const solicitudSchema = z
       }
     });
 
-    // "No lleva tela" solo cuando ningún mueble necesita tela nueva (solo espuma o estructura).
+    // "No lleva tela" solo cuando ningún mueble necesita tela nueva (solo espuma o estructura), y entonces siempre
+    // (decisiones Z): el servicio ya dice que no lleva tela, no se elige una.
     if (d.tela === 'sin' && d.muebles.some((m) => !sinTelaPermitido(m.servicio))) {
       falta(['tela'], 'El servicio elegido necesita tela: elija otra opción');
+    }
+    if (d.tela !== 'sin' && d.muebles.length > 0 && d.muebles.every((m) => sinTelaPermitido(m.servicio))) {
+      falta(['tela'], 'El servicio elegido no lleva tela: no hace falta elegir una');
     }
     // En la visita a domicilio llevamos los libros de telas: hay que saber qué busca. En el local es opcional.
     if (d.tela === 'domicilio' && !d.telaDescripcion) falta(['telaDescripcion'], 'Cuéntenos qué tela busca: así llevamos las muestras indicadas');

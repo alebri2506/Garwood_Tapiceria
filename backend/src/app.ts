@@ -21,6 +21,12 @@ import { plantillasRoutes } from './modules/comercial/http/plantillas.routes.js'
 import { cotizacionesRoutes } from './modules/comercial/http/cotizaciones.routes.js';
 import { atencionRoutes } from './modules/comercial/http/atencion.routes.js';
 import { pagosRoutes } from './modules/comercial/http/pagos.routes.js';
+import { pedidosRoutes } from './modules/comercial/http/pedidos.routes.js';
+import { tallerRoutes } from './modules/produccion/http/taller.routes.js';
+import { conductorRoutes } from './modules/despacho/http/conductor.routes.js';
+import { recepcionesRoutes } from './modules/despacho/http/recepciones.routes.js';
+import { salidasRoutes } from './modules/despacho/http/salidas.routes.js';
+import { produccionAdminRoutes } from './modules/produccion/http/produccionAdmin.routes.js';
 import { crearRutas, type Rutas } from './shared/infrastructure/rutas.js';
 import { crearPasarela, type Pasarela } from './shared/infrastructure/pasarela.js';
 import { registrarPagoAprobado } from './modules/comercial/application/pagoEnLinea.js';
@@ -70,11 +76,17 @@ export function crearApp({ correo = crearCorreo(), almacen = crearAlmacen(), rut
   app.use('/api/admin/auditoria', auditoriaRoutes());
   app.use('/api/admin/usuarios', usuariosRoutes());
   app.use('/api/cliente/perfil', perfilRoutes(deps));
-  app.use('/api/admin/inventario', inventarioRoutes());
+  app.use('/api/admin/inventario', inventarioRoutes(deps));
   app.use('/api/admin/plantillas', plantillasRoutes());
   app.use('/api/admin/cotizaciones', cotizacionesRoutes(deps));
   app.use('/api/admin/atencion', atencionRoutes(deps));
   app.use('/api/admin/pagos', pagosRoutes(deps));
+  app.use('/api/admin/pedidos', pedidosRoutes());
+  app.use('/api/admin/recepciones', recepcionesRoutes(deps));
+  app.use('/api/admin/salidas', salidasRoutes(deps));
+  app.use('/api/admin/produccion', produccionAdminRoutes(deps));
+  app.use('/api/taller', tallerRoutes(deps));
+  app.use('/api/conductor', conductorRoutes(deps));
   app.use('/api/admin', adminComercialRoutes(deps));
   app.use('/api/notificaciones', notificacionesRoutes());
 

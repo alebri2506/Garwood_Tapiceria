@@ -2,6 +2,7 @@
 // Ve qué se hará con cada mueble, la tela, el traslado, el total y el adelanto; nunca el sugerido ni el desglose (RG-08).
 // Rechazar y aceptar sin adelanto (cliente con pedidos cerrados) funcionan; aceptar con adelanto espera la pasarela de
 // pago (todavía no existe), así que el backend lo rechaza. Toda escritura va a la bitácora (RG-02); nada se borra (RG-03).
+import { parametroNumero } from '../../../shared/infrastructure/parametros.js';
 import { prisma } from '../../../shared/infrastructure/prisma.js';
 import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
 import { avisoAlCliente, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
@@ -11,7 +12,9 @@ import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { hoyNegocio } from '../domain/calendario.js';
 import { dinero } from '../domain/cotizacion.js';
 import { SERVICIOS } from '../domain/solicitud.js';
-import { MOTIVOS_RECHAZO, definirRecojo, disponibilidadRecojo, siguienteCodigoPedido } from './atencion.js';
+import { MOTIVOS_RECHAZO, definirRecojo, disponibilidadRecojo } from './atencion.js';
+import { crearPedido } from './nacimientoPedido.js';
+import { tipoDePedido } from '../domain/pedido.js';
 
 interface Quien { usuarioId: number; ip?: string }
 const error = (m: string, status = 400, errores?: Record<string, string>) => new ReglaNegocioError(m, status, errores);
@@ -74,6 +77,10 @@ export async function verMiCotizacion(usuarioId: number, codigo: string, almacen
       tela: telas.length ? null : s.telaOpcion === 'trae' ? 'Lo brinda usted' : s.telaOpcion === 'sin' ? 'No lleva tela' : null,
       precio: num(cm?.precioPropuesto),
       foto: foto ? await almacen.urlTemporal(foto.ruta, SEGUNDOS_ENLACE).catch(() => null) : null,
+      // Todas las fotos y videos que envió de este mueble (decisiones Y): antes solo se veía la primera.
+      medios: (await Promise.all(m.adjuntos.filter((a) => a.tipo === 'foto' || a.tipo === 'video').map(async (a) => ({
+        tipo: a.tipo as 'foto' | 'video', url: await almacen.urlTemporal(a.ruta, SEGUNDOS_ENLACE).catch(() => null),
+      })))).filter((x): x is { tipo: 'foto' | 'video'; url: string } => x.url != null),
     };
   }));
   const pedido = cot.pedido;
@@ -90,8 +97,9 @@ export async function verMiCotizacion(usuarioId: number, codigo: string, almacen
       codigo: pedido.codigo,
       recojo: pedido.recojo ? { tipo: pedido.recojo.tipo, fecha: pedido.recojo.fecha?.toISOString().slice(0, 10) ?? null, hora: pedido.recojo.hora } : null,
     } : null,
-    // El recojo lo elige el cliente aquí solo si el pedido ya existe, es con delivery y aún no tiene uno.
-    eligeRecojo: Boolean(pedido && !pedido.recojo && s.traslado === 'delivery'),
+    // El recojo lo elige el cliente aquí solo si el pedido ya existe, es con delivery, hay mueble que recoger (no es
+    // fabricación a medida) y aún no tiene uno.
+    eligeRecojo: Boolean(pedido && !pedido.recojo && s.traslado === 'delivery' && tipoDePedido(s.muebles.map((m) => m.servicio), s.traslado).conMueble),
   };
 }
 
@@ -136,17 +144,17 @@ export async function responderMiCotizacion(usuarioId: number, codigo: string, r
         valorAnterior: { estado: 'Pendiente de respuesta' }, valorNuevo: { estado: nuevoEstado, motivo: r.motivo, comentario, medio: 'Plataforma' }, ip: q.ip,
       });
     } else {
-      pedido = await siguienteCodigoPedido(tx);
-      const descripcion = s.muebles.map((m) => `${m.cantidad > 1 ? `${m.cantidad} × ` : ''}${m.tipoMueble.nombre}`).join(', ').slice(0, 120);
-      // CU-C14: el mueble sigue en la casa del cliente → «Esperando mueble» hasta que el taller lo recibe.
-      const nuevo = await tx.pedido.create({ data: { codigo: pedido, solicitudId: s.id, clienteId: s.clienteId, estado: 'Esperando mueble', descripcion, cotizacionId: cot.id } });
+      // CU-C14: estado inicial según el tipo (mueble del cliente o fabricación), fecha para terminar e historial.
+      const nacido = await crearPedido(tx, s, cot.id, q.usuarioId);
+      pedido = nacido.codigo;
+      const nuevo = nacido.pedido;
       await registrarBitacora(tx, {
         usuarioId: q.usuarioId, modulo: 'comercial', accion: 'cotizacion_aceptada', entidad: 'cotizacion', entidadId: cot.id,
         valorAnterior: { estado: 'Pendiente de respuesta' }, valorNuevo: { estado: nuevoEstado, medio: 'Plataforma', comentario, pedido }, ip: q.ip,
       });
       await registrarBitacora(tx, {
         usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pedido_generado', entidad: 'pedido', entidadId: nuevo.id,
-        valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: 'Esperando mueble', total: num(cot.total), adelanto: 0 }, ip: q.ip,
+        valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: nuevo.estado, total: num(cot.total), adelanto: 0 }, ip: q.ip,
       });
       // Constancia de lo que aceptó (RG-05: correo y notificación).
       avisos = await avisoAlCliente(tx, s.clienteId, {
@@ -158,16 +166,19 @@ export async function responderMiCotizacion(usuarioId: number, codigo: string, r
     return { estado: nuevoEstado, pedido, avisos };
   });
   await enviarCorreos(correo, resultado.avisos);
-  return { cotizacion: cot.codigo, estado: resultado.estado, pedido: resultado.pedido, eligeRecojo: Boolean(resultado.pedido) && s.traslado === 'delivery' };
+  return { cotizacion: cot.codigo, estado: resultado.estado, pedido: resultado.pedido, eligeRecojo: Boolean(resultado.pedido) && s.traslado === 'delivery' && tipoDePedido(s.muebles.map((m) => m.servicio), s.traslado).conMueble };
 }
 
-/** Horas libres del camión para que el cliente elija el recojo de su pedido. */
-export const disponibilidadParaCliente = () => disponibilidadRecojo();
+/** Días de anticipación con los que el cliente agenda el recojo tras pagar (parámetro `recojo.dias_anticipacion_min`). */
+const anticipacionCliente = async () => ({ anticipacionDias: await parametroNumero(prisma, 'recojo.dias_anticipacion_min') });
+
+/** Horas libres del camión para que el cliente elija el recojo de su pedido (desde la anticipación mínima · decisiones W). */
+export const disponibilidadParaCliente = async () => disponibilidadRecojo(await anticipacionCliente());
 
 /** El cliente agenda el recojo de su propio pedido (las mismas reglas que en la visita: una hora libre, un recojo por hora). */
 export async function agendarMiRecojo(usuarioId: number, codigo: string, r: { fecha: string; hora: string }, q: Quien, correo: Correo) {
   const { cot } = await cargar(usuarioId, codigo);
   if (!cot.pedido) throw error('Su pedido todavía no se generó.', 409);
-  await definirRecojo(cot.pedido.codigo, { tipo: 'agendado', fecha: r.fecha, hora: r.hora }, q, correo);
+  await definirRecojo(cot.pedido.codigo, { tipo: 'agendado', fecha: r.fecha, hora: r.hora }, q, correo, await anticipacionCliente());
   return { pedido: cot.pedido.codigo, fecha: r.fecha, hora: r.hora };
 }

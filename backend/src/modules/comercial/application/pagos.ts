@@ -18,7 +18,7 @@ import { logger } from '../../../shared/infrastructure/logger.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { dinero } from '../domain/cotizacion.js';
 import { hoyNegocio } from '../domain/calendario.js';
-import { siguienteCodigoPedido } from './atencion.js';
+import { crearPedido } from './nacimientoPedido.js';
 import { siguienteRecibo } from './recibos.js';
 
 interface Quien { usuarioId: number; ip?: string }
@@ -252,10 +252,10 @@ export async function registrarPagoManual(e: PagoManual, q: Quien, correo: Corre
     if (monto + CENTAVO < adelanto) throw error(`Para generar el pedido el pago debe cubrir el adelanto (${dinero(adelanto)}).`, 400, { monto: `Mínimo ${dinero(adelanto)}.` });
     if (monto > total + CENTAVO) throw error(`No puede ser mayor que el total de la cotización (${dinero(total)}).`, 400, { monto: `Máximo ${dinero(total)}.` });
     const s = cot.solicitud;
-    pedido = await siguienteCodigoPedido(tx);
-    const descripcion = s.muebles.map((m) => `${m.cantidad > 1 ? `${m.cantidad} × ` : ''}${m.tipoMueble.nombre}`).join(', ').slice(0, 120);
-    // CU-C14: el mueble sigue en la casa del cliente → «Esperando mueble» hasta que el taller lo recibe.
-    const nuevo = await tx.pedido.create({ data: { codigo: pedido, solicitudId: s.id, clienteId: s.clienteId, estado: 'Esperando mueble', descripcion, cotizacionId: cot.id } });
+    // CU-C14: estado inicial según el tipo (mueble del cliente o fabricación), fecha para terminar e historial.
+    const nacido = await crearPedido(tx, s, cot.id, q.usuarioId);
+    pedido = nacido.codigo;
+    const nuevo = nacido.pedido;
     pedidoId = nuevo.id;
     await tx.cotizacion.update({ where: { id: cot.id }, data: { estado: 'Aceptada' } });
     const recibo = await siguienteRecibo(tx);
@@ -268,7 +268,7 @@ export async function registrarPagoManual(e: PagoManual, q: Quien, correo: Corre
     });
     await registrarBitacora(tx, {
       usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pedido_generado', entidad: 'pedido', entidadId: nuevo.id,
-      valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: 'Esperando mueble', total, adelanto: monto }, ip: q.ip,
+      valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: nuevo.estado, total, adelanto: monto }, ip: q.ip,
     });
     await registrarBitacora(tx, {
       usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pago_registrado', entidad: 'pago', entidadId: pago.id,

@@ -70,7 +70,7 @@ function costear(f: MuebleForm, m: MuebleArmado, c: Armado['costos'], conFijos: 
  * Cada mueble tiene su plantilla, su tela (las yardas las pone el taller), sus fotos, sus actividades y su precio; el
  * total se suma solo, el transporte se cobra una vez y el adelanto se puede cambiar solo para este pedido.
  */
-export function ModoArmar({ onEstado, onResponder, onCabecera }: { onEstado(estado: string): void; onResponder(total: number, mueble: string): void; onCabecera(c: Cabecera): void }) {
+export function ModoArmar({ onEstado, onCabecera }: { onEstado(estado: string): void; onCabecera(c: Cabecera): void }) {
   const [params] = useSearchParams();
   const codigo = params.get('solicitud') ?? (API_URL ? null : 'SOL-0076');
   const [armado, setArmado] = useState<Armado | null>(null);
@@ -105,13 +105,13 @@ export function ModoArmar({ onEstado, onResponder, onCabecera }: { onEstado(esta
     );
   }
   if (!armado) return <p className="muted" role="status">Cargando la cotización…</p>;
-  return <Armar key={`${armado.solicitud.codigo}|${armado.cotizacion.estado}`} armado={armado} onRecargar={cargar} onResponder={onResponder} />;
+  return <Armar key={`${armado.solicitud.codigo}|${armado.cotizacion.estado}`} armado={armado} onRecargar={cargar} />;
 }
 
 /** Lo armado, para la pantalla de la cita o la visita (A2b), que publica junto con la respuesta del cliente. */
 export interface ArmadoEnVisita { entrada: EntradaCotizacion; total: number; adelanto: number; lista: boolean; descripcion: string }
 
-export function Armar({ armado, onRecargar, onResponder, enVisita }: { armado: Armado; onRecargar(): void; onResponder(total: number, mueble: string): void; enVisita?(r: ArmadoEnVisita): void }) {
+export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onRecargar(): void; enVisita?(r: ArmadoEnVisita): void }) {
   const a = armado;
   const editable = a.cotizacion.editable;
   const muebles = a.muebles;
@@ -233,7 +233,6 @@ export function Armar({ armado, onRecargar, onResponder, enVisita }: { armado: A
       setOcupado(null);
     }
   };
-  const descripcion = varios ? muebles.map((x) => x.titulo).join(', ') : m.titulo;
   const sufijo = varios ? ` · ${m.corto}` : '';
   const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'linear-gradient(135deg,#1E3A8A,#0B1B3A)', url: x.url }));
   const nFotos = muebles.flatMap((x) => x.medios).filter((x) => x.tipo !== 'video').length;
@@ -293,7 +292,6 @@ export function Armar({ armado, onRecargar, onResponder, enVisita }: { armado: A
               <div>
                 <span className="gw-field-label">Acabado</span>
                 <b>{m.servicio === 'fabricacion' ? `Fabricación a medida · ${m.acabado ? m.acabado[0]!.toUpperCase() + m.acabado.slice(1) : 'Liso'}` : `Se respeta el del mueble · ${m.servicioNombre.toLowerCase()}`}</b>
-                <small>Liso, capitoneado o con canales se elige solo en fabricación a medida (el capitoneado suma aprox. 45 % y los canales 40 % a la mano de obra).</small>
               </div>
               {m.medidas && <div className="co-acab-med"><span className="gw-field-label">Medidas</span><b>{m.medidas}</b></div>}
             </div>
@@ -593,15 +591,6 @@ export function Armar({ armado, onRecargar, onResponder, enVisita }: { armado: A
           </PricePanel>
         </fieldset>
         <p className="audit">El cliente verá los trabajos sin montos, el precio del servicio, el transporte y el total. Nunca el desglose ni el precio sugerido.</p>
-        {!enVisita && <section className="card stack co-presente" aria-labelledby="co-presente">
-          <b id="co-presente" style={{ fontSize: 15 }}>¿El cliente está con usted?</b>
-          <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Si está en el local o al teléfono, publique y registre su respuesta en el momento. Si acepta, el adelanto se cobra ahí mismo en Pagos.</span>
-          <button type="button" className="gw-btn gw-btn-secondary gw-btn-block" disabled={(editable && !lista) || ocupado != null}
-            onClick={() => (editable ? enviar('publicar', () => onResponder(total, descripcion)) : onResponder(a.cotizacion.total ?? total, descripcion))}>
-            {editable ? 'Publicar y registrar su respuesta ahora' : 'Registrar su respuesta ahora'}
-          </button>
-          <Link className="gw-btn gw-btn-ghost gw-btn-block" to="/admin/pagos">Cobrar el adelanto en el local</Link>
-        </section>}
       </aside>
     </div>
   );

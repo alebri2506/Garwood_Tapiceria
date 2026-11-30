@@ -47,7 +47,6 @@ export const registroSchema = z
     email: correo,
     telefono: z.string().refine((v) => digitosTelefono(v).length === 10, 'Ingrese el código de área y los 7 dígitos'),
     contrasena: contrasenaNueva,
-    avisosCorreo: z.boolean(),
     aceptaTerminos: z.boolean().refine((v) => v, 'Debe aceptar los términos para crear la cuenta'),
   })
   .superRefine((d, ctx) => {

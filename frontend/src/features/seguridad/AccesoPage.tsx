@@ -8,6 +8,9 @@ import { RestablecerForm } from './components/RestablecerForm';
 import { CambiarContrasenaForm } from './components/CambiarContrasenaForm';
 import { ConfirmarCorreo } from '../historial/perfil/ConfirmarCorreo';
 import { CambiarMiContrasena } from '../historial/perfil/CambiarMiContrasena';
+import { MarcoEquipo } from './AccesoEquipo';
+import { useAuth } from '../../app/auth/AuthProvider';
+import { esRolEquipo } from '../../shared/api/sesion';
 import './components/acceso.css';
 
 type Modo = 'login' | 'registro' | 'restablecer' | 'cambiar' | 'confirmar-correo' | 'mi-contrasena';
@@ -21,11 +24,17 @@ const PESTANAS: { modo: Modo; texto: string; ruta: string }[] = [
 export function AccesoPage({ modo }: { modo: Modo }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const rol = useAuth().sesion?.usuario.rol;
   const [recuperando, setRecuperando] = useState(false);
   const irA = (m: Modo) => {
     setRecuperando(false);
     navigate(PESTANAS.find((p) => p.modo === m)!.ruta);
   };
+
+  // Primer ingreso de Producción o Conductor: el mismo formulario, con el marco del equipo.
+  if (modo === 'cambiar' && esRolEquipo(rol)) {
+    return <MarcoEquipo texto="Primer ingreso: cree su contraseña."><CambiarContrasenaForm /></MarcoEquipo>;
+  }
 
   return (
     <div className="acceso">

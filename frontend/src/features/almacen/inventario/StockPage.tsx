@@ -5,7 +5,7 @@ import { Alert } from '../../../shared/ui/Alert';
 import { Paginacion, usePaginacion } from '../../../shared/ui/Paginacion';
 import { Icon } from '../../../shared/ui/Icon';
 import { normalizar } from '../../../shared/texto';
-import { Aviso, CabeceraInventario, ESTADO, Lateral, cantidad, diaCorto, dinero, fechaLarga, momento, num } from './comunes';
+import { Aviso, CabeceraInventario, ESTADO, Lateral, cantidad, dinero, fechaLarga, momento, num } from './comunes';
 import { inventarioApi, type DatosMaterial, type FichaMaterial, type FilaStock, type OpcionesInventario, type Stock } from './inventarioApi';
 
 // A15 Stock (CU-A01, A02, A09): cuánto hay, cuánto está reservado, qué está bajo el mínimo y para cuánto alcanza.
@@ -94,7 +94,7 @@ export function StockPage() {
                   <td>{m.alcanza}</td>
                   <td>
                     <span className={ESTADO[m.estado][1]}>{ESTADO[m.estado][0]}</span>
-                    {m.estado === 'pedido' && <small>llegan {cantidad(m.porLlegar, m.unidad)} · {diaCorto(m.llegaEl)}</small>}
+                    {m.estado === 'pedido' && <small>vienen {cantidad(m.porLlegar, m.unidad)} (pedido)</small>}
                     {m.estado === 'falta' && m.reservadoPara.length > 0 && <small>para {m.reservadoPara.join(', ')}</small>}
                   </td>
                 </tr>
@@ -137,7 +137,7 @@ export function StockPage() {
         <FormMaterial
           nuevo={form === 'nuevo'} ficha={form === 'editar' ? ficha : null} opciones={opciones} onClose={form === 'editar' && ficha ? () => setForm(null) : cerrar}
           onGuardado={(f) => {
-            setAviso(form === 'nuevo' ? { t: 'Registrado con 0', b: 'Su primera cantidad entra con «Llegó» o con el conteo.' } : { t: 'Ficha actualizada', b: 'Queda con usuario, fecha y hora.' });
+            setAviso(form === 'nuevo' ? { t: 'Material registrado con 0', b: 'Su primera cantidad entra al marcar Llegó en Reponer o con el conteo.' } : { t: 'Material actualizado', b: 'Los cambios ya se ven en Stock y en Reponer. Quedó registrado quién lo editó y cuándo.' });
             setFicha(form === 'editar' ? f : null);
             setForm(null);
             cargar();

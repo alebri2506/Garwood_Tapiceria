@@ -1,0 +1,39 @@
+{
+  "id": "/equipo",
+  "name": "Garwood Equipo",
+  "short_name": "Equipo",
+  "description": "App del personal de Tapicería Garwood: órdenes del taller y reparto.",
+  "lang": "es",
+  "start_url": "/equipo/ingresar",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4F7FC",
+  "theme_color": "#0A1630",
+  "icons": [
+    {
+      "src": "/iconos/equipo-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/equipo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/iconos/equipo-maskable-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/iconos/equipo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

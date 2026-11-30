@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { TopAdmin } from '../../app/layout/AdminLayout';
 import { ApiError } from '../../shared/api/http';
 import { Alert } from '../../shared/ui/Alert';
 import { EmptyState } from '../../shared/ui/EmptyState';
@@ -8,7 +9,14 @@ import { avisosCambiaron, notificacionesApi, type Notificacion } from './notific
 import './notificaciones.css';
 
 /** Ícono y color por tipo de aviso. */
-function aspecto(tipo: string): { icono: IconName; tono: 'info' | 'ok' | 'warn' | 'bad'; grupo: string } {
+interface Aspecto { icono: IconName; tono: 'info' | 'ok' | 'warn' | 'bad'; grupo: string }
+const TALLER: Record<string, [IconName, Aspecto['tono']]> = {
+  taller_pausa: ['pause', 'warn'], taller_consumo_adicional: ['package', 'warn'], taller_perdida: ['scissors', 'bad'],
+  taller_compra_urgente: ['cart', 'bad'], despacho_recojo: ['truck', 'ok'], despacho_recojo_fallido: ['truck', 'bad'], taller_terminado: ['check', 'ok'],
+};
+function aspecto(tipo: string): Aspecto {
+  if (tipo.startsWith('taller_')) { const [icono, tono] = TALLER[tipo] ?? ['inbox', 'info']; return { icono, tono, grupo: 'Taller' }; }
+  if (tipo === 'pago_por_confirmar') return { icono: 'payment', tono: 'warn', grupo: 'Pagos' };
   if (tipo.startsWith('cita') || tipo === 'solicitud_vencida') return { icono: 'calendar', tono: tipo.includes('inasistencia') || tipo === 'solicitud_vencida' ? 'warn' : 'info', grupo: 'Citas y visitas' };
   if (tipo === 'fotos_recibidas') return { icono: 'image', tono: 'ok', grupo: 'Solicitudes' };
   if (tipo === 'solicitud_descartada') return { icono: 'x', tono: 'bad', grupo: 'Solicitudes' };
@@ -16,8 +24,8 @@ function aspecto(tipo: string): { icono: IconName; tono: 'info' | 'ok' | 'warn' 
 }
 const cuando = (iso: string) => new Date(iso).toLocaleString('es-US', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** W11 Notificaciones (RG-05): lo mismo que le llegó por correo, con enlace a donde se atiende. */
-export function NotificacionesPage() {
+/** W11 Notificaciones (RG-05): lo mismo que le llegó por correo. Para el Administrador: los avisos del taller, pagos y citas. */
+export function NotificacionesPage({ admin = false }: { admin?: boolean }) {
   const [lista, setLista] = useState<Notificacion[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState('Todas');
@@ -40,17 +48,22 @@ export function NotificacionesPage() {
   const FILTROS: [string, (n: Notificacion) => boolean][] = [
     ['Todas', () => true],
     ['No leídas', (n) => !n.leida],
+    ...(admin ? ['Taller', 'Pagos'] : []).map((g): [string, (n: Notificacion) => boolean] => [g, (n) => aspecto(n.tipo).grupo === g]),
     ['Solicitudes', (n) => aspecto(n.tipo).grupo === 'Solicitudes'],
     ['Citas y visitas', (n) => aspecto(n.tipo).grupo === 'Citas y visitas'],
   ];
   const visibles = todas.filter(FILTROS.find(([f]) => f === filtro)![1]);
 
+  const marcar = <button type="button" className="gw-btn gw-btn-secondary" disabled={!todas.some((n) => !n.leida)} onClick={leerTodas}>Marcar todas como leídas</button>;
+
   return (
     <>
-      <div className="whead">
+      {admin ? (
+        <TopAdmin crumb="Los 50 más recientes" titulo="Notificaciones">{marcar}</TopAdmin>
+      ) : <div className="whead">
         <div><div className="crumb">También le llegan por correo · <Link to="/cliente/perfil">preferencias</Link></div><h1>Notificaciones</h1></div>
-        <button type="button" className="gw-btn gw-btn-secondary" disabled={!todas.some((n) => !n.leida)} onClick={leerTodas}>Marcar todas como leídas</button>
-      </div>
+        {marcar}
+      </div>}
       {error && <Alert tone="danger" title="No pudimos cargar sus avisos">{error}</Alert>}
       {!lista && !error && <p className="muted" role="status">Cargando avisos…</p>}
       {lista && (

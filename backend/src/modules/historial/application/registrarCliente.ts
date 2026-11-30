@@ -16,7 +16,6 @@ export interface RegistroClienteEntrada {
   email: string;
   telefono: string;
   contrasena: string;
-  avisosCorreo: boolean;
 }
 
 const correoDuplicado = () =>
@@ -52,7 +51,6 @@ export async function registrarCliente(e: RegistroClienteEntrada, ip?: string) {
           cargo: empresa ? e.cargo?.trim() || null : null,
           email,
           telefono: e.telefono,
-          aceptaAvisosCorreo: e.avisosCorreo,
           canalRegistro: 'web',
         },
       });

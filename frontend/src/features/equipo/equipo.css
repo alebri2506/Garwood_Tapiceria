@@ -1,0 +1,11 @@
+/* /equipo · instalar la app del equipo */
+.equipo .eq-cab { display: flex; align-items: center; gap: 14px; }
+.equipo .eq-cab img { border-radius: 14px; flex: none; }
+.equipo .eq-pasos { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 14px; background: var(--surface-sunken); font-size: 15px; }
+.equipo .eq-pasos ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; line-height: 22px; }
+.equipo .eq-ico { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; }
+.equipo .eq-web { align-self: center; font-size: 14px; color: var(--primary); font-weight: 600; }
+.equipo .eq-area { display: flex; align-items: center; gap: 12px; }
+.equipo .eq-area > svg { flex: none; color: var(--primary); }
+.equipo .eq-area > div { flex: 1; display: flex; flex-direction: column; font-size: 15px; }
+.equipo .eq-area .muted { font-size: 13.5px; }

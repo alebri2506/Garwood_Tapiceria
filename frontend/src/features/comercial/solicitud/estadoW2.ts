@@ -79,7 +79,23 @@ export const hayRecojo = (e: EstadoW2) => e.muebles.some((m) => m.servicio !== '
 /** Con la misma tela para varios muebles de distinto tipo no hay partes comunes: solo "una tela para todo". */
 export const porPartesPosible = (e: EstadoW2) => e.muebles.length === 1 || !e.mismaTela;
 
+/**
+ * Sin paso «Tela» (decisiones Z): si ningún mueble necesita tela (solo espuma o estructura), la solicitud queda «No lleva
+ * tela» sola y el paso se salta. Por dentro los pasos siguen numerados 0 muebles · 1 tela · 2 traslado · 3 revisar.
+ */
+export const saltaTela = (e: EstadoW2) => e.tela === 'sin';
+/** Paso interno → posición en la barra de pasos (sin «Tela», traslado y revisar suben uno). */
+export const pasoVisible = (e: EstadoW2, paso = e.paso) => (saltaTela(e) && paso >= 2 ? paso - 1 : paso);
+/** Posición en la barra de pasos → paso interno. */
+export const pasoInterno = (e: EstadoW2, visible: number) => (saltaTela(e) && visible >= 1 ? visible + 1 : visible);
+/** El paso siguiente o anterior, saltando «Tela» cuando no corresponde. */
+export const pasoVecino = (e: EstadoW2, dir: 1 | -1) => {
+  const n = e.paso + dir;
+  return saltaTela(e) && n === 1 ? n + dir : n;
+};
+
 export function pasosDe(e: EstadoW2) {
+  if (saltaTela(e)) return ['Mueble y fotos', 'Traslado', 'Revisar y enviar'];
   if (e.tela === 'local') return ['Mueble y fotos', 'Tela', 'Cita en el local'];
   if (e.tela === 'domicilio') return ['Mueble y fotos', 'Tela', 'Visita a domicilio'];
   return ['Mueble y fotos', 'Tela', 'Traslado', 'Revisar y enviar'];
@@ -97,7 +113,7 @@ export function textoTelaW2(c: Catalogo, e: EstadoW2) {
     case 'trae': return 'La trae el cliente';
     case 'local': return 'La elige en el local (cita)';
     case 'domicilio': return 'La elige en su casa (visita)';
-    case 'sin': return 'No lleva tela';
+    case 'sin': return 'No lleva (su servicio no la necesita)';
     default: {
       if (m.modoTela === 'partes' && porPartesPosible(e)) {
         const n = new Set(Object.values(m.telaPorParte)).size;

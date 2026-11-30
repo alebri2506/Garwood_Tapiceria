@@ -1,9 +1,9 @@
-// Mi perfil · paso 1 (decisiones-recientes.md E.2.4 y E.3): preferencias de avisos y una sola dirección principal.
+// Mi perfil · paso 1 (decisiones-recientes.md E.2.4 y AA): todos los avisos llegan por correo y una sola dirección principal.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { prisma } from '../src/shared/infrastructure/prisma.js';
 import { avisoAlCliente } from '../src/shared/infrastructure/avisos.js';
 import {
-  AVISOS_INFORMATIVOS, AVISOS_OBLIGATORIOS, OBLIGATORIOS_EN_PERFIL, correoPermitido, esAvisoObligatorio,
+  AVISOS_INFORMATIVOS, AVISOS_OBLIGATORIOS, correoPermitido, esAvisoObligatorio,
 } from '../src/shared/domain/tiposAviso.js';
 
 let clienteId = 0;
@@ -20,7 +20,7 @@ afterAll(async () => {
 
 describe('E.3 Avisos obligatorios e informativos (sin base de datos)', () => {
   it('clasifica los avisos que hoy recibe el cliente', () => {
-    for (const t of ['cita_programada', 'cita_reprogramada', 'cita_inasistencia', 'solicitud_vencida', 'solicitud_descartada']) {
+    for (const t of ['cita_programada', 'cita_reprogramada', 'cita_inasistencia', 'solicitud_vencida', 'solicitud_descartada', 'pedido_terminado']) {
       expect(esAvisoObligatorio(t), t).toBe(true);
     }
     for (const t of ['solicitud_registrada', 'fotos_recibidas']) expect(esAvisoObligatorio(t), t).toBe(false);
@@ -28,36 +28,20 @@ describe('E.3 Avisos obligatorios e informativos (sin base de datos)', () => {
     expect(AVISOS_OBLIGATORIOS.filter((t) => (AVISOS_INFORMATIVOS as readonly string[]).includes(t))).toEqual([]);
   });
 
-  it('el obligatorio llega aunque apague los informativos; sin correo no se envía nada', () => {
-    const apagado = { email: 'a@b.com', aceptaAvisosCorreo: false };
-    expect(correoPermitido('cita_programada', apagado)).toBe(true);
-    expect(correoPermitido('solicitud_registrada', apagado)).toBe(false);
-    expect(correoPermitido('solicitud_registrada', { ...apagado, aceptaAvisosCorreo: true })).toBe(true);
-    expect(correoPermitido('cita_programada', { email: null, aceptaAvisosCorreo: true })).toBe(false);
-  });
-
-  it('W10 lista "Citas y visitas" entre los obligatorios', () => {
-    expect(OBLIGATORIOS_EN_PERFIL).toEqual(['Citas y visitas', 'Recojo del mueble en su casa', 'Entrega del pedido', 'Retiro en el taller', 'Daño oculto (V2)']);
+  it('AA: todo aviso va por correo si el cliente tiene correo; sin correo no se envía nada', () => {
+    expect(correoPermitido('cita_programada', { email: 'a@b.com' })).toBe(true);
+    expect(correoPermitido('solicitud_registrada', { email: 'a@b.com' })).toBe(true);
+    expect(correoPermitido('cita_programada', { email: null })).toBe(false);
   });
 });
 
-describe('E.3 Preferencias del cliente en la base', () => {
-  it('"Recordatorios y novedades" viene apagado y los informativos encendidos', async () => {
-    expect(await laura()).toMatchObject({ aceptaAvisosCorreo: true, aceptaNovedades: false });
-  });
-
-  it('con los informativos apagados: la cita llega por correo, "Recibimos su solicitud" solo a la campana', async () => {
+describe('AA Sin preferencia de avisos', () => {
+  it('aunque la columna antigua diga que no, el aviso llega por correo y a la campana (RG-05)', async () => {
     await preferencias({ aceptaAvisosCorreo: false });
-    const [cita] = await avisoAlCliente(prisma, clienteId, { tipo: 'cita_programada', titulo: 'Cita', mensaje: 'x' }, 'Asunto', 'Texto');
     const [recibida] = await avisoAlCliente(prisma, clienteId, { tipo: 'solicitud_registrada', titulo: 'Recibida', mensaje: 'x' }, 'Asunto', 'Texto');
-    expect(cita!.correo?.para).toBe('laura.mendez@correo.com');
-    // RG-05: la notificación igual se genera (la campana siempre muestra todo).
     expect(recibida).toMatchObject({ tipo: 'solicitud_registrada', usuarioId: expect.any(Number) });
-    expect(recibida!.correo).toBeUndefined();
-
+    expect(recibida!.correo?.para).toBe('laura.mendez@correo.com');
     await preferencias({ aceptaAvisosCorreo: true });
-    const [otra] = await avisoAlCliente(prisma, clienteId, { tipo: 'solicitud_registrada', titulo: 'Recibida', mensaje: 'x' }, 'Asunto', 'Texto');
-    expect(otra!.correo?.para).toBe('laura.mendez@correo.com');
   });
 });
 

@@ -2,11 +2,11 @@
 // RG-03): es para dejar limpia la base de desarrollo. Se niega a correr contra una base que no sea local (Supabase u otra).
 //
 //   npm run db:limpiar                          → simulación: cuántos registros se borrarían (no borra nada)
-//   npm run db:limpiar -- --si                  → borra la agenda, las solicitudes y las cotizaciones
+//   npm run db:limpiar -- --si                  → borra la agenda, las solicitudes, las cotizaciones, los pedidos y los pagos
 //   npm run db:limpiar -- --si --inventario     → además, el inventario (materiales de stock, proveedores, compras…)
 //
-// Agenda, solicitudes y cotizaciones incluye lo que nace de ellas: citas y visitas, bloqueos, recojos, adelantos (pago),
-// pedidos y sus avisos. Nunca toca usuarios, clientes y sus direcciones, parámetros, tipos de mueble, plantillas, telas
+// Incluye lo que nace de ellas: citas y visitas, bloqueos, recojos, todos los pagos, pedidos con su orden de trabajo
+// (actividades, materiales, pausas), mermas, fotos, piezas, historial de estados y sus avisos. Nunca toca usuarios, clientes y sus direcciones, parámetros, tipos de mueble, plantillas, telas
 // del catálogo ni la bitácora. Sin --inventario, el stock queda igual: lo que el inventario tenga ligado a un pedido
 // (reservas, encargos de tela) se quita y los movimientos o compras solo se desligan del pedido.
 import 'dotenv/config';
@@ -27,9 +27,21 @@ type Db = PrismaClient | Prisma.TransactionClient;
 type Paso = [string, (db: Db) => Promise<number>, (db: Db) => Promise<{ count: number }>];
 
 // En orden: primero lo que depende de otra tabla.
+/** Avisos de pedidos y pagos que no llevan la solicitud (taller, despacho, pagos): por su enlace. */
+const avisosDePedidos: Prisma.NotificacionWhereInput = { solicitudId: null, OR: [{ enlace: { contains: '/pedidos' } }, { enlace: { contains: '/pagos' } }, { enlace: { contains: '/taller/' } }] };
+
 const COMERCIAL: Paso[] = [
   ['Recojos', (db) => db.recojo.count(), (db) => db.recojo.deleteMany()],
-  ['Adelantos registrados (pago)', (db) => db.pago.count(), (db) => db.pago.deleteMany()],
+  ['Pagos (adelantos, saldos, en línea y por confirmar)', (db) => db.pago.count(), (db) => db.pago.deleteMany()],
+  ['Piezas registradas de pedidos', (db) => db.pedidoPieza.count(), (db) => db.pedidoPieza.deleteMany()],
+  ['Mermas y retazos de pedidos', (db) => db.mermaPedido.count(), (db) => db.mermaPedido.deleteMany()],
+  ['Fotos de pedidos (registros)', (db) => db.fotoPedido.count(), (db) => db.fotoPedido.deleteMany()],
+  ['Materiales de las actividades del taller', (db) => db.otActividadMaterial.count(), (db) => db.otActividadMaterial.deleteMany()],
+  ['Actividades de las órdenes de trabajo', (db) => db.otActividad.count(), (db) => db.otActividad.deleteMany()],
+  ['Pausas de las órdenes de trabajo', (db) => db.pausaOt.count(), (db) => db.pausaOt.deleteMany()],
+  ['Órdenes de trabajo', (db) => db.ordenTrabajo.count(), (db) => db.ordenTrabajo.deleteMany()],
+  ['Historial de estados de pedidos', (db) => db.historialEstadoPedido.count(), (db) => db.historialEstadoPedido.deleteMany()],
+  ['Avisos del taller, despacho y pagos', (db) => db.notificacion.count({ where: avisosDePedidos }), (db) => db.notificacion.deleteMany({ where: avisosDePedidos })],
   ['Reservas de material de pedidos', (db) => db.reservaMaterial.count(), (db) => db.reservaMaterial.deleteMany()],
   ['Movimientos de inventario ligados a un pedido (se desligan, el stock no cambia)', (db) => db.movimientoInventario.count({ where: { pedidoId: { not: null } } }),
     (db) => db.movimientoInventario.updateMany({ where: { pedidoId: { not: null } }, data: { pedidoId: null } })],
@@ -66,7 +78,7 @@ const INVENTARIO: Paso[] = [
 
 async function main() {
   const pasos = conInventario ? [...COMERCIAL, ...INVENTARIO] : COMERCIAL;
-  const que = conInventario ? 'agenda, solicitudes, cotizaciones e inventario' : 'agenda, solicitudes y cotizaciones';
+  const que = conInventario ? 'agenda, solicitudes, cotizaciones, pedidos, pagos e inventario' : 'agenda, solicitudes, cotizaciones, pedidos y pagos';
   console.log(borrar ? `Borrando de la base local: ${que}…\n` : `SIMULACIÓN (no se borra nada) · ${que}. Para borrar: npm run db:limpiar -- --si${conInventario ? ' --inventario' : ''}\n`);
   if (borrar) {
     await prisma.$transaction(async (tx) => {
@@ -76,7 +88,7 @@ async function main() {
   } else {
     for (const [nombre, contar] of pasos) console.log(`${nombre}: ${await contar(prisma)}`);
   }
-  console.log(`\nSe mantienen: usuarios, clientes y sus direcciones, parámetros, tipos de mueble, plantillas, telas del catálogo y la bitácora${conInventario ? '' : ', y todo el inventario (stock, proveedores, compras y movimientos)'}.`);
+  console.log(`\nSe mantienen: usuarios, clientes y sus direcciones, parámetros, tipos de mueble y sus piezas, plantillas, telas del catálogo y la bitácora${conInventario ? '' : ', y todo el inventario (stock, proveedores, compras y movimientos)'}.`);
   console.log('Las fotos subidas quedan en la carpeta de archivos del backend (no se borran del disco).');
 }
 

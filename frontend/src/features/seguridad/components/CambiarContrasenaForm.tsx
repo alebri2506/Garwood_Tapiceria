@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { TextField } from '../../../shared/ui/TextField';
 import { Alert } from '../../../shared/ui/Alert';
 import { ApiError } from '../../../shared/api/http';
-import { INICIO_POR_ROL } from '../../../shared/api/sesion';
+import { INICIO_POR_ROL, ingresoDe } from '../../../shared/api/sesion';
 import { useAuth } from '../../../app/auth/AuthProvider';
 import { authApi } from '../api/authApi';
 import { restablecerSchema, type RestablecerForm as CambioValues } from '../schemas';
@@ -34,8 +34,9 @@ export function CambiarContrasenaForm() {
   });
 
   const cerrar = async () => {
+    const ingreso = ingresoDe(sesion?.usuario.rol);
     await salir();
-    navigate('/acceso', { replace: true });
+    navigate(ingreso, { replace: true });
   };
 
   return (

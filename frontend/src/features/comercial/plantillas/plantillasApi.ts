@@ -27,7 +27,13 @@ export interface DetallePlantilla {
   actividades: ActividadApi[]; costeo: Costeo; sinCambios?: boolean;
 }
 
+/** Piezas típicas de un tipo de mueble (decisiones V): la lista que el conductor marca al recoger. */
+export interface PiezaTipica { nombre: string; cantidad: number }
+export interface PiezasPorTipo { tipos: { id: number; nombre: string; piezas: PiezaTipica[] }[] }
+
 interface PlantillasApi {
+  piezas(): Promise<PiezasPorTipo>;
+  guardarPiezas(tipoMuebleId: number, piezas: PiezaTipica[]): Promise<PiezasPorTipo & { sinCambios: boolean }>;
   catalogo(): Promise<CatalogoPlantillas>;
   detalle(id: number): Promise<DetallePlantilla>;
   crear(tipoMuebleId: number, servicio: string, actividades: ActividadApi[]): Promise<DetallePlantilla>;
@@ -35,6 +41,8 @@ interface PlantillasApi {
 }
 
 const http: PlantillasApi = {
+  piezas: () => apiFetch('/admin/plantillas/piezas'),
+  guardarPiezas: (tipoMuebleId, piezas) => apiFetch(`/admin/plantillas/piezas/${tipoMuebleId}`, { method: 'PUT', body: JSON.stringify({ piezas }) }),
   catalogo: () => apiFetch('/admin/plantillas'),
   detalle: (id) => apiFetch(`/admin/plantillas/${id}`),
   crear: (tipoMuebleId, servicio, actividades) => apiFetch('/admin/plantillas', { method: 'POST', body: JSON.stringify({ tipoMuebleId, servicio, actividades }) }),
@@ -87,7 +95,13 @@ for (const [clave, p] of Object.entries(plantillasEjemplo())) {
   })), 1);
 }
 
+// Piezas de ejemplo (sin API): un par de tipos con su lista.
+const piezasEjemplo = new Map<number, PiezaTipica[]>([[1, [{ nombre: 'Estructura del sofá', cantidad: 1 }, { nombre: 'Cojín de asiento', cantidad: 3 }, { nombre: 'Cojín de respaldo', cantidad: 3 }]]]);
+const piezasSimuladas = (): PiezasPorTipo => ({ tipos: catalogo.tiposMueble.map((t) => ({ id: t.id, nombre: t.nombre, piezas: structuredClone(piezasEjemplo.get(t.id) ?? []) })) });
+
 const simulada: PlantillasApi = {
+  piezas: async () => piezasSimuladas(),
+  guardarPiezas: async (id, piezas) => { piezasEjemplo.set(id, structuredClone(piezas)); return { ...piezasSimuladas(), sinCambios: false }; },
   catalogo: async () => structuredClone(catalogo),
   detalle: async (id) => structuredClone(detalles.get(id)!),
   crear: async (tipoMuebleId, servicio, actividades) => {

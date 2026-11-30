@@ -10,12 +10,12 @@ import { useAuth } from '../../../app/auth/AuthProvider';
 import { authApi } from '../api/authApi';
 import { loginSchema, type LoginForm as LoginValues } from '../schemas';
 
-/** CU-S01 Iniciar sesión: un solo formulario para clientes y personal. */
-export function LoginForm({ onOlvido }: { onOlvido: () => void }) {
+/** CU-S01 Iniciar sesión: el mismo formulario para todos. soloPersonal: ingreso de las apps del equipo (no entra un cliente). */
+export function LoginForm({ onOlvido, soloPersonal = false }: { onOlvido: () => void; soloPersonal?: boolean }) {
   const navigate = useNavigate();
   const desde = (useLocation().state as { desde?: string } | null)?.desde;
   const { iniciar } = useAuth();
-  const [errorApi, setErrorApi] = useState<string | null>(null);
+  const [errorApi, setErrorApi] = useState<{ titulo: string; texto: string } | null>(null);
   const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { identificador: '', contrasena: '', recordarme: true },
@@ -25,11 +25,16 @@ export function LoginForm({ onOlvido }: { onOlvido: () => void }) {
     setErrorApi(null);
     try {
       const sesion = await authApi.iniciarSesion(credenciales);
+      if (soloPersonal && sesion.usuario.rol === 'Cliente') {
+        await authApi.cerrarSesion().catch(() => {});
+        setErrorApi({ titulo: 'Esta entrada es para el personal', texto: 'Su cuenta es de cliente: ingrese desde la página web de Garwood.' });
+        return;
+      }
       iniciar(sesion);
       // Con una contraseña temporal, primero crea una propia (D.1.3); si no, cada rol entra a su vista (RG-07).
       navigate(sesion.usuario.debeCambiarContrasena ? RUTA_CAMBIO_CONTRASENA : destinoTrasIngreso(sesion.usuario.rol, desde), { replace: true });
     } catch (e) {
-      setErrorApi(e instanceof ApiError ? e.message : 'Ocurrió un error inesperado. Intente de nuevo.');
+      setErrorApi({ titulo: e instanceof ApiError && e.status === 0 ? 'Sin conexión' : 'Los datos no coinciden', texto: e instanceof ApiError ? e.message : 'Ocurrió un error inesperado. Intente de nuevo.' });
     }
   });
 
@@ -39,7 +44,7 @@ export function LoginForm({ onOlvido }: { onOlvido: () => void }) {
       <TextField
         label="Correo o usuario"
         autoComplete="username"
-        autoFocus
+        autoFocus={!soloPersonal} // en el celular no abre el teclado solo: tapaba la pantalla
         error={errors.identificador?.message}
         {...register('identificador')}
       />
@@ -62,8 +67,8 @@ export function LoginForm({ onOlvido }: { onOlvido: () => void }) {
         {isSubmitting ? 'Ingresando…' : 'Ingresar'}
       </button>
       {errorApi && (
-        <Alert tone="danger" title="Los datos no coinciden" compact>
-          {errorApi}
+        <Alert tone="danger" title={errorApi.titulo} compact>
+          {errorApi.texto}
         </Alert>
       )}
     </form>

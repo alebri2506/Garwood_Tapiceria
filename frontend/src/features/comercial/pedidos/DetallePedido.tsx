@@ -6,6 +6,9 @@ import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
 import type { PedidoEnCurso } from './datos';
 import { AvisoSiguiente } from './TarjetaPedido';
+import { ApiError } from '../../../shared/api/http';
+import { pedidosApi } from './pedidosApi';
+import { useMisPedidos } from './MisPedidosLayout';
 
 const METODOS = ['Tarjeta', 'Cuenta bancaria', 'Zelle', 'Cheque', 'Efectivo'];
 export const TELEFONO_TALLER = { texto: '(908) 555-0110', tel: '9085550110' };
@@ -18,6 +21,17 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState('');
   const enPausa = cancelacion === 'enviada';
+  // W7 «No estaré» (decisiones AD).
+  const { recargarPedidos } = useMisPedidos();
+  const [noEstare, setNoEstare] = useState<'no' | 'abierta' | 'enviando'>('no');
+  const [motivoNoEstare, setMotivoNoEstare] = useState('');
+  const [fallaNoEstare, setFallaNoEstare] = useState<string | null>(null);
+  const avisarNoEstare = async () => {
+    setNoEstare('enviando'); setFallaNoEstare(null);
+    try { await pedidosApi.noEstare(p.id, motivoNoEstare.trim() || undefined); await recargarPedidos(); }
+    catch (e) { setFallaNoEstare(e instanceof ApiError ? e.message : 'No se pudo enviar. Intente de nuevo.'); setNoEstare('abierta'); }
+  };
+  const prog = p.entrega.programada;
   const c = p.cancelacion;
 
   const enviar = () => {
@@ -40,7 +54,6 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
           </div>
           <div className="row" style={{ gap: 12, flexWrap: 'wrap' }}>
             <StatusChip status={enPausa ? 'En pausa' : p.estado} size="lg" />
-            <div className="amt"><small>Entrega estimada</small><b style={{ fontSize: 20 }}>{p.entregaEstimada}</b></div>
           </div>
         </div>
         <ol className="etapas" style={{ '--etapas': p.etapas.length } as CSSProperties} aria-label="Etapas del pedido">
@@ -75,7 +88,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
             {p.tareas?.map((t) => (
               <div key={t.mueble} className="mp-tareas">
                 <b>{t.mueble}</b>
-                {t.trabajos.length > 0 && <ul>{t.trabajos.map((x) => <li key={x}><Icon name="check" size={14} />{x}</li>)}</ul>}
+                {t.trabajos.length > 0 && <ul>{t.trabajos.map((x, i) => <li key={i} className={x.hecha ? 'hecha' : ''}><Icon name={x.hecha ? 'check' : 'clock'} size={14} />{x.nombre}{x.hecha && <span className="sr-only"> (hecho)</span>}</li>)}</ul>}
               </div>
             ))}
           </div>
@@ -124,6 +137,25 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
               <ol className="muted" style={{ fontSize: 13, lineHeight: '20px', paddingLeft: 18, margin: 0 }}>
                 {p.entrega.pasos.map((x) => <li key={x}>{x}</li>)}
               </ol>
+            )}
+            {prog?.puedeAvisar && noEstare === 'no' && (
+              <button type="button" className="gw-btn gw-btn-secondary gw-btn-block" onClick={() => setNoEstare('abierta')}>No estaré</button>
+            )}
+            {prog?.puedeAvisar && noEstare !== 'no' && (
+              <div className="stack mp-noestare" style={{ gap: 10 }}>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: '20px' }}><b>¿No estará ese día?</b> Sacamos su pedido de esta entrega y le avisamos la nueva fecha.</p>
+                <TextField label="Motivo (opcional)" value={motivoNoEstare} maxLength={200} onChange={(e) => setMotivoNoEstare(e.target.value)} placeholder="Ej.: viajo ese día" />
+                {fallaNoEstare && <Alert tone="danger" title="No se pudo enviar" compact>{fallaNoEstare}</Alert>}
+                <div className="row" style={{ gap: 8, justifyContent: 'flex-end' }}>
+                  <button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" disabled={noEstare === 'enviando'} onClick={() => setNoEstare('no')}>Volver</button>
+                  <button type="button" className="gw-btn gw-btn-primary gw-btn-sm" disabled={noEstare === 'enviando'} onClick={() => void avisarNoEstare()}>{noEstare === 'enviando' ? 'Enviando…' : 'Sí, no estaré'}</button>
+                </div>
+              </div>
+            )}
+            {prog && !prog.puedeAvisar && (
+              <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: '19px' }}>
+                {prog.enRuta ? 'Su pedido ya va en camino.' : 'Ya pasó el plazo para cambiarla.'} Si necesita algo, llame al taller: <a href={`tel:${TELEFONO_TALLER.tel}`}>{TELEFONO_TALLER.texto}</a>.
+              </p>
             )}
             {p.entrega.accion && (
               <Link

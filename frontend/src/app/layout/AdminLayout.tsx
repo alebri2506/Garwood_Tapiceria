@@ -2,6 +2,8 @@ import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } fro
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { useAuth } from '../auth/AuthProvider';
+import { useSinLeer } from '../../features/notificaciones/notificacionesApi';
+import '../../features/notificaciones/notificaciones.css';
 import './admin.css';
 
 type Modulo = 'panel' | 'com' | 'alm' | 'his' | 'des' | 'seg';
@@ -17,7 +19,7 @@ const NOMBRE_MODULO: Record<Modulo, string> = {
 
 // `cnt` queda para cuando la API dé los pendientes reales (p. ej. solicitudes nuevas sin ver); no se ponen números fijos.
 const MENU: Seccion[] = [
-  { modulo: 'panel', opciones: [{ a: '/admin', texto: 'Panel principal', icono: 'dashboard' }, { a: '/admin/estadisticas', texto: 'Estadísticas', icono: 'trending-up' }] },
+  { modulo: 'panel', opciones: [{ a: '/admin', texto: 'Panel principal', icono: 'dashboard' }, { a: '/admin/notificaciones', texto: 'Notificaciones', icono: 'bell' }, { a: '/admin/estadisticas', texto: 'Estadísticas', icono: 'trending-up' }] },
   {
     modulo: 'com', titulo: 'Comercial', opciones: [
       { a: '/admin/agenda', texto: 'Agenda de citas', icono: 'calendar' },
@@ -88,6 +90,8 @@ export function AdminLayout() {
   const { pathname } = useLocation();
   const [menuT, setMenuT] = useState(false);
   const modulo = moduloDe(pathname);
+  const sinLeer = useSinLeer();
+  const pendientes = (o: Opcion) => (o.a === '/admin/notificaciones' ? sinLeer : o.cnt ?? 0);
 
   // En tablet y celular el menú se cierra al elegir una pantalla.
   useEffect(() => { if (window.matchMedia(ESTRECHO).matches) setMenuT(false); }, [pathname]);
@@ -108,8 +112,8 @@ export function AdminLayout() {
 
   return (
     <div className={menuT ? 'app menu-t' : 'app'} style={{ '--mod': `var(--m-${modulo})` } as CSSProperties}>
-      <button type="button" className="hbg-m" aria-label="Abrir el menú" aria-expanded={menuT} aria-controls="gw-side" onClick={() => setMenuT(true)}>
-        <Icon name="menu" size={22} strokeWidth={2} />
+      <button type="button" className="hbg-m" aria-label={sinLeer ? `Abrir el menú, ${sinLeer} avisos sin leer` : 'Abrir el menú'} aria-expanded={menuT} aria-controls="gw-side" onClick={() => setMenuT(true)}>
+        <Icon name="menu" size={22} strokeWidth={2} />{sinLeer > 0 && <span className="wbell-n" aria-hidden="true">{sinLeer > 9 ? '9+' : sinLeer}</span>}
       </button>
       <div className="nav-dim" aria-hidden="true" onClick={() => setMenuT(false)} />
       <nav id="gw-side" className="side" aria-label="Navegación principal">
@@ -125,7 +129,7 @@ export function AdminLayout() {
             {s.opciones.map((o) => (
               <NavLink key={o.a} to={o.a} title={o.texto} aria-current={esActual(o, pathname) ? 'page' : undefined} className={esActual(o, pathname) ? 'nav on' : 'nav'}>
                 <Icon name={o.icono} /><span>{o.texto}</span>
-                {o.cnt != null && <span className="cnt" aria-label={`${o.cnt} pendientes`}>{o.cnt}</span>}
+                {pendientes(o) > 0 && <span className="cnt" aria-label={`${pendientes(o)} sin leer`}>{pendientes(o) > 99 ? '99+' : pendientes(o)}</span>}
               </NavLink>
             ))}
           </Fragment>

@@ -17,6 +17,8 @@ interface MisPedidosContexto {
   recargar(): void;
   /** W6a: sus pedidos en curso (desde la API, o los de ejemplo sin API). */
   pedidos: { lista: PedidoEnCurso[]; cargando: boolean; error: string | null };
+  /** Vuelve a pedir los pedidos en curso (p. ej. después de «No estaré»). */
+  recargarPedidos(): Promise<void>;
 }
 
 export const useMisPedidos = () => useOutletContext<MisPedidosContexto>();
@@ -43,11 +45,10 @@ export function MisPedidosLayout() {
       .finally(() => setCargando(false));
   }, []);
   useEffect(recargar, [recargar]);
-  useEffect(() => {
-    pedidosApi.enCurso()
-      .then((lista) => setPedidos({ lista, cargando: false, error: null }))
-      .catch((e) => setPedidos({ lista: [], cargando: false, error: e instanceof ApiError ? e.message : 'Intente de nuevo en unos minutos.' }));
-  }, []);
+  const recargarPedidos = useCallback(() => pedidosApi.enCurso()
+    .then((lista) => setPedidos({ lista, cargando: false, error: null }))
+    .catch((e) => setPedidos({ lista: [], cargando: false, error: e instanceof ApiError ? e.message : 'Intente de nuevo en unos minutos.' })), []);
+  useEffect(() => { void recargarPedidos(); }, [recargarPedidos]);
 
   // En el celular las pestañas se desplazan: la activa siempre queda a la vista.
   useEffect(() => {
@@ -68,7 +69,7 @@ export function MisPedidosLayout() {
       </nav>
       <Outlet
         context={{
-          solicitudes, cargando, error, recargar, pedidos,
+          solicitudes, cargando, error, recargar, pedidos, recargarPedidos,
           actualizar: (s: SolicitudCliente) => setSolicitudes((x) => x.map((y) => (y.codigo === s.codigo ? s : y))),
         } satisfies MisPedidosContexto}
       />

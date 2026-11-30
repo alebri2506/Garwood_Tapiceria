@@ -12,6 +12,7 @@ import { MOTIVOS_RECHAZO } from '../application/atencion.js';
 import { agendarMiRecojo, disponibilidadParaCliente, responderMiCotizacion, verMiCotizacion } from '../application/miCotizacion.js';
 import { confirmarPagoAdelanto, iniciarPagoAdelanto } from '../application/pagoEnLinea.js';
 import { misPedidosEnCurso } from '../application/misPedidos.js';
+import { clienteNoEstara } from '../../despacho/application/salidas.js';
 import { METODOS_INFORMADOS, comprobanteDePago, confirmarPagoEnLinea, iniciarPagoEnLinea, informarPago, misPagos } from '../application/pagos.js';
 import type { Pasarela } from '../../../shared/infrastructure/pasarela.js';
 import { solicitudSchema } from './solicitud.schemas.js';
@@ -75,6 +76,13 @@ export function solicitudRoutes(deps: Deps) {
   });
 
   // W5 · Pagos del pedido: la cuenta, informar Zelle o cheque, pagar con tarjeta (Stripe) y ver su comprobante.
+  // W7 «No estaré» (decisiones AD): sale de la salida y vuelve a «Por entregar» como prioridad.
+  r.post('/pedidos/:codigo/no-estare', async (req, res) => {
+    const motivo = typeof req.body?.motivo === 'string' ? req.body.motivo.slice(0, 200) : undefined;
+    await clienteNoEstara(req.usuario!.id, String(req.params.codigo), motivo, deps.correo);
+    res.json({ ok: true });
+  });
+
   r.get('/pedidos/:codigo/pagos', async (req, res) => {
     res.json(await misPagos(req.usuario!.id, String(req.params.codigo), deps.pasarela));
   });

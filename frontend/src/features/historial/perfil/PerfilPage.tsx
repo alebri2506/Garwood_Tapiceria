@@ -7,7 +7,6 @@ import { Toast } from '../../../shared/ui/Toast';
 import { MESES } from '../../comercial/fechas';
 import { DatosPerfil, borradorDe, cambiosDe, revisarDatos, type BorradorDatos } from './DatosPerfil';
 import { DireccionesPerfil } from './DireccionesPerfil';
-import { AvisosPerfil } from './AvisosPerfil';
 import { SeguridadPerfil } from './SeguridadPerfil';
 import { erroresDe, perfilApi, type Perfil } from './perfilApi';
 import './perfil.css';
@@ -114,7 +113,6 @@ export function PerfilPage() {
             />
           </div>
           <aside className="wr">
-            <AvisosPerfil avisos={perfil.avisos} onCambio={(avisos) => setPerfil((p) => p && { ...p, avisos })} />
             <SeguridadPerfil ultimoIngreso={perfil.ultimoIngreso} />
           </aside>
         </div>

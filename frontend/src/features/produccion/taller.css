@@ -1,0 +1,96 @@
+/* T1–T3 · app del taller (prototipo T1-Ordenes, T2-Orden, T3-Terminar). */
+
+/* T1 · tarjeta de una orden */
+.tl-oc { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-decoration: none; color: var(--ink); }
+.tl-oc:active { background: var(--surface-sunken); }
+.tl-oc h2 { font-size: 20px; line-height: 26px; }
+.tl-oc .cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tl-oc .quien { font-size: 15px; line-height: 21px; color: var(--ink-muted); }
+.tl-oc .pie { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--primary); font-size: 16px; font-weight: 600; }
+.tl-plazo { display: flex; align-items: flex-start; gap: 8px; font-size: 15px; line-height: 21px; font-weight: 600; }
+.tl-plazo > svg { flex: none; margin-top: 1px; }
+.tl-plazo.warn { color: var(--warning-ink); }
+.tl-avance { display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: var(--ink-muted); }
+.tl-vacio { align-items: center; text-align: center; padding: 32px 20px; }
+
+/* T2 · cabecera fija: título y pestañas a la mano; el resumen se va al desplazar */
+.tl-top { position: sticky; top: 0; z-index: 15; }
+.tl-top .tit { flex: 1; min-width: 0; }
+.tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 19px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
+.tl-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--navy-950); color: #C3D2EE; font-size: 14px; }
+.tl-resumen .tl-plazo { color: #fff; }
+.tl-resumen .tl-plazo.warn { color: #FBBF24; }
+.tl-pestanas { position: sticky; top: calc(76px + env(safe-area-inset-top)); z-index: 14; padding: 12px 16px 4px; background: var(--bg); }
+
+/* Actividades: un toque abre las horas */
+.tl-lista { display: flex; flex-direction: column; gap: 8px; }
+.tl-act { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); text-align: left; width: 100%; cursor: pointer; font: inherit; color: var(--ink); }
+.tl-act .box { width: 36px; height: 36px; flex: none; border-radius: 10px; border: 2px solid var(--line-strong); display: grid; place-items: center; color: transparent; background: var(--surface); }
+.tl-act .txt { flex: 1; min-width: 0; }
+.tl-act b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
+.tl-act small { display: block; color: var(--ink-muted); font-size: 14px; line-height: 20px; }
+.tl-act.sigue { border-color: var(--primary); }
+.tl-act.sigue .box { border-color: var(--primary); }
+.tl-act.sigue em { flex: none; font: 600 14px/1 var(--font-sans); color: var(--primary); }
+.tl-act.hecha { background: transparent; }
+.tl-act.hecha .box { background: var(--success-ink); border-color: var(--success-ink); color: #fff; }
+.tl-act.hecha b { color: var(--ink-muted); font-weight: 500; }
+.tl-act:disabled { cursor: default; }
+.tl-act small.falta { color: var(--warning-ink); font-weight: 600; }
+/* Detalle de la actividad: una fila por material; «Cambiar» abre la cantidad */
+.tl-usos { display: flex; flex-direction: column; gap: 10px; }
+.tl-uso { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); }
+.tl-uso.listo { background: var(--surface-sunken); }
+.tl-uso .fila { display: flex; align-items: center; gap: 10px; }
+.tl-uso .txt { flex: 1; min-width: 0; }
+.tl-uso .txt b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; }
+.tl-uso .txt small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.tl-uso .vuelve { font-size: 14px; line-height: 20px; color: var(--success-ink); font-weight: 600; }
+.tl-uso .ok { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--success-ink); color: #fff; }
+.tl-uso .cambiar { min-height: 44px; padding: 0 4px; flex: none; border: 0; background: none; color: var(--primary); font: 600 15px/1 var(--font-sans); cursor: pointer; }
+.tl-usos > .rotulo { margin-bottom: 0; }
+.tl-pronto { display: flex; align-items: center; gap: 10px; padding: 4px 2px; color: var(--ink-muted); font-size: 14px; }
+.tl-pronto .pill { margin-left: auto; }
+
+/* Filas de material o tela (Datos y T3) */
+.tl-mats { padding: 4px 16px; gap: 0; }
+.tl-mat { display: flex; flex-direction: column; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tl-mat:last-child { border-bottom: 0; }
+.tl-mat .nom { font-size: 16px; line-height: 22px; font-weight: 600; }
+.tl-mat .cta { display: flex; justify-content: space-between; gap: 12px; font-size: 15px; line-height: 21px; color: var(--ink-muted); }
+.tl-mat .cta b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.tl-tela { display: flex; align-items: center; gap: 12px; }
+.tl-tela .sw { width: 40px; height: 40px; flex: none; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-sunken); }
+.tl-tela > div { flex: 1; min-width: 0; }
+
+/* Datos para trabajar */
+.tl-dato { display: flex; flex-direction: column; gap: 2px; padding-bottom: 12px; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 23px; }
+.tl-dato:last-child { padding-bottom: 0; border-bottom: 0; }
+.tl-dato > span { font-size: 14px; line-height: 20px; color: var(--ink-muted); }
+.tl-notas { margin: 0; padding-left: 20px; }
+.tl-fotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tl-fotos button { position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-sunken); cursor: pointer; aspect-ratio: 1; }
+.tl-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tl-visor { position: fixed; inset: 0; z-index: 60; display: flex; background: #0A1630F2; }
+.tl-visor img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.tl-visor button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 14px; background: #FFFFFF29; color: #fff; cursor: pointer; }
+
+/* T3 · dos pasos: sobrante y fotos */
+.tl-paso { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; }
+.tl-paso > .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 16px/1 var(--font-display); }
+.tl-paso > .n.ok { background: var(--success-ink); color: #fff; }
+.tl-paso h2 { font-size: 19px; line-height: 30px; }
+.tl-paso p { margin: 0; font-size: 15px; line-height: 21px; color: var(--ink-muted); }
+.tl-paso > .cont { grid-column: 1 / -1; }
+.tl-fotos .quitar { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #0A1630CC; color: #fff; aspect-ratio: auto; }
+.tl-fotos .foto { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--surface-sunken); }
+.tl-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; font-size: 15px; line-height: 21px; }
+.tl-sum > span { color: var(--ink-muted); }
+.tl-archivo { position: relative; min-height: 56px; }
+.tl-archivo:focus-within { box-shadow: var(--focus-ring); }
+.tl-ahora { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface-sunken); font-size: 15px; line-height: 21px; }
+/* T3 · detalle de la respuesta elegida (Sobró o Merma) y la cuenta */
+.tl-detalle { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface-sunken); }
+.tl-detalle .between b { font-size: 15px; }
+.tl-detalle .tl-ahora { padding: 0; background: none; }

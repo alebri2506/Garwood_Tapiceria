@@ -3,9 +3,9 @@ import rateLimit from 'express-rate-limit';
 import { env } from '../../../config/env.js';
 import { autenticar, exigirRol, validar } from '../../../shared/http/middlewares.js';
 import type { Correo } from '../../../shared/infrastructure/correo.js';
-import { guardarDatos, guardarPreferenciasAvisos, pedirCambioCorreo, verPerfil } from '../application/perfilCliente.js';
+import { guardarDatos, pedirCambioCorreo, verPerfil } from '../application/perfilCliente.js';
 import { agregarDireccion, marcarPrincipal, quitarDireccion } from '../application/direccionesPerfil.js';
-import { avisosPerfilSchema, cambioCorreoSchema, datosPerfilSchema, direccionPerfilSchema } from './perfil.schemas.js';
+import { cambioCorreoSchema, datosPerfilSchema, direccionPerfilSchema } from './perfil.schemas.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 
 const idDe = (valor: string | string[] | undefined) => {
@@ -37,11 +37,6 @@ export function perfilRoutes(deps: { correo: Correo }) {
 
   r.post('/correo', limitador, validar(cambioCorreoSchema), async (req, res) => {
     res.json(await pedirCambioCorreo(req.usuario!.id, req.body.email, req.body.contrasena, deps.correo, req.ip));
-  });
-
-  // E.3 Avisos.
-  r.patch('/avisos', validar(avisosPerfilSchema), async (req, res) => {
-    res.json(await guardarPreferenciasAvisos(req.usuario!.id, req.body, req.ip));
   });
 
   // E.2 Direcciones de entrega.

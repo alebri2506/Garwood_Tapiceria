@@ -18,6 +18,11 @@ export const AVISOS_OBLIGATORIOS = [
   'pedido_generado',
   // Recojo del mueble (decisiones L).
   'recojo_programado',
+  // Entrega del pedido (A13 Salidas · decisiones AC): el día y el horario de referencia, o que se reprograma.
+  'entrega_programada',
+  'entrega_reprogramada',
+  // Su mueble está terminado (decisiones S): no hay fecha prometida, así que este aviso tiene que llegar siempre.
+  'pedido_terminado',
   // Pagos (A5 · W5): un pago rechazado o anulado cambia lo que debe; tiene que enterarse.
   'pago_rechazado',
   'pago_anulado',
@@ -30,20 +35,17 @@ export const AVISOS_OBLIGATORIOS = [
 ] as const;
 
 /** Informativos: llegan por correo solo si el cliente deja encendido "Avance del pedido, cotización y pagos por correo". */
-export const AVISOS_INFORMATIVOS = ['solicitud_registrada', 'fotos_recibidas', 'cotizacion_publicada', 'pago_confirmado'] as const;
+export const AVISOS_INFORMATIVOS = ['solicitud_registrada', 'fotos_recibidas', 'cotizacion_publicada', 'pago_confirmado', 'pedido_avance'] as const;
 
 export type TipoAvisoCliente = (typeof AVISOS_OBLIGATORIOS)[number] | (typeof AVISOS_INFORMATIVOS)[number];
 
 export const esAvisoObligatorio = (tipo: string) => (AVISOS_OBLIGATORIOS as readonly string[]).includes(tipo);
 
-/** Lo que W10 muestra como "Siempre activos · correo y notificación" (E.3.1). */
-export const OBLIGATORIOS_EN_PERFIL = ['Citas y visitas', 'Recojo del mueble en su casa', 'Entrega del pedido', 'Retiro en el taller', 'Daño oculto (V2)'];
-
 /**
- * ¿Se le manda correo? Obligatorio: siempre (si tiene correo). Informativo: solo si no lo apagó.
- * "Novedades del taller" todavía no envía nada (E.3.3).
+ * ¿Se le manda correo? Siempre que tenga correo (decisiones AA: ya no hay «Avisos por correo» en Mi perfil ni casilla al
+ * registrarse; el cliente recibe todos los avisos por correo y en la campana). La columna `acepta_avisos_correo` queda
+ * en la base sin uso. La lista de obligatorios e informativos se conserva como clasificación.
  */
-export function correoPermitido(tipo: TipoAvisoCliente, preferencias: { email: string | null; aceptaAvisosCorreo: boolean }) {
-  if (!preferencias.email) return false;
-  return esAvisoObligatorio(tipo) || preferencias.aceptaAvisosCorreo;
+export function correoPermitido(_tipo: TipoAvisoCliente, cliente: { email: string | null }) {
+  return Boolean(cliente.email);
 }

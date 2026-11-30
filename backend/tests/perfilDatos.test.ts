@@ -50,8 +50,6 @@ describe('W10 Mi perfil: solo el cliente y solo lo suyo (RG-07)', () => {
     expect(r.body.datos).toMatchObject({ tipoPersona: 'persona', nombres: 'Laura', apellidos: 'Méndez', email: 'laura.mendez@correo.com', telefono: '+19735550142' });
     expect(r.body.clienteDesde).toEqual(expect.any(String));
     expect(r.body.correoPendiente).toBeNull();
-    expect(r.body.avisos).toMatchObject({ informativos: true, novedades: false });
-    expect(r.body.avisos.obligatorios[0]).toBe('Citas y visitas');
     // Entró dos veces en beforeAll: el "último ingreso" es el anterior, no el de esta sesión.
     const [, anterior] = await prisma.bitacora.findMany({ where: { usuarioId: (await prisma.usuario.findUniqueOrThrow({ where: { nombreUsuario: 'laura.mendez@correo.com' } })).id, accion: 'login' }, orderBy: { fecha: 'desc' }, take: 2 });
     expect(r.body.ultimoIngreso).toBe(anterior!.fecha.toISOString());

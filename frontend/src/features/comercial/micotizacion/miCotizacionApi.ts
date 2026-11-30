@@ -14,6 +14,8 @@ export interface MuebleCotizado {
   tela: string | null;
   precio: number;
   foto: string | null;
+  /** Todas las fotos y videos que envió de este mueble. */
+  medios?: { tipo: 'foto' | 'video'; url: string }[];
 }
 
 export interface MiCotizacion {

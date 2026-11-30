@@ -67,7 +67,12 @@ export interface Correccion { materialId: number; sentido: 'sale' | 'entra'; can
  *  - Retiro o sobrante de un pedido exige el pedido (en proceso). El retiro descuenta su reserva.
  *  - Nunca puede salir más de lo que hay en el estante.
  */
-export async function corregirStock(c: Correccion, q: Quien) {
+export function corregirStock(c: Correccion, q: Quien) {
+  return prisma.$transaction((tx) => corregirStockEn(tx, c, q));
+}
+
+/** Lo mismo dentro de una transacción ya abierta (p. ej. registrar varios materiales de una actividad: todos o ninguno). */
+export async function corregirStockEn(tx: Prisma.TransactionClient, c: Correccion, q: Quien) {
   const motivos: readonly string[] = c.sentido === 'sale' ? MOTIVOS_SALIDA : MOTIVOS_ENTRADA;
   if (!motivos.includes(c.motivo)) throw new ReglaNegocioError('Elija el motivo.', 400, { motivo: 'Elija el motivo.' });
   const otro = c.motivo === 'Otro' ? c.otroMotivo?.trim() : undefined;
@@ -75,39 +80,37 @@ export async function corregirStock(c: Correccion, q: Quien) {
   const conPedido = MOTIVOS_CON_PEDIDO.includes(c.motivo);
   if (conPedido && !c.pedidoId) throw new ReglaNegocioError('Elija el pedido.', 400, { pedidoId: 'Elija el pedido.' });
 
-  return prisma.$transaction(async (tx) => {
-    const m = await tx.material.findUnique({ where: { id: c.materialId } });
-    if (!m || !m.activo || !esCategoriaStock(m.categoria)) throw new ReglaNegocioError('Elija un material de stock.', 400, { materialId: 'Elija un material de stock.' });
-    const pedido = conPedido ? await tx.pedido.findUnique({ where: { id: c.pedidoId } }) : null;
-    if (conPedido && (!pedido || !ESTADOS_PEDIDO_EN_PROCESO.includes(pedido.estado))) {
-      throw new ReglaNegocioError('Ese pedido ya no está en proceso.', 400, { pedidoId: 'Elija un pedido en proceso.' });
-    }
-    const cantidad = r2(c.sentido === 'sale' ? -c.cantidad : c.cantidad);
-    const r = aplicarMovimiento(num(m.stockFisico), cantidad);
-    if ('error' in r) throw new ReglaNegocioError(r.error, 400, { cantidad: r.error });
+  const m = await tx.material.findUnique({ where: { id: c.materialId } });
+  if (!m || !m.activo || !esCategoriaStock(m.categoria)) throw new ReglaNegocioError('Elija un material de stock.', 400, { materialId: 'Elija un material de stock.' });
+  const pedido = conPedido ? await tx.pedido.findUnique({ where: { id: c.pedidoId } }) : null;
+  if (conPedido && (!pedido || !ESTADOS_PEDIDO_EN_PROCESO.includes(pedido.estado))) {
+    throw new ReglaNegocioError('Ese pedido ya no está en proceso.', 400, { pedidoId: 'Elija un pedido en proceso.' });
+  }
+  const cantidad = r2(c.sentido === 'sale' ? -c.cantidad : c.cantidad);
+  const r = aplicarMovimiento(num(m.stockFisico), cantidad);
+  if ('error' in r) throw new ReglaNegocioError(r.error, 400, { cantidad: r.error });
 
-    await tx.material.update({ where: { id: m.id }, data: { stockFisico: new Prisma.Decimal(r.saldo) } });
-    // El retiro para un pedido baja lo reservado (hasta lo que quedaba pendiente); lo que pasa de ahí es consumo adicional.
-    if (pedido && c.sentido === 'sale') {
-      const reserva = await tx.reservaMaterial.findUnique({ where: { pedidoId_materialId: { pedidoId: pedido.id, materialId: m.id } } });
-      if (reserva?.activa) {
-        const pendiente = Math.max(0, num(reserva.cantidad) - num(reserva.retirado));
-        await tx.reservaMaterial.update({ where: { id: reserva.id }, data: { retirado: new Prisma.Decimal(r2(num(reserva.retirado) + Math.min(pendiente, c.cantidad))) } });
-      }
+  await tx.material.update({ where: { id: m.id }, data: { stockFisico: new Prisma.Decimal(r.saldo) } });
+  // El retiro para un pedido baja lo reservado (hasta lo que quedaba pendiente); lo que pasa de ahí es consumo adicional.
+  if (pedido && c.sentido === 'sale') {
+    const reserva = await tx.reservaMaterial.findUnique({ where: { pedidoId_materialId: { pedidoId: pedido.id, materialId: m.id } } });
+    if (reserva?.activa) {
+      const pendiente = Math.max(0, num(reserva.cantidad) - num(reserva.retirado));
+      await tx.reservaMaterial.update({ where: { id: reserva.id }, data: { retirado: new Prisma.Decimal(r2(num(reserva.retirado) + Math.min(pendiente, c.cantidad))) } });
     }
-    const tipo = conPedido ? (c.sentido === 'sale' ? 'salida' : 'entrada') : 'ajuste';
-    const mov = await tx.movimientoInventario.create({
-      data: {
-        materialId: m.id, tipo, motivo: c.motivo === 'Otro' ? 'Otro' : c.motivo, detalle: otro ?? null, cantidad: new Prisma.Decimal(cantidad),
-        saldo: new Prisma.Decimal(r.saldo), pedidoId: pedido?.id ?? null, usuarioId: q.usuarioId,
-      },
-    });
-    await registrarBitacora(tx, {
-      usuarioId: q.usuarioId, modulo: 'almacen', accion: 'stock_corregido', entidad: 'material', entidadId: m.id, ip: q.ip,
-      valorAnterior: { enEstante: num(m.stockFisico) }, valorNuevo: { enEstante: r.saldo, cantidad, motivo: otro ?? c.motivo, pedido: pedido?.codigo ?? null, movimientoId: mov.id },
-    });
-    return { saldo: r.saldo, unidad: m.unidadMedida };
+  }
+  const tipo = conPedido ? (c.sentido === 'sale' ? 'salida' : 'entrada') : 'ajuste';
+  const mov = await tx.movimientoInventario.create({
+    data: {
+      materialId: m.id, tipo, motivo: c.motivo === 'Otro' ? 'Otro' : c.motivo, detalle: otro ?? null, cantidad: new Prisma.Decimal(cantidad),
+      saldo: new Prisma.Decimal(r.saldo), pedidoId: pedido?.id ?? null, usuarioId: q.usuarioId,
+    },
   });
+  await registrarBitacora(tx, {
+    usuarioId: q.usuarioId, modulo: 'almacen', accion: 'stock_corregido', entidad: 'material', entidadId: m.id, ip: q.ip,
+    valorAnterior: { enEstante: num(m.stockFisico) }, valorNuevo: { enEstante: r.saldo, cantidad, motivo: otro ?? c.motivo, pedido: pedido?.codigo ?? null, movimientoId: mov.id },
+  });
+  return { saldo: r.saldo, unidad: m.unidadMedida };
 }
 
 // ---------------------------------------------------------------- A9 Conteo de inventario

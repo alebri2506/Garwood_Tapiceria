@@ -22,6 +22,12 @@ const stock = async (codigo: string) => Number((await material(codigo)).stockFis
 beforeAll(async () => {
   admin = await login('admin');
   cliente = await login('laura.mendez@correo.com');
+  // Desde la etapa 2 de Pedidos (decisiones Q) cada pedido nuevo reserva stock y encarga su tela. Estas pruebas cuentan
+  // solo los pedidos de ejemplo del seed: se dejan fuera las reservas y encargos de los pedidos que crean las otras pruebas
+  // (sus solicitudes son SOL-9…), que corren antes en la misma base.
+  const dePrueba = { pedido: { solicitud: { codigo: { startsWith: 'SOL-9' } } } };
+  await prisma.reservaMaterial.updateMany({ where: { ...dePrueba, activa: true }, data: { activa: false } });
+  await prisma.encargoTela.updateMany({ where: { ...dePrueba, estado: { not: 'llego' } }, data: { estado: 'llego' } });
 });
 afterAll(async () => {
   await prisma.$disconnect();

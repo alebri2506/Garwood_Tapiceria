@@ -7,7 +7,7 @@ import { normalizar } from '../../../shared/texto';
 import { Aviso, CabeceraInventario, ESTADO, Lateral, diaCorto, dinero } from './comunes';
 import { inventarioApi, type DatosProveedor, type Proveedor } from './inventarioApi';
 
-// A8p Proveedores (CU-A03): a quién se le compra, cómo se le pide y cuánto tarda (sirve para saber si llega a tiempo).
+// A8p Proveedores (CU-A03): a quién se le compra, cómo se le pide y cuánto suele tardar (un rango de referencia, no una fecha).
 
 const CANAL = { telefono: 'Teléfono', whatsapp: 'WhatsApp' } as const;
 
@@ -85,7 +85,7 @@ export function ProveedoresPage() {
             <span className="lbl">Últimas compras</span>
             {sel.compras.map((c) => (
               <div key={c.codigo} className="li">
-                <div><b>{c.detalle}</b><small>{c.codigo} · pedido {diaCorto(c.fechaPedido)} · {c.fechaLlegada ? `llegó ${diaCorto(c.fechaLlegada)}` : `llega ${diaCorto(c.fechaEstimada)}`}</small></div>
+                <div><b>{c.detalle}</b><small>{c.codigo} · pedido {diaCorto(c.fechaPedido)} · {c.fechaLlegada ? `llegó ${diaCorto(c.fechaLlegada)}` : 'por llegar'}</small></div>
                 <span className={c.estado === 'Llegó' ? 'tag ok' : 'tag info'}>{c.estado}</span>
               </div>
             ))}

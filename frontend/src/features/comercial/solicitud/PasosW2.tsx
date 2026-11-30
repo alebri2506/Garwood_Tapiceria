@@ -9,7 +9,7 @@ import { Contador } from './Contador';
 import { DibujoMueble } from './DibujoMueble';
 import { fondoDe } from './datos';
 import {
-  hayRecojo, muebleDeTela, necesitaCita, nuevoMueble, porPartesPosible, sinTelaPosible, telasPorDefecto, tipoDe, todoFabricacion,
+  hayRecojo, muebleDeTela, necesitaCita, nuevoMueble, porPartesPosible, telasPorDefecto, tipoDe, todoFabricacion,
   etiquetaMueble, type DireccionW2, type EstadoW2, type MuebleW2, type OpcionTelaW2,
 } from './estadoW2';
 import type { Catalogo, DireccionGuardada } from './solicitudApi';
@@ -77,7 +77,7 @@ export function PasoMuebles(p: PropsPaso) {
   const cambiarServicio = (servicio: MuebleW2['servicio']) => {
     const muebles = e.muebles.map((x, k) => (k === i ? { ...x, servicio } : x));
     const sinTela = muebles.every((x) => !c.servicios.find((s) => s.codigo === x.servicio)!.requiereTela);
-    // Si ningún mueble necesita tela, se marca "No lleva tela"; si vuelve a necesitarla, se quita esa opción.
+    // Si ningún mueble necesita tela, queda "No lleva tela" y se salta el paso Tela; si vuelve a necesitarla, vuelve el paso.
     p.set({ muebles, tela: sinTela ? 'sin' : e.tela === 'sin' ? 'local' : e.tela });
   };
   const cambiarTipo = (tipoId: number) => {
@@ -169,26 +169,21 @@ const OPCIONES_TELA: { id: OpcionTelaW2; titulo: string; detalle: string; icono:
   { id: 'catalogo', titulo: 'Ver telas en línea', detalle: 'Elija del catálogo con foto y código de cada tela', icono: 'image' },
   { id: 'local', titulo: 'Ver en el local', detalle: 'Véala y tóquela en el taller · requiere cita', icono: 'calendar' },
   { id: 'domicilio', titulo: 'Visita a domicilio', detalle: 'Sin costo · llevamos los libros de telas y medimos', icono: 'map-pin' },
-  { id: 'sin', titulo: 'No lleva tela', detalle: 'Solo espuma o estructura', icono: 'x' },
 ];
 
 const TITULO_ADMIN: Partial<Record<OpcionTelaW2, string>> = { trae: 'La trae el cliente', catalogo: 'Telas en línea', local: 'Ver en el local (cita)' };
 
 /** Paso 2 · Tela. */
 export function PasoTelaW2(p: PropsPaso) {
-  const { c, e, set, errores } = p;
+  const { e, set, errores } = p;
   const multi = e.muebles.length > 1;
-  const sinTela = sinTelaPosible(c, e);
+  // «No lleva tela» no es una opción (decisiones Z): si el servicio no la necesita, este paso ni se muestra.
   const opciones = (p.admin ? OPCIONES_TELA.map((o) => ({ ...o, titulo: TITULO_ADMIN[o.id] ?? o.titulo })) : OPCIONES_TELA)
-    .filter((o) => o.id !== 'sin' || sinTela)
     .map((o) => (o.id === 'trae' && todoFabricacion(e) ? { ...o, detalle: 'Sin costo de tela · la trae al taller' } : o));
 
   return (
     <section className="card stack" aria-labelledby="w2-tela">
       <h2 id="w2-tela" className="w2-h2">¿Qué tela usará?</h2>
-      {sinTela && e.tela === 'sin' && (
-        <Alert tone="info" title="Su servicio no necesita tela nueva" compact>Marcamos «No lleva tela». Si además quiere cambiar la tela, elija otra opción.</Alert>
-      )}
       <div className="opts" role="radiogroup" aria-labelledby="w2-tela">
         {opciones.map((o) => (
           <button key={o.id} type="button" role="radio" aria-checked={e.tela === o.id} className={e.tela === o.id ? 'opt on' : 'opt'} onClick={() => set({ tela: o.id })}>

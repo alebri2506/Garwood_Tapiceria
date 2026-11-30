@@ -510,7 +510,7 @@ function PasoCotizacionYRespuesta({ armado, at, codigo, paso, lugar, onPaso, onR
     <>
       {/* La cotización queda montada en el paso 5: así no se pierde lo editado. */}
       <div hidden={paso !== 3}>
-        <Armar armado={armado} onRecargar={() => { void onRecargar(); }} onResponder={() => undefined} enVisita={setCot} />
+        <Armar armado={armado} onRecargar={() => { void onRecargar(); }} enVisita={setCot} />
         <div className="between at-foot">
           <button type="button" className="gw-btn gw-btn-ghost" onClick={() => onPaso(2)}>Atrás</button>
           <button type="button" className="gw-btn gw-btn-primary gw-btn-lg" disabled={!cot?.lista} onClick={() => onPaso(4)}>{SIGUIENTE[3]}</button>

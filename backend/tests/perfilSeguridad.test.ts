@@ -4,7 +4,6 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { crearApp } from '../src/app.js';
 import { prisma } from '../src/shared/infrastructure/prisma.js';
 import type { Correo, MensajeCorreo } from '../src/shared/infrastructure/correo.js';
-import { avisoAlCliente } from '../src/shared/infrastructure/avisos.js';
 
 class CorreoEnMemoria implements Correo {
   enviados: MensajeCorreo[] = [];
@@ -28,36 +27,14 @@ async function nuevoCliente() {
   const cliente = await prisma.cliente.findUniqueOrThrow({ where: { email }, include: { usuario: true } });
   return { email, token: r.body.token as string, clienteId: cliente.id, usuarioId: cliente.usuario!.id };
 }
-const avisos = (token: string, body: object) => request(app).patch('/api/cliente/perfil/avisos').set(auth(token)).send(body);
 
 afterAll(() => prisma.$disconnect());
 
-describe('E.3 Interruptores de avisos', () => {
-  it('apaga y enciende cada uno; queda en la bitácora con texto legible', async () => {
+describe('AA Sin «Avisos por correo» en Mi perfil', () => {
+  it('ya no existe el interruptor y el perfil no trae preferencias de avisos', async () => {
     const c = await nuevoCliente();
-    const r = await avisos(c.token, { informativos: false, novedades: true });
-    expect(r.status).toBe(200);
-    expect(r.body.avisos).toMatchObject({ informativos: false, novedades: true, obligatorios: expect.arrayContaining(['Citas y visitas']) });
-    expect((await request(app).get('/api/cliente/perfil').set(auth(c.token))).body.avisos).toMatchObject({ informativos: false, novedades: true });
-
-    const admin = (await request(app).post('/api/auth/login').send({ identificador: 'admin', contrasena: process.env.SEED_CONTRASENA })).body.token;
-    const actividad = (await request(app).get(`/api/admin/auditoria?q=${encodeURIComponent('preferencias de avisos')}`).set(auth(admin))).body.registros[0];
-    expect(actividad).toMatchObject({ nombre: 'Ana Prueba', cambio: 'Avisos informativos por correo: Sí → No · Recordatorios y novedades: No → Sí' });
-  });
-
-  it('con los informativos apagados, los obligatorios igual llegan por correo', async () => {
-    const c = await nuevoCliente();
-    await avisos(c.token, { informativos: false });
-    const [cita] = await avisoAlCliente(prisma, c.clienteId, { tipo: 'cita_programada', titulo: 'Cita', mensaje: 'x' }, 'Asunto', 'Texto');
-    const [recibida] = await avisoAlCliente(prisma, c.clienteId, { tipo: 'solicitud_registrada', titulo: 'Recibida', mensaje: 'x' }, 'Asunto', 'Texto');
-    expect(cita!.correo?.para).toBe(c.email);
-    expect(recibida!.correo).toBeUndefined();
-  });
-
-  it('pide al menos un interruptor y que sea sí o no', async () => {
-    const c = await nuevoCliente();
-    expect((await avisos(c.token, {})).body.mensaje).toBe('Indique qué aviso cambia');
-    expect((await avisos(c.token, { informativos: 'no' })).body.mensaje).toBe('Indique sí o no');
+    expect((await request(app).patch('/api/cliente/perfil/avisos').set(auth(c.token)).send({ informativos: false })).status).toBe(404);
+    expect((await request(app).get('/api/cliente/perfil').set(auth(c.token))).body).not.toHaveProperty('avisos');
   });
 });
 
@@ -100,9 +77,8 @@ describe('E.4.1 Cambiar contraseña', () => {
     expect(JSON.stringify(registro)).not.toContain('Nueva2026');
   });
 
-  it('el aviso llega por correo aunque apague los informativos', async () => {
+  it('el aviso de contraseña cambiada llega por correo', async () => {
     const c = await nuevoCliente();
-    await avisos(c.token, { informativos: false });
     await cambiar(request.agent(app), c.token, CLAVE, 'Nueva2026');
     expect(correo.enviados.filter((m) => m.para === c.email && m.asunto === 'GARWEB · Su contraseña cambió')).toHaveLength(1);
   });
