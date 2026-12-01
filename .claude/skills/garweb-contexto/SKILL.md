@@ -7,12 +7,21 @@ description: "Contexto completo de GARWEB (tesis URP, Tapicería Garwood LLC): m
 
 > **Importante:** las decisiones tomadas después del 24 oct 2026 están en `docs/contexto/decisiones-recientes.md`, `docs/contexto/agenda.md` y `docs/contexto/hu-solicitud-cotizacion.md`, y **prevalecen** sobre este documento. Ejemplos: ya no existe A10 Compras (pasó a Inventario › Reponer), se eliminó la muestra de tela a domicilio y la Agenda ya no crea citas sueltas. Pantallas actuales: `docs/prototipo/README.md`.
 >
-> **Actualizado el 15/11:** qué está programado y qué falta está en `decisiones-recientes.md` › «Estado del desarrollo». Cambios importantes frente a este documento:
+> **Actualizado el 01/12:** qué está programado y qué falta está en `decisiones-recientes.md` › «Estado del desarrollo», que trae además una **guía por módulo** de sus secciones. Cambios importantes frente a este documento:
 > - el recojo ya no se elige en W2, sino cuando nace el pedido;
 > - recojos, citas y visitas comparten una sola agenda;
-> - hay pago en línea con pasarela, por definir (decisiones J);
+> - hay pago en línea con **Stripe Checkout** (decisiones J y O);
 > - el personal entra con su correo y no hay pestaña «Roles y permisos» (decisiones D);
-> - el **modelo de datos real** es `backend/prisma/schema.prisma` (39 tablas), que reemplaza al diagrama CORE de la §9.
+> - el **modelo de datos real** es `backend/prisma/schema.prisma` (50 tablas, 40 migraciones), que reemplaza al diagrama CORE de la §9;
+> - **Pedidos, Taller (T1–T3) y Despacho (A13, A18, D1–D5) ya están programados** en la rama `feature-pedidos` (decisiones P a AJ):
+>   - la orden de trabajo se emite sola al nacer el pedido;
+>   - no hay fecha objetivo ni pantalla A7 (Q.6, S);
+>   - no hay responsable por orden;
+>   - las piezas se definen por tipo de mueble (V);
+>   - la entrega es **sin firma** (AD.2);
+>   - la app del repartidor usa un mapa propio con OSRM, sin Google Maps (AF);
+>   - el cliente recibe todos los avisos y no puede apagarlos (AA);
+> - el taller y el conductor usan **una sola PWA «Garwood Equipo»**, que se instala desde `/equipo`; su ingreso está en `/equipo/ingresar` (decisiones R.1 y R.10).
 
 
 Usa este contexto siempre que trabajes en GARWEB: código (backend, frontend, base de datos, despliegue), documentación de la tesis, diagramas o presentaciones. Responde en español, de forma directa y paso a paso, explicando el porqué de cada recomendación.
@@ -76,12 +85,12 @@ Reglas de Supabase:
 
 | Necesidad | Solución | Estado |
 |---|---|---|
-| Instalar en tablet/celular | PWA con `vite-plugin-pwa` (manifest + service worker), "Agregar a pantalla de inicio" | [Recomendado] |
-| **Funcionar sin señal** (conductor) | Service worker (Workbox) cachea la app y la hoja de ruta; los registros se guardan en **IndexedDB** (Dexie.js) en una **cola de sincronización** | [Recomendado] |
+| Instalar en tablet/celular | PWA con `vite-plugin-pwa` (manifest + service worker), "Agregar a pantalla de inicio" | [Hecho 23/11] Una sola app «Garwood Equipo» (`public/manifest-equipo.webmanifest`) que se instala desde `/equipo` (decisiones R.1) |
+| **Funcionar sin señal** (conductor) | Service worker (Workbox) cachea la app y la hoja de ruta; los registros se guardan en **IndexedDB** (Dexie.js) en una **cola de sincronización** | [Recomendado] *Pendiente al 01/12: hoy el conductor necesita señal para registrar* |
 | Sincronizar al volver la señal | Reenvío de la cola con **clave de idempotencia** por operación (UUID generado en el dispositivo); el backend guarda `fecha_sincronizacion` y rechaza duplicados | [Recomendado] |
 | Fotos (recojo, entrega, daño oculto, merma) | `<input type="file" accept="image/*" capture="environment">` + compresión en el cliente antes de subir | [Recomendado] |
-| Firma del cliente (CU-D06) | Canvas (`react-signature-canvas`) → imagen en Storage | [Recomendado] |
-| Mapa y ruta del conductor | Google Maps JavaScript API; enlace "Abrir en Google Maps" para navegar | [Recomendado] |
+| Firma del cliente (CU-D06) | ~~Canvas (`react-signature-canvas`) → imagen en Storage~~ | **Descartado 29/11:** la entrega es sin firma; la prueba es la foto del mueble entregado (decisiones AD.2) |
+| Mapa y ruta del conductor | ~~Google Maps JavaScript API; enlace "Abrir en Google Maps" para navegar~~ | **Hecho 30/11:** mapa propio a pantalla completa (`/conductor/mapa`), con la ruta por calles con OSRM y el GPS del celular; no se guarda la ubicación ni se abre Google Maps (decisiones T.8 y AF) |
 | Usabilidad en taller | Botones ≥ 56 px, alto contraste, un toque para ✓, sin teclear de más | [Decidido] |
 
 Alcance del modo sin conexión (MVP): CU-D03 (leer hoja de ruta), CU-D04 (validar carga), CU-D05 (recojo), CU-D06 (entrega, cobro, firma), CU-D07 (incidencia). El tapicero trabaja con conexión del taller; si falla, mostrar aviso y reintentar.
@@ -228,7 +237,15 @@ Diseño: paleta azul (primario #2563EB, navy #0A1630, acento #38BDF8, fondo #EFF
 
 ## 9. Modelo de datos core (PostgreSQL en Supabase, 51 tablas)
 
-> **Actualizado 15/11:** este es el diagrama CORE v1 (07/10), el modelo **planificado**. El modelo **real** del sistema es `backend/prisma/schema.prisma` (39 tablas, 24 migraciones), que ya incluye, entre otras: `cambio_correo`, `parametro_historial`, `tipo_mueble_parte`, `solicitud_mueble`, `solicitud_tela`, `pedido`, `reserva_material`, `encargo_tela`, `compra`, `compra_linea`, `maquina`, `plantilla*`, `cotizacion_mueble`, `cotizacion_tela`, `pago` y `recojo`. Para la tesis (modelamiento de datos) usar el `schema.prisma`; lo de Producción, Historial y Despacho de abajo sigue siendo diseño, porque aún no se programa.
+> **Actualizado 01/12:** desde `feature-pedidos` el modelo real tiene **50 tablas y 40 migraciones**. Entre las tablas nuevas están:
+> - Producción: `orden_trabajo`, `ot_actividad`, `ot_actividad_material`, `pausa_ot`, `merma_pedido` y `foto_pedido`;
+> - Pedido: `historial_estado_pedido`;
+> - Piezas: `tipo_mueble_pieza` y `pedido_pieza`;
+> - Despacho: `salida` y `salida_pedido`.
+>
+> Producción y Despacho **ya no siguen** el diseño de abajo: no existen `parada`, `lista_empaque`, `validacion_carga` ni `consumo_ot`. Para Producción y Despacho, el modelo vale el `schema.prisma`.
+>
+> **Actualizado 15/11:** este es el diagrama CORE v1 (07/10), el modelo **planificado**. El modelo **real** del sistema es `backend/prisma/schema.prisma` (39 tablas y 24 migraciones al 15/11), que ya incluye, entre otras: `cambio_correo`, `parametro_historial`, `tipo_mueble_parte`, `solicitud_mueble`, `solicitud_tela`, `pedido`, `reserva_material`, `encargo_tela`, `compra`, `compra_linea`, `maquina`, `plantilla*`, `cotizacion_mueble`, `cotizacion_tela`, `pago` y `recojo`. Para la tesis (modelamiento de datos) usar el `schema.prisma`; lo de Producción, Historial y Despacho de abajo sigue siendo diseño, porque aún no se programa.
 
 Convenciones: tablas y columnas en **snake_case** y en español (como en el diagrama); PK `id`; FK `<tabla>_id`; auditoría con `*_por` (FK a usuario) y `fecha_*` (`timestamptz`); montos `numeric(10,2)`; estados como enum o `varchar` con `CHECK`.
 

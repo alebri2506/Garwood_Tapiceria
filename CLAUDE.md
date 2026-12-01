@@ -57,7 +57,7 @@ Este archivo se lee al inicio de cada chat. Resume qué es el proyecto, cómo se
 
 | Tema | Archivo |
 |---|---|
-| Decisiones recientes, que **prevalecen** sobre el skill si hay diferencias | `docs/contexto/decisiones-recientes.md` |
+| Decisiones recientes, que **prevalecen** sobre el skill si hay diferencias. Al inicio están el **estado del desarrollo** (qué está programado, qué falta y en qué rama) y una **guía por módulo** con las secciones que tocan Pedidos, Taller y Despacho | `docs/contexto/decisiones-recientes.md` |
 | Solicitud de cotización del cliente (flujo principal, alternos y excepciones) | `docs/contexto/hu-solicitud-cotizacion.md` |
 | Agenda de citas (modos, estados, reprogramación, bloqueos) | `docs/contexto/agenda.md` |
 | Mapa de pantallas del prototipo | `docs/prototipo/README.md` |

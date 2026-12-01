@@ -1,11 +1,53 @@
-# Decisiones recientes (oct–nov 2026)
+# Decisiones recientes (oct–dic 2026)
 
 Estas decisiones salieron de la revisión del prototipo con el asesor y el administrador del negocio. **Prevalecen** sobre `.claude/skills/garweb-contexto/SKILL.md` cuando hay diferencias.
 
-**Orden de las secciones:** A–E y H–M son decisiones por tema (las de Alejandro, H–M, se agregaron después de E); F y G son pendientes. Cuando una sección posterior cambia una regla anterior, la anterior lo indica («actualizado el …, ver …»).
+**Orden de las secciones:** A–E y H–AJ son decisiones por tema, en orden de fecha (las de Alejandro, H en adelante, se agregaron después de E). F y G son pendientes y van al final. Cuando una sección posterior cambia una regla anterior, la anterior lo indica («reemplazado por …», «ver …»).
 
-## Estado del desarrollo (al 15/11)
-Rama `feature-issues`, 24 migraciones de base de datos, **208 pruebas automáticas que pasan** (18 archivos).
+**Guía rápida por módulo:**
+
+| Módulo | Secciones |
+|---|---|
+| Solicitud, agenda, atención y cotización | A, B, C, I, K, L, M, Y, Z |
+| Seguridad, parámetros y Mi perfil | D, E (avisos: ver AA) |
+| Inventario | H, Q.2–Q.8 |
+| Pagos (pasarela Stripe) | J, O |
+| Pedidos (máquina de estados, OT, materiales) | N, P, Q, S |
+| Taller · app de Producción T1–T3 | R, S.8 |
+| Despacho · recepciones A18 | U, V, AB |
+| Despacho · salidas A13 y «No estaré» W7 | AC, AD |
+| Despacho · app del repartidor D1–D5 | T, W, X, AD.2, AE, AF, AG, AH, AI, AJ |
+
+## Estado del desarrollo (al 01/12)
+- **Ramas:**
+  - `master` llega hasta la **pasarela de pago** (commit `6a98a97`, 21/11).
+  - **`feature-pedidos`** (commit `41dd42c`, 30/11, de Alejandro) agrega **Pedidos, Taller y Despacho**. Todavía **no está unido a `master`**.
+  - Desde esa rama sale `feature-diseno-sanchez` (Jesús: interfaz y diseño).
+- **Base de datos:** 40 migraciones y 50 tablas (`backend/prisma/schema.prisma`).
+- **Pruebas:** 23 archivos de prueba (unos 248 casos). Al 15/11 eran 208 y todas pasaban. Después de `feature-pedidos` todavía no se vuelven a correr en el equipo de Jesús.
+- Las 14 migraciones de `feature-pedidos` van del `20261122100000_pedido_estados` al `20261129120000_entrega`. Son estas:
+
+  | Fecha | Migraciones |
+  |---|---|
+  | 22/11 | `pedido_estados`, `orden_trabajo` |
+  | 23/11 | `taller`, `actividad_materiales` |
+  | 25/11 | `pedido_sin_fecha`, `perdida_actividad` |
+  | 26/11 | `merma_otra_razon` |
+  | 27/11 | `recojo_resultado`, `recojo_fallido`, `foto_recojo`, `recepcion` |
+  | 28/11 | `piezas` |
+  | 29/11 | `salidas`, `entrega` |
+- **Dependencia nueva:** `vite-plugin-pwa` en el frontend, para la app instalable del equipo. No hay variables de entorno nuevas.
+- **Parámetros** (tabla `parametro`, visibles en A14):
+  - **Nuevos:**
+    - `recepcion.fotos_minimas` (1, AB.3);
+    - `recojo.dias_anticipacion_min` (1, W.1);
+    - `conductor.dias_historial` (7, X.3).
+  - **Ya existían y ahora se usan:**
+    - `pedido.plazo_dias` (14): solo como señal de demora, S.3;
+    - `despacho.dias_aviso_terminado` (7, AC.1);
+    - `entrega.horas_confirmar` (24, AD.1);
+    - `taller.direccion` (T.8);
+    - `taller.franja_manana` y `taller.franja_tarde` (AC.3).
 
 1. **Programado de punta a punta (pantalla + servidor + base de datos):**
    - **Solicitudes:** W2 (cliente), registro por el Administrador y bandeja por etapas A3, descartar y vencer (CU-C01, C02).
@@ -21,12 +63,63 @@ Rama `feature-issues`, 24 migraciones de base de datos, **208 pruebas automátic
    - **Seguridad y parámetros:** A14 parámetros con historial, A20 usuarios y registro de actividad, inicio de sesión con
      contraseña temporal, recuperación por correo (CU-S01, S02, S03, S04, S05, S06).
    - **Cliente:** W10 Mi perfil (CU-H02, lado del cliente) y W11 Notificaciones.
-2. **Solo pantalla, con datos de ejemplo (falta el servidor):** A5 y W5 Pagos (falta la pasarela), A6 Pedidos y su ficha,
-   W6a y W6b Mis pedidos en curso y anteriores, A1 Panel y A21 Estadísticas.
-3. **Todavía sin pantalla:** W1 Inicio, A12 Historial, A17 Clientes, A13 Salidas, A18 Taller (recepciones), A19 y W9
-   Reclamos, W7 Entrega, y las aplicaciones del taller (T1–T3) y del conductor (D1–D5).
-4. **Lo que falta dentro de Comercial:** aceptar y pagar con pasarela, V2 por daño oculto, renovar una cotización vencida
-   (CU-C10), vencimiento automático, recibos y comprobante final (CU-C13) y cancelar un pedido (CU-C15).
+   - **Pagos (en `master`, 21/11):**
+     - A5 del Administrador y W5 del cliente, con pago en línea por **Stripe Checkout** y pago manual por confirmar;
+     - recibos (CU-C12 y C13 en parte);
+     - ver N y O.
+   - **Pedidos (`feature-pedidos`):**
+     - el pedido nace en un solo lugar y tiene su **máquina de estados** (`domain/pedido.ts`) con historial;
+     - A6 Pedidos por fases y A6b ficha (Materiales, Trabajo, Producción, Historial);
+     - W6a «En curso» con el avance real;
+     - la **orden de trabajo se emite sola**, se reserva el stock y se encarga la tela;
+     - «Listo para producir» es automático;
+     - no hay fecha para terminar, solo un contador de días;
+     - CU-C14, C16, A02 y A05; ver P, Q y S.
+   - **Taller · app de Producción T1–T3 (`feature-pedidos`):**
+     - es una PWA «Garwood Equipo» con un solo ingreso, `/equipo/ingresar`;
+     - iniciar, pausar con motivo y reanudar;
+     - las actividades se marcan con horas reales y sus materiales;
+     - al terminar se registra el sobrante o la merma de cada material y se exige al menos 1 foto final;
+     - el Administrador lo ve todo en Notificaciones y en la ficha › Producción;
+     - CU-A06, A07 y A08 en parte; ver R y S.8.
+   - **Despacho (`feature-pedidos`):**
+     - **A18 Recepciones** (`/admin/taller`): recibir el mueble con sus piezas y revisar si está «como se cotizó»; si no, queda detenido con fotos del daño (U, V y AB).
+     - **A13 Salidas** (`/admin/salidas`): por entregar, programar la salida con día, conductor y horario, orden por cercanía, quitar o cancelar, y la marca de **prioridad** (AC).
+     - **W7 «No estaré»**, en la ficha de Mis pedidos (AD.1).
+     - **App del repartidor D1–D5** (`/conductor`): hoja de ruta, recojos con piezas y fotos, validar la carga, sacar un pedido de la ruta, **entrega sin firma** con foto y cobro «Por confirmar», cierre del día, mapa propio con OSRM y consulta de otros días (T, W, X y AD a AJ).
+     - CU-D02 a D08 en parte.
+   - **Plantillas › Piezas por tipo de mueble** (V).
+2. **Solo pantalla, con datos de ejemplo (falta el servidor):** A1 Panel, A21 Estadísticas y W6b Mis pedidos anteriores.
+   *Nota:* casi todas las APIs del frontend usan datos de ejemplo cuando no hay `VITE_API_URL`. Eso no significa que les
+   falte el servidor.
+3. **Todavía sin pantalla:** W1 Inicio, A12 Historial, A17 Clientes, A19 y W9 Reclamos, Términos y Privacidad.
+   - En el router son `PendientePage`.
+   - La ruta `/cliente/entrega` (W7) sigue pendiente; el «No estaré» vive en la ficha del pedido.
+4. **Lo que falta:**
+   - **Comercial:**
+     - V2 por daño oculto, tanto en la recepción (AB.4) como en producción (A07);
+     - renovar una cotización vencida (CU-C10);
+     - comprobante final, PDF y «Cerrado» con saldo 0 (CU-C13);
+     - cancelar un pedido (CU-C15).
+   - **Producción:**
+     - evaluación cotizado vs ejecutado (A8 y A11 · CU-A08);
+     - «Pedir más tela» para un pedido (F).
+   - **Despacho:**
+     - reprogramar un recojo fallido;
+     - «Entregar en el taller» (retiro con cobro del saldo);
+     - recordatorio de la entrega el día anterior (tarea programada);
+     - funcionamiento **sin señal** con cola de sincronización (CU-D03 a D07);
+     - paradas por reclamo;
+     - feriados.
+   - **Historial y Reclamos:** todo el módulo.
+5. **Cambios frente a la tesis y el prototipo que hay que confirmar con el asesor:**
+   - sin «fecha objetivo» del pedido (S.6);
+   - sin pantalla A7 Planificar (Q.6);
+   - merma simplificada y la tela no se registra en el taller (S.8);
+   - piezas por tipo de mueble en vez de pieza por pieza (T.3 y V);
+   - **entrega sin firma** (AD.2, que cambia el CU-D06);
+   - sin navegación de Google Maps en la app del repartidor (AF);
+   - el cliente ya no puede apagar avisos (AA).
 
 ## A. Solicitud de cotización del cliente (W2)
 
@@ -215,6 +308,9 @@ Solo el lado del cliente; la ficha que ve el Administrador (A17) se hace más ad
    - mientras tenga direcciones, siempre hay **una sola** principal.
 
 ### E.3 Avisos
+> **Reemplazado por AA (28/11):** ya no existe «Avisos por correo» en Mi perfil ni la casilla al registrarse. El cliente
+> recibe **todos** los avisos por correo y en la campana. Lo de abajo queda como historial de la decisión.
+
 1. **Obligatorios** (siempre llegan por correo y a la campana; no se pueden apagar):
    - **citas y visitas**: programada, reprogramada, inasistencia y sus recordatorios;
    - solicitud **vencida** y **descartada**;
@@ -648,13 +744,15 @@ Solo el lado del cliente; la ficha que ve el Administrador (A17) se hace más ad
      Necesité más / Se arruinó) → «¿Por qué sacó más?» → «¿Le sobró? ¿Sirve?» → botones opcionales con entero o pedazo y
      tela al terminar → versión final de arriba. Migraciones: `perdida_actividad` y `merma_otra_razon`.
 
-## T. Despacho · app del conductor D1–D5 (26/11 · diseño, SOLO FRONTEND · decisiones de Alejandro)
+## T. Despacho · app del conductor D1–D5 (26/11 · decisiones de Alejandro · diseño el 26/11; backend desde el 27/11: T.7, AC.8, AD, AE)
 1. **Una sola app del equipo:** el conductor entra por `/equipo/ingresar` y llega a `/conductor` (R.10). Mismas piezas
-   táctiles que el taller (`shared/movil`). Despacho no tiene backend todavía: la salida del día sale de datos de ejemplo
-   (`features/despacho/conductor/datos.ts`) y lo registrado vive en memoria mientras la app está abierta.
+   táctiles que el taller (`shared/movil`). ~~Despacho no tiene backend todavía: la salida del día sale de datos de ejemplo
+   (`features/despacho/conductor/datos.ts`) y lo registrado vive en memoria mientras la app está abierta.~~ *Actualizado el
+   30/11:* recojos, entregas, sacar de la ruta y cierre ya usan el servidor (`/api/conductor`). `datos.ts` solo se usa sin
+   `VITE_API_URL` y para tipos y textos comunes. Lo único que queda en el celular es la marca «cargué las piezas» (AE.3).
 2. **D1 Hoja de ruta:** paradas en el orden planificado (A13), con tipo, franja, piezas, cobro («Cobrar $684», «Pagado»,
    «Sin cobro») y estado (antes de salir, si el cliente confirmó; en ruta, la parada). «Fuera de esta ruta»: reprogramados
-   y pedidos sacados por piezas faltantes. **Lista o Mapa:** el mapa usa **Google Maps** como los demás módulos (pines
+   y pedidos sacados por piezas faltantes. *(Mapa y «Cómo llegar»: reemplazados por AF, con un mapa propio y sin abrir Google Maps.)* **Lista o Mapa:** el mapa usa **Google Maps** como los demás módulos (pines
    numerados; sin clave, mapa ilustrado). «Cómo llegar» abre la navegación de Google Maps del celular y «Llamar», el teléfono.
 3. **(Reemplazado por la sección V: ahora es una lista por tipo de mueble.)** Piezas: solo el número, y las cuenta el conductor (27/11, cambia el «pieza por pieza» del prototipo; no toca otros
    flujos). Se registra **cuántas piezas** tiene el mueble (estructura, cojines, patas sueltas…), sin nombre por pieza:
@@ -807,7 +905,7 @@ Solo el lado del cliente; la ficha que ve el Administrador (A17) se hace más ad
    si el cliente la acepta pasa a producción y si la rechaza se cancela con su cargo. El daño que aparece al desarmar
    (A07, en producción) sigue el mismo camino.
 
-## AC. A13 Salidas del Administrador (29/11 · decisiones de Alejandro · SOLO DISEÑO, datos de ejemplo)
+## AC. A13 Salidas del Administrador (29/11 · decisiones de Alejandro · diseño y backend: ver AC.8)
 1. **Por entregar:** solo pedidos **Terminados** cuyo cliente pagó el delivery, agrupados por ciudad, con piezas, saldo y
    días de espera (alerta pasados `despacho.dias_aviso_terminado`). Los de retiro en el taller no aparecen.
 2. **Varios pedidos a la vez en un trayecto:** el camión es grande, no hay límite de carga; el límite es el horario.
