@@ -95,7 +95,6 @@ export function EstadisticasPage() {
         <section className="card stack" aria-labelledby="es-telas">
           <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="es-telas" className="es-h2">Telas más usadas</h2><span className="muted">yardas del mes</span></div>
           <Ranking filas={TELAS_USADAS} etiqueta="Telas más usadas" />
-          <p className="audit">Sirve para decidir qué telas tener siempre en stock y cuáles pedir solo bajo pedido.</p>
         </section>
       </div>
 

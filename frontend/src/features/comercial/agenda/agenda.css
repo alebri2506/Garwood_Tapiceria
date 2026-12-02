@@ -128,8 +128,8 @@
 .ag-free.ag-pk { background: var(--primary); color: #fff; }
 .ag-free.ag-no { cursor: not-allowed; color: transparent; background: transparent; }
 .ag-drow .ag-free.ag-no { color: var(--ink-muted); }
-.ag-free.ag-blk { background: repeating-linear-gradient(135deg, #33415522 0 6px, transparent 6px 12px); color: #1E293B; outline: 2px solid #334155; outline-offset: -3px; font-weight: 700; }
-.ag-free.ag-bhl { background: transparent; color: #475569; outline: 1.5px dashed #94A3B8; outline-offset: -3px; }
+.ag-free.ag-blk { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--neutral-ink) 14%, transparent) 0 6px, transparent 6px 12px); color: var(--ink); outline: 2px solid var(--neutral-ink); outline-offset: -3px; font-weight: 700; }
+.ag-free.ag-bhl { background: transparent; color: var(--neutral-ink); outline: 1.5px dashed var(--line-strong); outline-offset: -3px; }
 .ag-ap.ag-home { --c: #7C3AED; background: color-mix(in srgb, #7C3AED 8%, var(--surface)); }
 .ag-ap.ag-home.ag-miss { --c: var(--error-500); }
 .ag-ap.ag-home.ag-done { --c: var(--success-500); }

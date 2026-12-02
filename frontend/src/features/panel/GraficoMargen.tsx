@@ -47,15 +47,15 @@ export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string 
             </linearGradient>
           </defs>
           <path d={area} fill="url(#gwTrendFill)" />
-          <path d={linea} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={linea} fill="none" style={{ stroke: 'var(--primary)' }} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {proyeccion && (
-            <path d={curva(P, n - 2, n - 1)} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" opacity=".55" vectorEffect="non-scaling-stroke" />
+            <path d={curva(P, n - 2, n - 1)} fill="none" style={{ stroke: 'var(--primary)' }} strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" opacity=".55" vectorEffect="non-scaling-stroke" />
           )}
         </svg>
         <span className="peak" style={{ left: `${pico.px}%`, top: `${pico.py}%` }} aria-hidden="true" />
         <span className="pk" style={{ left: `${pico.px}%`, top: `${pico.py}%` }} aria-hidden="true">{dolares(pico.v)}</span>
         {P.map((p) => (
-          <div key={p.t} className="hit" style={{ left: `${p.px - paso / 2}%`, width: `${paso}%` }} aria-hidden="true">
+          <div key={p.t} className="hit" style={{ left: `${p.px - paso / 2}%`, width: `${paso}%` }} tabIndex={0} role="img" aria-label={`${p.t}: ${dolares(p.v)}, ${p.n}`}>
             <span className="guide" />
             <span className="pt" style={{ top: `calc(${p.py}% + 30px)` }} />
             <span className={p.px > 85 ? 'tip r' : p.px < 15 ? 'tip l' : 'tip'} style={{ top: `calc(${p.py}% + 30px)` }}>

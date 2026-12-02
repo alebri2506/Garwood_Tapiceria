@@ -171,7 +171,7 @@ export const FichaSolicitud = forwardRef<HTMLElement, Props>(function FichaSolic
         <summary>Historial ({f.historial.length})</summary>
         <ol>{f.historial.map((h, i) => <li key={i}><b>{textoAccion(h.accion)}</b><small>{fechaHora(h.fecha)} · {h.quien}</small></li>)}</ol>
       </details>
-      <p className="audit">Registrada por {f.registradaPor}. Cada cambio de estado queda con usuario, fecha y hora.</p>
+      <p className="audit">Registrada por {f.registradaPor}.</p>
     </section>
   );
 });

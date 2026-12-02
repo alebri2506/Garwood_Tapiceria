@@ -118,7 +118,6 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
               <ol className="pd-acts">{m.actividades.map((a, j) => <li key={j} className={a.hecha ? 'hecha' : undefined}>{a.nombre}{a.hecha && <><span aria-hidden="true"> ✓</span><span className="sr-only"> (hecha)</span></>}</li>)}</ol>
             </div>
           ))}
-          <p className="audit" style={{ margin: 0 }}>La orden de trabajo se emitió sola al nacer el pedido; el taller marca cada actividad desde su celular.</p>
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-desp">
@@ -183,7 +182,6 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         <summary><h2 style={{ fontSize: 16 }}>Historial del pedido</h2><span className="pd-hist-n">{f.actividad.length === 1 ? '1 movimiento' : `${f.actividad.length} movimientos`}<Icon name="chevron-down" size={20} /></span></summary>
         {f.actividad.map((a, i) => <div key={i} className="pd-mov"><span>{cuandoFue(a.fecha)}</span><span>{a.texto} <small className="muted">· {a.quien}</small></span><StatusChip status={CHIP[a.tipo]} tone={a.tipo === 'estado' ? 'info' : 'neutral'} /></div>)}
       </details>
-      <p className="audit">Cada acción de esta ficha queda en la auditoría con usuario, fecha y hora (A20).</p>
     </>
   );
 }

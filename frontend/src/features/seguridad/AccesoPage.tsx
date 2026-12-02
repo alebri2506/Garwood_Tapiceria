@@ -44,8 +44,8 @@ export function AccesoPage({ modo }: { modo: Modo }) {
           <span>Tapicería de Interiores Garwood LLC</span>
         </div>
         <div className="acceso-claim">
-          <h1>Una sola entrada para todos.</h1>
-          <p>Clientes y personal del taller ingresan con el mismo formulario, con su correo o usuario y su contraseña.</p>
+          <h1>Sus muebles, de la cotización a la entrega.</h1>
+          <p>Pida cotizaciones, apruebe el trabajo y siga su pedido. El personal del taller entra con su cuenta de trabajo.</p>
         </div>
       </section>
 

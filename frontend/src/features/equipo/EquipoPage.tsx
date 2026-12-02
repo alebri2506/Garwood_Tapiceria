@@ -105,10 +105,10 @@ export function EquipoPage() {
 
         <section className="movil-card" aria-label="Qué encuentra cada área">
           <div className="eq-area"><Icon name="scissors" size={22} /><div><b>Producción</b><span className="muted">Órdenes del taller, actividades y materiales</span></div></div>
-          <div className="eq-area"><Icon name="truck" size={22} /><div><b>Reparto</b><span className="muted">Hoja de ruta, recojos y entregas</span></div><span className="pill">Próximamente</span></div>
+          <div className="eq-area"><Icon name="truck" size={22} /><div><b>Reparto</b><span className="muted">Hoja de ruta, recojos y entregas</span></div></div>
         </section>
 
-        <p className="audit">Al ingresar, la app abre lo que corresponde a su trabajo. Entre con su correo y la contraseña que le dio el Administrador. Si la olvidó, puede recuperarla al ingresar o pedirle una nueva.</p>
+        <p className="audit">Entre con su correo y la contraseña que le dio el Administrador. Si la olvidó, puede recuperarla al ingresar o pedirle una nueva.</p>
       </div>
     </div>
   );

@@ -5,7 +5,7 @@ import type { IconName } from '../../shared/ui/Icon';
 type Tono = 'neutral' | 'info' | 'progress' | 'warning' | 'success' | 'danger';
 
 /** El momento del ejemplo: el panel muestra el día de hoy tal como lo registran el conductor, el taller y los pagos. */
-export const AHORA = { fecha: 'martes 13 de octubre', hora: '4:20 p. m.', saludo: 'Buenas tardes' };
+export const AHORA = { fecha: 'martes 13 de octubre', hora: '4:20 p. m.' };
 
 // ---------------------------------------------------------------- A1 · Atención ahora
 export interface Asunto {

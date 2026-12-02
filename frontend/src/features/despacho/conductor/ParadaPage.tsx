@@ -309,7 +309,7 @@ function Entrega({ p }: { p: Parada }) {
                   <Chips<MedioCobro> etiqueta="Cómo pagó" opciones={MEDIOS_COBRO} valor={medio} onCambio={(m) => { setMedio(m); setFotoCobro([]); }} />
                   {medio && <p className="audit">{NOTA_COBRO[medio]}</p>}
                   {(medio === 'Cheque' || medio === 'Zelle') && <FotosCaptura fotos={fotoCobro} onCambio={setFotoCobro} />}
-                  <p className="audit">Queda «Por confirmar»: el Administrador lo confirma al recibirlo (A5). Con tarjeta, el cliente paga en línea desde su cuenta.</p>
+                  <p className="audit">Queda «Por confirmar»: el Administrador lo confirma al recibirlo. Con tarjeta, el cliente paga en línea desde su cuenta.</p>
                 </>
               ) : <div className="cd-saldo pagado"><span>{p.pagado ?? 'Sin saldo pendiente'}</span><b>Nada que cobrar</b></div>}
             </section>

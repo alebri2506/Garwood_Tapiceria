@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { useAuth } from '../../app/auth/AuthProvider';
 import { TopAdmin } from '../../app/layout/AdminLayout';
 import { Icon } from '../../shared/ui/Icon';
 import { StatusChip } from '../../shared/ui/StatusChip';
@@ -28,15 +27,12 @@ function Tarjeta({ id, titulo, enlace, children }: { id: string; titulo: string;
 
 /** A1 Panel de hoy: lo que pasa hoy en el taller y lo que necesita una decisión ahora. Los resultados del mes están en A21. */
 export function PanelPage() {
-  const { sesion } = useAuth();
-  const nombre = sesion?.usuario.nombre.split(/\s+/)[0] ?? '';
-
   return (
     <>
       <TopAdmin
         crumb={<>Hoy · {AHORA.fecha} · <b className="num">{AHORA.hora}</b></>}
-        titulo={`${AHORA.saludo}, ${nombre}`}
-        debajo={<p className="muted" style={{ marginTop: 4 }}>Lo que pasa hoy en el taller y lo que necesita una decisión suya ahora.</p>}
+        titulo="Hoy en el taller"
+        debajo={<p className="muted" style={{ marginTop: 4 }}>Primero, lo que necesita una decisión suya.</p>}
       >
         <div className="row" style={{ flexWrap: 'wrap' }}>
           <Link className="search" to="/admin/historial"><Icon name="search" size={18} />Buscar cliente, teléfono, mueble o tela…</Link>
@@ -133,7 +129,6 @@ export function PanelPage() {
         </Link>
       </div>
 
-      <p className="audit">Este panel muestra solo el día de hoy y se actualiza solo con lo que registran el conductor, el taller y los pagos. Los resultados del mes están en Estadísticas.</p>
     </>
   );
 }

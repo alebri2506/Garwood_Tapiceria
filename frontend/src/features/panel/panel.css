@@ -45,7 +45,9 @@
 .p-plot .hit .tip.r { transform: translate(-92%, calc(-100% - 14px)); }
 .p-plot .hit .tip.l { transform: translate(-8%, calc(-100% - 14px)); }
 .p-plot .hit .tip b { display: block; font-size: 14px; font-variant-numeric: tabular-nums; }
-.p-plot .hit:hover .guide, .p-plot .hit:hover .pt, .p-plot .hit:hover .tip { opacity: 1; }
+.p-plot .hit:hover .guide, .p-plot .hit:hover .pt, .p-plot .hit:hover .tip,
+.p-plot .hit:focus-visible .guide, .p-plot .hit:focus-visible .pt, .p-plot .hit:focus-visible .tip { opacity: 1; }
+.p-plot .hit:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; border-radius: 6px; }
 .p-xl { position: relative; height: 30px; margin-top: 10px; }
 .p-xl > span { position: absolute; top: 8px; transform: translateX(-50%); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); white-space: nowrap; }
 .p-xl > span.now { color: var(--primary); }

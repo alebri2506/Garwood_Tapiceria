@@ -266,7 +266,7 @@ export function UsuariosTab({ datos, recargar }: { datos: ListaUsuarios; recarga
         </div>
         <Paginacion {...pagina.props} />
         </div>
-        <p className="audit">Los clientes crean su propia cuenta desde la web; el Administrador puede registrarlos por teléfono en Clientes (A17).</p>
+        <p className="audit">Los clientes crean su propia cuenta desde la web; el Administrador puede registrarlos por teléfono en Clientes.</p>
       </div>
       <aside className="aside">
         {entrega && <Entrega datos={entrega} alCerrar={() => setEntrega(null)} />}

@@ -383,7 +383,7 @@ export function PasoRespuesta({ a, set, c }: Props) {
         <>
           <div className="at-okbox" role="status">
             <Icon name="quote" size={22} />
-            <div><b>Cotización {CITA.cotizacion} publicada en su cuenta</b><small>Le llegó por correo. Tiene hasta el vie 6 nov para aceptarla desde su celular (W4). La solicitud pasa a Cotizada.</small></div>
+            <div><b>Cotización {CITA.cotizacion} publicada en su cuenta</b><small>Le llegó por correo. Tiene hasta el vie 6 nov para aceptarla desde su celular. La solicitud pasa a Cotizada.</small></div>
           </div>
           <Link className="gw-btn gw-btn-ghost" style={{ alignSelf: 'flex-start' }} to="/admin/agenda">Volver a la agenda</Link>
         </>

@@ -117,7 +117,7 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
         <section className="card pd-sec" aria-labelledby="pd-desp">
           <div className="between"><h2 id="pd-desp" style={{ fontSize: 16 }}>Despacho</h2><Link to="/admin/salidas" className="pd-lnk">Salidas</Link></div>
           {FICHA.despacho.map((d) => <div key={d.cuando} className="pd-mov"><span>{d.cuando}</span><span>{d.texto}</span><StatusChip status={d.estado} tone={d.estado === 'Realizada' ? 'success' : 'neutral'} /></div>)}
-          <div className="kv"><span>Lista de empaque</span><b>se genera al cerrar la orden (A11)</b></div>
+          <div className="kv"><span>Lista de empaque</span><b>se genera al cerrar la orden</b></div>
         </section>
       </div>
 
@@ -125,7 +125,6 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
         <div className="between"><h2 id="pd-act" style={{ fontSize: 16 }}>Actividad del pedido</h2><Link to="/admin/usuarios" className="pd-lnk">Auditoría completa</Link></div>
         {FICHA.actividad.map((a) => <div key={a.cuando} className="pd-mov"><span>{a.cuando}</span><span>{a.texto}</span><StatusChip status={a.chip} tone={a.tono} /></div>)}
       </section>
-      <p className="audit">Cada acción de esta ficha queda en la auditoría con usuario, fecha y hora (A20).</p>
     </>
   );
 }
