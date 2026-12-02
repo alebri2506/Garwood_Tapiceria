@@ -25,10 +25,15 @@
 @media (max-width: 760px) {
   .wtop-in { padding: 10px 16px; gap: 10px; }
   .wbrand span { display: none; }
-  .wtop .gw-btn-on-dark { order: 3; }
+  .wtop .gw-btn-on-dark { margin-left: auto; }
   .wnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--sidebar); border-top: 1px solid var(--on-dark-line); display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .wnav a { justify-content: center; min-height: 48px; font-size: 14px; }
   .wmain { padding: 20px 16px 96px; }
   .whead h1 { font-size: 24px; line-height: 32px; }
   .wcols > .wr { max-width: none; }
+}
+/* Celular angosto: «+ Nueva solicitud» baja a su propia fila; campana y perfil quedan arriba a la derecha. */
+@media (max-width: 420px) {
+  .wtop .gw-btn-on-dark { order: 3; margin-left: 0; }
+  .wbell { margin-left: auto; }
 }

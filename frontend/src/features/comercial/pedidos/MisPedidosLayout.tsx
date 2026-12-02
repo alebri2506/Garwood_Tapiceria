@@ -56,6 +56,21 @@ export function MisPedidosLayout() {
     const activa = nav?.querySelector<HTMLElement>('a.on');
     if (nav && activa) nav.scrollLeft = activa.offsetLeft - nav.offsetLeft - (nav.clientWidth - activa.offsetWidth) / 2;
   }, [pathname]);
+  // Si hay pestañas fuera de la vista, ese borde se desvanece (data-mas="izq", "der" o ambos): se nota que hay más.
+  useEffect(() => {
+    const nav = pestanas.current;
+    if (!nav) return;
+    const marcar = () => {
+      const fin = nav.scrollWidth - nav.clientWidth;
+      nav.dataset.mas = [nav.scrollLeft > 4 ? 'izq' : '', nav.scrollLeft < fin - 4 ? 'der' : ''].filter(Boolean).join(' ');
+    };
+    marcar();
+    nav.addEventListener('scroll', marcar, { passive: true });
+    const tam = new ResizeObserver(marcar);
+    tam.observe(nav);
+    nav.querySelectorAll('a').forEach((a) => tam.observe(a));
+    return () => { nav.removeEventListener('scroll', marcar); tam.disconnect(); };
+  }, []);
 
   const abiertas = solicitudes.filter((s) => s.estado !== 'Descartada' && s.estado !== 'Vencida').length;
 

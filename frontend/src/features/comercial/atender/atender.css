@@ -13,10 +13,10 @@
 .at-st:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
 @media (max-width: 1100px) { .at-stp { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 560px) {
-  .at-stp { display: flex; }
-  .at-st { flex: 0 0 46px; justify-content: center; padding: 0; }
-  .at-st.at-on { flex: 1 1 auto; min-width: 0; justify-content: flex-start; padding: 0 10px; }
-  .at-st.at-on span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .at-stp { display: flex; gap: 4px; }
+  .at-st { flex: 0 0 40px; justify-content: center; padding: 0; }
+  .at-st.at-on { flex: 1 1 auto; min-width: 0; justify-content: flex-start; padding: 6px 10px; }
+  .at-st.at-on span { line-height: 16px; } /* el nombre del paso baja a dos líneas antes que cortarse */
   .at-st span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .at-st.at-on span { position: static; width: auto; height: auto; clip-path: none; }
 }

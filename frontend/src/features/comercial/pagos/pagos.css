@@ -125,3 +125,17 @@ button.pa-rcp:hover { border-color: var(--primary); }
 .pa-fijo { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 12px; background: var(--surface-sunken); border: 1px solid var(--line); }
 .pa-fijo b { font-size: 15px; }
 .pa-fijo small { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
+
+/* Celular: cada pago en un bloque (concepto y monto arriba, método y estado abajo) en vez de 4 columnas apretadas. */
+@media (max-width: 560px) {
+  .w5-tabla table.t { min-width: 0; }
+  .w5-tabla thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .w5-tabla tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .w5-tabla tbody tr:last-child { border-bottom: 0; }
+  .w5-tabla tbody tr.sel { background: var(--primary-soft); }
+  .w5-tabla table.t td { display: block; padding: 0; border: 0; background: none; }
+  .w5-tabla td:nth-child(1) { grid-area: 1 / 1; }
+  .w5-tabla td:nth-child(3) { grid-area: 1 / 2; }
+  .w5-tabla td:nth-child(2) { grid-area: 2 / 1; font-size: 13px; }
+  .w5-tabla td:nth-child(4) { grid-area: 2 / 2; justify-self: end; }
+}

@@ -112,7 +112,7 @@ function PagosClienteEjemplo() {
 
       <div className="wcols">
         <div className="wl">
-          <div className="tbl-box">
+          <div className="tbl-box w5-tabla">
             <table className="t">
               <thead><tr><th>Concepto</th><th>Método y fecha</th><th className="r">Monto</th><th>Estado</th></tr></thead>
               <tbody>

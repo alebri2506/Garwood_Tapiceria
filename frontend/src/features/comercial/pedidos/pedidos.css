@@ -8,6 +8,9 @@
 .tabsx a span { min-width: 22px; height: 22px; padding: 0 7px; border-radius: 9999px; background: var(--surface-sunken); font-size: 12px; display: grid; place-items: center; }
 .tabsx a.on { color: var(--ink); border-bottom-color: var(--primary); }
 .tabsx a.on span { background: var(--primary); color: var(--on-primary); }
+.tabsx[data-mas="der"] { mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent); }
+.tabsx[data-mas="izq"] { mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent); }
+.tabsx[data-mas="izq der"] { mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent); }
 .sec { display: flex; align-items: center; gap: 10px; font: 600 13px/1 var(--font-sans); color: var(--ink-muted); margin-top: 4px; }
 .sec::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .mp-nota { font-size: 14px; margin-top: -6px; }
