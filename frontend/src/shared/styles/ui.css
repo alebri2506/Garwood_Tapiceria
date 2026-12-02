@@ -90,7 +90,7 @@
 .gw-thumb-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--scrim-strong); color: var(--on-dark); display: grid; place-items: center; cursor: pointer; }
 
 /* ---- Toast ---- */
-.gw-toast { display: flex; align-items: center; gap: var(--space-3); max-width: 440px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--navy-950); color: var(--on-dark); box-shadow: var(--shadow-lg); animation: gw-rise .2s ease-out; }
+.gw-toast { display: flex; align-items: center; gap: var(--space-3); max-width: 440px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--sidebar); color: var(--on-dark); box-shadow: var(--shadow-lg); animation: gw-rise .2s ease-out; }
 .gw-toast > div { flex: 1; display: flex; flex-direction: column; font-size: 14px; }
 .gw-toast > div span { color: var(--on-dark-muted); }
 .gw-toast-icon { width: 30px; height: 30px; flex: none; border-radius: 50%; display: grid; place-items: center; }
@@ -220,3 +220,12 @@
 /* Tabla + paginación en una sola caja: la tabla se desplaza de lado sola y el pie queda fijo debajo. */
 .gw-con-pg { border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
 .gw-con-pg > .tbl-box { border: 0; border-radius: 0; box-shadow: none; }
+
+/* Selector de apariencia (Sistema · Claro · Oscuro): mismo aspecto que las pestañas; versión para la barra lateral oscura. */
+.gw-tab[aria-checked="true"] { background: var(--surface); color: var(--primary); box-shadow: var(--shadow-sm); }
+.gw-tema { display: flex; align-self: stretch; }
+.gw-tema .gw-tab { flex: 1; justify-content: center; }
+.gw-tema-oscuro { gap: 2px; width: 100%; margin-top: 8px; padding: 3px; border-radius: 10px; background: var(--on-dark-fill); }
+.gw-tema-oscuro .gw-tab { min-height: 30px; padding: 0 6px; border-radius: 7px; font-size: 12px; color: var(--sidebar-ink); }
+.gw-tema-oscuro .gw-tab:hover { color: var(--on-dark); }
+.gw-tema-oscuro .gw-tab[aria-checked="true"] { background: var(--on-dark-fill-strong); color: var(--on-dark); box-shadow: none; }

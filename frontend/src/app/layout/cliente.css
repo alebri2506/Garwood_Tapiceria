@@ -1,6 +1,6 @@
 /* Portal del cliente — barra y contenedor de las pantallas W (screens.css del prototipo) */
 .wp { width: 100%; min-height: 100vh; background: var(--bg); color: var(--ink); display: flex; flex-direction: column; font-size: 16px; overflow-x: clip; /* el fondo de .wmain mide 100vw */ }
-.wtop { position: sticky; top: 0; z-index: 50; background: var(--navy-950); color: var(--on-dark); border-bottom: 1px solid var(--on-dark-line); }
+.wtop { position: sticky; top: 0; z-index: 50; background: var(--sidebar); color: var(--on-dark); border-bottom: 1px solid var(--on-dark-line); }
 .wtop-in { max-width: 1200px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .wbrand { display: flex; flex-direction: column; text-decoration: none; color: var(--on-dark); margin-right: 12px; }
 .wbrand b { font-family: var(--font-display); font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
@@ -26,7 +26,7 @@
   .wtop-in { padding: 10px 16px; gap: 10px; }
   .wbrand span { display: none; }
   .wtop .gw-btn-on-dark { order: 3; }
-  .wnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--navy-950); border-top: 1px solid var(--on-dark-line); display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .wnav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 60; margin: 0; padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: var(--sidebar); border-top: 1px solid var(--on-dark-line); display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
   .wnav a { justify-content: center; min-height: 48px; font-size: 14px; }
   .wmain { padding: 20px 16px 96px; }
   .whead h1 { font-size: 24px; line-height: 32px; }

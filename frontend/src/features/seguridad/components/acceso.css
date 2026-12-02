@@ -4,7 +4,7 @@
 .acceso-hero {
   flex: 1 1 480px; min-height: 380px; position: relative; overflow: hidden; color: var(--on-dark);
   padding: 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
-  background: var(--navy-950);
+  background: var(--sidebar);
 }
 .acceso-brand { display: flex; flex-direction: column; }
 .acceso-brand b { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: -.02em; }

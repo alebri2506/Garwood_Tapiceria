@@ -108,7 +108,7 @@ button.pa-rcp:hover { border-color: var(--primary); }
 .w5-lock svg { flex: none; margin-top: 1px; }
 .w5-dim { position: fixed; inset: 0; background: var(--scrim); z-index: 400; display: grid; place-items: center; padding: 16px; }
 .w5-co { width: min(420px, 100%); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); overflow: hidden; }
-.w5-co-h { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--navy-950); color: var(--on-dark); }
+.w5-co-h { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--sidebar); color: var(--on-dark); }
 .w5-co-h b { font: 700 15px/1.2 var(--font-display); }
 .w5-co-h small { display: block; font-size: 12px; color: var(--on-dark-muted); }
 .w5-co-x { border: 0; background: transparent; color: var(--on-dark); cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; }

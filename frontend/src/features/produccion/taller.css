@@ -18,7 +18,7 @@
 .tl-top .tit { flex: 1; min-width: 0; }
 .tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
 .tl-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--navy-950); color: var(--sidebar-ink); font-size: 14px; }
+.tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--sidebar); color: var(--sidebar-ink); font-size: 14px; }
 .tl-resumen .tl-plazo { color: var(--on-dark); }
 .tl-resumen .tl-plazo.warn { color: var(--on-dark-warning); }
 .tl-pestanas { position: sticky; top: calc(76px + env(safe-area-inset-top)); z-index: 14; padding: 12px 16px 4px; background: var(--bg); }

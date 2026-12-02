@@ -8,6 +8,7 @@ import { MESES } from '../../comercial/fechas';
 import { DatosPerfil, borradorDe, cambiosDe, revisarDatos, type BorradorDatos } from './DatosPerfil';
 import { DireccionesPerfil } from './DireccionesPerfil';
 import { SeguridadPerfil } from './SeguridadPerfil';
+import { SelectorTema } from '../../../shared/tema/SelectorTema';
 import { erroresDe, perfilApi, type Perfil } from './perfilApi';
 import './perfil.css';
 
@@ -114,6 +115,11 @@ export function PerfilPage() {
           </div>
           <aside className="wr">
             <SeguridadPerfil ultimoIngreso={perfil.ultimoIngreso} />
+            <section className="card stack" aria-labelledby="pf-apariencia">
+              <h2 id="pf-apariencia" style={{ fontSize: 18 }}>Apariencia</h2>
+              <SelectorTema />
+              <p className="audit">«Sistema» usa el modo claro u oscuro de su celular o computadora.</p>
+            </section>
           </aside>
         </div>
       )}
