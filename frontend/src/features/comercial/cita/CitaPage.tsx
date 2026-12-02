@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { MapsProvider } from '../../../shared/maps/MapsProvider';
@@ -78,8 +78,10 @@ export function CitaPage({ tipo }: { tipo: TipoCita }) {
   }, [codigo, nueva, tipo, intento]);
 
   const titulo = tipo === 'local' ? 'Cita en el local' : 'Visita a domicilio';
+  // Mientras no hay agenda que mostrar, el título de la pantalla queda para el lector de pantalla.
+  const conTitulo = (n: ReactNode) => <><h1 className="sr-only">{titulo}</h1>{n}</>;
   if (!codigo && !nueva) {
-    return params.get('nueva') === '1' ? (
+    return conTitulo(params.get('nueva') === '1' ? (
       <Alert tone="warning" title="Su solicitud todavía no se envió">
         Se recargó la página y se perdieron las fotos elegidas. <Link to="/cliente/solicitud">Vuelva a llenar la solicitud</Link>: al final elige el día y se envía todo junto.
       </Alert>
@@ -87,10 +89,10 @@ export function CitaPage({ tipo }: { tipo: TipoCita }) {
       <Alert tone="info" title="Elija la solicitud">
         Para agendar, abra su solicitud desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes</Link>.
       </Alert>
-    );
+    ));
   }
-  if (error) return <Alert tone="danger" title="No pudimos abrir la agenda">{error} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => setIntento((x) => x + 1)}>Reintentar</button></Alert>;
-  if (!s || (tipo === 'local' ? !local : !visita)) return <p className="muted" role="status">Cargando la agenda…</p>;
+  if (error) return conTitulo(<Alert tone="danger" title="No pudimos abrir la agenda">{error} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => setIntento((x) => x + 1)}>Reintentar</button></Alert>);
+  if (!s || (tipo === 'local' ? !local : !visita)) return conTitulo(<p className="muted" role="status">Cargando la agenda…</p>);
 
   return (
     <MapsProvider>

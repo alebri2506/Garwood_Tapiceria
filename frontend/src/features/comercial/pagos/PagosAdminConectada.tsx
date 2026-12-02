@@ -14,6 +14,7 @@ import {
   conceptoNombre, cuando, dinero, pagosAdminApi, type MetodoApi, type PagoAdmin, type ResumenPagos, type SaldoPendiente,
 } from './pagosApi';
 import './pagos.css';
+import { Dialogo } from '../../../shared/ui/Dialogo';
 
 type Tono = 'warning' | 'danger' | 'success' | 'info';
 /** Mismo orden que METODOS_MANUALES (Efectivo, Cheque, Zelle, Transferencia, Tarjeta). */
@@ -61,13 +62,6 @@ export function PagosAdminConectada() {
   }, [filtro]);
   useEffect(() => { void recargar(); }, [recargar]);
 
-  // Cerrar el panel de registro con Escape.
-  useEffect(() => {
-    if (!registro) return;
-    const cerrar = (e: KeyboardEvent) => { if (e.key === 'Escape') setRegistro(null); };
-    window.addEventListener('keydown', cerrar);
-    return () => window.removeEventListener('keydown', cerrar);
-  }, [registro]);
 
   const lista = tab === 0 ? porConfirmar.length : tab === 1 ? confirmados.length : saldos.length;
   const tam = POR_PAGINA[porPagina]!;
@@ -308,7 +302,7 @@ export function PagosAdminConectada() {
       {registro && sReg && createPortal(
         <>
           <div className="pa-dim" aria-hidden="true" onClick={() => setRegistro(null)} />
-          <aside className="pa-drw" role="dialog" aria-modal="true" aria-labelledby="pa-reg-t">
+          <Dialogo como="aside" className="pa-drw" aria-labelledby="pa-reg-t" onCerrar={() => setRegistro(null)}>
             <div className="pa-drh">
               <div><h2 id="pa-reg-t">Registrar pago manual</h2><p>Para lo que el cliente pagó en persona o fuera de la pasarela. Queda confirmado al guardar y se emite el recibo.</p></div>
               <button type="button" className="pa-xb" aria-label="Cerrar" onClick={() => setRegistro(null)}><Icon name="x" size={18} /></button>
@@ -354,7 +348,7 @@ export function PagosAdminConectada() {
               <button type="button" className="gw-btn gw-btn-primary" style={{ flex: 1 }} disabled={ocupado} onClick={guardarRegistro}>{ocupado ? 'Guardando…' : 'Guardar pago'}</button>
               <button type="button" className="gw-btn gw-btn-ghost" onClick={() => setRegistro(null)}>Cancelar</button>
             </div>
-          </aside>
+          </Dialogo>
         </>,
         document.body,
       )}

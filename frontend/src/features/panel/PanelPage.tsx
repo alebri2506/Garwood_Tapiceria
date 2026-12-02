@@ -98,7 +98,7 @@ export function PanelPage() {
         </Tarjeta>
 
         <Tarjeta id="p-material" titulo="Material que se acaba" enlace={{ texto: 'Qué pedir', a: '/admin/inventario' }}>
-          <div className="p-mtbox">
+          <div className="p-mtbox" role="region" aria-label="Material que se acaba, en tabla" tabIndex={0}>
             <table className="p-mt">
               <thead><tr><th>Material</th><th>Hay</th><th>Reservado para pedidos</th><th>Llega en</th></tr></thead>
               <tbody>

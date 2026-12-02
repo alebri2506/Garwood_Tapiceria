@@ -66,7 +66,7 @@ export function EstadisticasPage() {
           <div className="es-stk" role="img" aria-label={FORMAS_PAGO.map((f) => `${f.nombre} ${f.pct} %`).join(', ')}>
             {FORMAS_PAGO.map((f) => <i key={f.nombre} style={{ width: `${f.pct}%`, background: f.color }} title={`${f.nombre} ${f.pct} %`} />)}
           </div>
-          <div className="p-mtbox">
+          <div className="p-mtbox" role="region" aria-label="Formas de pago del mes, en tabla" tabIndex={0}>
             <table className="p-mt">
               <thead><tr><th>Forma de pago</th><th>%</th><th>Monto</th><th>vs. sep</th></tr></thead>
               <tbody>

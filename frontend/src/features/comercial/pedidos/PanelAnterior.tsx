@@ -1,42 +1,26 @@
-import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { dolares, type PedidoAnterior } from './datos';
+import { useDialogo } from '../../../shared/ui/useDialogo';
 
 /** Panel lateral de W6b con la ficha completa de un pedido entregado (CU-H05 / H06). */
 export function PanelAnterior({ pedido: d, cerrar }: { pedido: PedidoAnterior; cerrar(): void }) {
-  const cerrarRef = useRef<HTMLButtonElement>(null);
-  const alCerrar = useRef(cerrar);
-  alCerrar.current = cerrar;
-
   // Esc cierra, el foco entra al panel y la página de atrás no se desplaza.
-  useEffect(() => {
-    const previo = document.activeElement as HTMLElement | null;
-    cerrarRef.current?.focus();
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') alCerrar.current(); };
-    document.addEventListener('keydown', tecla);
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      document.removeEventListener('keydown', tecla);
-      document.body.style.overflow = overflow;
-      previo?.focus();
-    };
-  }, []);
+  const ref = useDialogo<HTMLElement>(cerrar, { fijarFondo: true });
 
   return createPortal(
     <>
       <div className="hdim" onClick={cerrar} aria-hidden="true" />
-      <aside className="hdrw" role="dialog" aria-modal="true" aria-labelledby="panel-anterior-titulo">
+      <aside className="hdrw" role="dialog" aria-modal="true" aria-labelledby="panel-anterior-titulo" ref={ref}>
         <div className="hdh">
           <div>
             <span className="ov">{d.codigo} · {d.servicio}</span>
             <h2 id="panel-anterior-titulo">{d.titulo}</h2>
             <div style={{ marginTop: 6 }}><StatusChip status={d.estado} /></div>
           </div>
-          <button ref={cerrarRef} type="button" className="hxb" aria-label="Cerrar" onClick={cerrar}><Icon name="x" size={20} /></button>
+          <button type="button" className="hxb" aria-label="Cerrar" onClick={cerrar}><Icon name="x" size={20} /></button>
         </div>
         <div className="hbody">
           <div className="ba">

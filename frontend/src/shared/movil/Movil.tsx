@@ -1,21 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from '../ui/Icon';
 import './movil.css';
+import { useDialogo } from '../ui/useDialogo';
 
 /** Hoja inferior táctil (prototipo T2): se cierra con la ×, tocando fuera o con Escape; el fondo no se desplaza. */
 export function HojaInferior({ titulo, onCerrar, children }: { titulo: string; onCerrar(): void; children: ReactNode }) {
-  const cerrar = useRef(onCerrar);
-  cerrar.current = onCerrar;
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar.current(); };
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', tecla);
-    return () => { document.body.style.overflow = antes; document.removeEventListener('keydown', tecla); };
-  }, []);
+  const ref = useDialogo<HTMLDivElement>(onCerrar, { fijarFondo: true });
   return (
     <div className="mv-scrim" onClick={onCerrar}>
-      <div className="mv-sheet" role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()}>
+      <div className="mv-sheet" role="dialog" aria-modal="true" aria-label={titulo} ref={ref} onClick={(e) => e.stopPropagation()}>
         <span className="grab" />
         <div className="between"><h3>{titulo}</h3><button type="button" className="cerrar" aria-label="Cerrar" onClick={onCerrar}><Icon name="x" size={22} /></button></div>
         {children}

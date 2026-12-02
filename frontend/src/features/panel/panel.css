@@ -103,7 +103,7 @@
 .p-tl li div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .p-tl li div span { font-size: 13px; color: var(--ink-muted); }
 .p-tl li.p-hecha { opacity: .6; }
-.p-tl li.p-ahora { padding: 4px 0; border-bottom: 0; color: var(--error-500); grid-template-columns: 52px minmax(0, 1fr); }
+.p-tl li.p-ahora { padding: 4px 0; border-bottom: 0; color: var(--danger-ink); grid-template-columns: 52px minmax(0, 1fr); }
 .p-tl li.p-ahora div { border-top: 2px solid var(--error-500); height: 0; }
 .p-li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .p-li:last-child { border-bottom: 0; }

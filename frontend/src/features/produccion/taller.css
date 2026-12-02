@@ -16,7 +16,7 @@
 /* T2 · cabecera fija: título y pestañas a la mano; el resumen se va al desplazar */
 .tl-top { position: sticky; top: 0; z-index: 15; }
 .tl-top .tit { flex: 1; min-width: 0; }
-.tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
+.tl-top .tit h1 { display: block; font-weight: 700; letter-spacing: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
 .tl-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--sidebar); color: var(--sidebar-ink); font-size: 14px; }
 .tl-resumen .tl-plazo { color: var(--on-dark); }

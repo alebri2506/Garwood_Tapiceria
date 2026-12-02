@@ -38,7 +38,7 @@ export function AccesoPage({ modo }: { modo: Modo }) {
 
   return (
     <div className="acceso">
-      <section className="acceso-hero">
+      <header className="acceso-hero">
         <div className="acceso-brand">
           <b>GARWEB</b>
           <span>Tapicería de Interiores Garwood LLC</span>
@@ -47,7 +47,7 @@ export function AccesoPage({ modo }: { modo: Modo }) {
           <h1>Sus muebles, de la cotización a la entrega.</h1>
           <p>Pida cotizaciones, apruebe el trabajo y siga su pedido. El personal del taller entra con su cuenta de trabajo.</p>
         </div>
-      </section>
+      </header>
 
       <main className="acceso-panel">
         <div className="card acceso-card">

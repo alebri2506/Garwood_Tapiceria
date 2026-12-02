@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_URL, ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
@@ -22,11 +22,16 @@ import './micotizacion.css';
 export function MiCotizacionPage() {
   const [params] = useSearchParams();
   const codigo = params.get('solicitud');
-  if (!API_URL) return <EmptyState icon="quote" title="Mi cotización">Esta pantalla necesita la API del taller.</EmptyState>;
+  if (!API_URL) return <SinCotizacion><EmptyState icon="quote" title="Mi cotización">Esta pantalla necesita la API del taller.</EmptyState></SinCotizacion>;
   if (!codigo) {
-    return <EmptyState icon="quote" title="Elija una cotización">Ábrala desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes y cotizaciones</Link>.</EmptyState>;
+    return <SinCotizacion><EmptyState icon="quote" title="Elija una cotización">Ábrala desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes y cotizaciones</Link>.</EmptyState></SinCotizacion>;
   }
   return <Cotizacion key={codigo} solicitud={codigo} />;
+}
+
+/** Mientras no hay cotización que mostrar, el título de la pantalla queda para el lector de pantalla. */
+function SinCotizacion({ children }: { children: ReactNode }) {
+  return <><h1 className="sr-only">Mi cotización</h1>{children}</>;
 }
 
 const dolares = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -112,12 +117,14 @@ function Cotizacion({ solicitud }: { solicitud: string }) {
 
   if (error) {
     return (
-      <EmptyState icon="quote" title={error.status === 404 ? 'Cotización no disponible' : 'No pudimos cargar su cotización'}>
-        {error.texto} <Link to="/cliente/pedidos/solicitudes">Volver a Mis pedidos</Link>
-      </EmptyState>
+      <SinCotizacion>
+        <EmptyState icon="quote" title={error.status === 404 ? 'Cotización no disponible' : 'No pudimos cargar su cotización'}>
+          {error.texto} <Link to="/cliente/pedidos/solicitudes">Volver a Mis pedidos</Link>
+        </EmptyState>
+      </SinCotizacion>
     );
   }
-  if (!c) return <p className="muted" role="status">Cargando su cotización…</p>;
+  if (!c) return <SinCotizacion><p className="muted" role="status">Cargando su cotización…</p></SinCotizacion>;
   return <Vista c={c} recargar={cargar} retorno={retorno} />;
 }
 

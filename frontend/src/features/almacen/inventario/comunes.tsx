@@ -1,9 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { Icon } from '../../../shared/ui/Icon';
 import type { EstadoStock } from './inventarioApi';
 import './inventario.css';
+import { useDialogo } from '../../../shared/ui/useDialogo';
 
 // Piezas comunes de las pantallas de Inventario (diseño del 12/11): cabecera con pestañas, panel lateral y formatos.
 
@@ -36,13 +37,7 @@ export function CabeceraInventario({ seccion, porReponer, alDia }: { seccion: st
 
 /** Panel lateral (ficha, formulario). Se cierra con Escape o tocando fuera. */
 export function Lateral({ titulo, sub, onClose, children, pie, etiqueta }: { titulo: ReactNode; sub?: ReactNode; onClose(): void; children: ReactNode; pie?: ReactNode; etiqueta: string }) {
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', tecla);
-    ref.current?.focus();
-    return () => document.removeEventListener('keydown', tecla);
-  }, [onClose]);
+  const ref = useDialogo<HTMLElement>(onClose);
   return (
     <>
       <div className="dim" onClick={onClose} aria-hidden="true" />

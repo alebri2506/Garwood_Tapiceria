@@ -9,7 +9,7 @@ export function Cabecera({ volver, titulo, sub, extra }: { volver: string; titul
   return (
     <header className="movil-top cd-top">
       <Link to={volver} className="volver" aria-label="Volver a la hoja de ruta"><Icon name="arrow-left" size={24} /></Link>
-      <div className="tit"><b>{titulo}</b><div className="sub">{sub}</div></div>
+      <div className="tit"><h1>{titulo}</h1><div className="sub">{sub}</div></div>
       {extra}
     </header>
   );

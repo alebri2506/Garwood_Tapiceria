@@ -42,13 +42,15 @@
 .me-out:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .main { flex: 1 1 auto; min-width: 0; container: main / inline-size; position: relative; isolation: isolate; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; }
-.main .ov { color: color-mix(in srgb, var(--mod) 75%, var(--ink-muted)); }
+/* Contraste ≥ 4,5:1 con los seis colores de módulo, en claro y en oscuro. */
+.main .ov { color: color-mix(in srgb, var(--mod) 65%, var(--ink)); }
+[data-theme="dark"] .main .ov { color: color-mix(in srgb, var(--mod) 50%, var(--ink)); }
 
 /* Cabecera de cada pantalla A: etiqueta del módulo + título */
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .top h1 { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; }
 .top .modtag { display: inline-flex; align-items: center; height: 22px; margin-right: 10px; padding: 0 9px; border-radius: 9999px; vertical-align: 1px;
-  background: color-mix(in srgb, var(--mod) 13%, var(--surface)); color: color-mix(in srgb, var(--mod) 80%, var(--ink)); font-size: 12px; font-weight: 700; letter-spacing: .03em;
+  background: color-mix(in srgb, var(--mod) 13%, var(--surface)); color: color-mix(in srgb, var(--mod) 70%, var(--ink)); font-size: 12px; font-weight: 700; letter-spacing: .03em;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mod) 25%, transparent); }
 /* En modo oscuro el color del módulo Panel (azul marino) se perdería sobre el fondo: usa el tono claro de su título. */
 [data-theme="dark"] .app { --m-panel: var(--nav-panel); }

@@ -3,7 +3,7 @@
 
 .cd-top { position: sticky; top: 0; z-index: 15; }
 .cd-top .tit { flex: 1; min-width: 0; }
-.cd-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; }
+.cd-top .tit h1 { display: block; font-weight: 700; letter-spacing: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; }
 .cd-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* D1 · paso previo y avance */

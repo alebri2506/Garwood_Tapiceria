@@ -9,6 +9,7 @@ import { Toast } from '../../../shared/ui/Toast';
 import { UploadZone } from '../../../shared/ui/UploadZone';
 import { CUENTAS_CLIENTE, ZELLE, dinero, type EstadoPagoCliente, type PagoCliente } from './datos';
 import './pagos.css';
+import { Dialogo } from '../../../shared/ui/Dialogo';
 
 type Metodo = 'tarjeta' | 'banco' | 'zelle' | 'cheque' | 'efectivo';
 /** Lo que el cliente hizo con un pago en esta visita (solo diseño: no se guarda). */
@@ -83,13 +84,6 @@ function PagosClienteEjemplo() {
   };
   const elegir = (m: Metodo) => { setMetodo(m); setErrorArchivo(null); };
 
-  // Cerrar la pasarela con Escape.
-  useEffect(() => {
-    if (!pasarela) return;
-    const cerrar = (e: KeyboardEvent) => { if (e.key === 'Escape') setPasarela(false); };
-    window.addEventListener('keydown', cerrar);
-    return () => window.removeEventListener('keydown', cerrar);
-  }, [pasarela]);
 
   const titulo = `${actual.estado === 'Rechazado' ? 'Volver a pagar el' : 'Pagar el'} ${actual.concepto.toLowerCase()}`;
   const monto = dinero(actual.monto);
@@ -239,7 +233,7 @@ function PagosClienteEjemplo() {
 
       {pasarela && createPortal(
         <div className="w5-dim" onClick={(e) => { if (e.target === e.currentTarget) setPasarela(false); }}>
-          <div className="w5-co" role="dialog" aria-modal="true" aria-labelledby="w5-co-t">
+          <Dialogo className="w5-co" aria-labelledby="w5-co-t" onCerrar={() => setPasarela(false)}>
             <div className="w5-co-h">
               <div><b id="w5-co-t">Pago seguro · Garwood LLC</b><small>{metodo === 'tarjeta' ? 'Tarjeta' : 'Cuenta bancaria (ACH)'} · {monto}</small></div>
               <button type="button" className="w5-co-x" aria-label="Cerrar" onClick={() => setPasarela(false)}><Icon name="x" size={18} /></button>
@@ -265,7 +259,7 @@ function PagosClienteEjemplo() {
               <div className="w5-lock"><Icon name="lock" size={16} /><span>Página de la pasarela de pago. Sus datos no pasan por GARWEB.</span></div>
               <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" onClick={() => terminar(metodo === 'tarjeta' ? 'tarjeta' : 'banco')}>Pagar {monto}</button>
             </div>
-          </div>
+          </Dialogo>
         </div>,
         document.body,
       )}
