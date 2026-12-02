@@ -3,7 +3,7 @@
 
 .cd-top { position: sticky; top: 0; z-index: 15; }
 .cd-top .tit { flex: 1; min-width: 0; }
-.cd-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 19px; line-height: 26px; }
+.cd-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; }
 .cd-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* D1 · paso previo y avance */
@@ -17,14 +17,14 @@
 .cd-parada.sigue { border-color: var(--primary); }
 .cd-parada.hecha { opacity: .72; }
 .cd-parada.fallida { border-color: var(--danger-ink); border-style: dashed; }
-.cd-parada .n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 19px/1 var(--font-display); }
+.cd-parada .n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 18px/1 var(--font-display); }
 .cd-parada .n.recojo { background: var(--sky-400); color: var(--navy-950); }
 .cd-parada .n.reclamo { background: var(--warning-500); color: var(--navy-950); }
 .cd-parada .n.ok { background: var(--success-ink); color: #fff; }
 .cd-parada .cuerpo { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cd-parada .tipo, .cd-tipo { font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--ink-muted); }
 .cd-parada .tipo em { font-style: normal; color: var(--primary); }
-.cd-parada b { font-size: 17px; line-height: 23px; }
+.cd-parada b { font-size: 16px; line-height: 23px; }
 .cd-parada .franja { flex: none; font-size: 14px; font-weight: 600; color: var(--ink-muted); }
 .cd-parada .muted { font-size: 14px; line-height: 20px; }
 .cd-parada .incid { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--warning-ink); }
@@ -66,7 +66,7 @@
 .cd-donde { gap: 12px; }
 .cd-pasos { padding-top: 0; }
 .cd-saldo { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--warning-soft); }
-.cd-saldo b { font: 800 26px/1 var(--font-display); }
+.cd-saldo b { font: 800 24px/1 var(--font-display); }
 .cd-saldo.pagado { background: var(--success-soft); }
 .cd-saldo.pagado b { font-size: 16px; color: var(--success-ink); }
 .cd-incid .rotulo { margin-bottom: -4px; }
@@ -84,7 +84,7 @@
 /* D5 · cierre */
 .cd-resumen { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cd-resumen > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 6px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: center; font-size: 13px; color: var(--ink-muted); }
-.cd-resumen b { font: 800 22px/1 var(--font-display); color: var(--ink); }
+.cd-resumen b { font: 800 20px/1 var(--font-display); color: var(--ink); }
 .cd-resumen .mal b { color: var(--danger-ink); }
 .cd-lista .fila { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); font-size: 15px; }
 .cd-lista .fila .n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-sunken); font-weight: 700; font-size: 14px; }
@@ -136,14 +136,14 @@
 .cd-agregar-pieza { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .cd-agregar-pieza .gw-input { min-height: 48px; }
 .cd-total-piezas { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
-.cd-total-piezas b { font: 800 22px/1 var(--font-display); }
+.cd-total-piezas b { font: 800 20px/1 var(--font-display); }
 .cd-x { flex: none; padding: 0 10px; font-size: 16px; font-variant-numeric: tabular-nums; }
 .cd-linea-pieza .quitar { width: 44px; height: 44px; flex: none; display: grid; place-items: center; border: 0; border-radius: 12px; background: var(--danger-soft); color: var(--danger-ink); cursor: pointer; }
 .cd-linea-pieza .quitar:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* D1 · rediseño (decisiones W): resumen del día, línea por hora y estados con ícono y texto (no solo color). */
 .cd-hoy { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
-.cd-hoy h1 { font-size: 26px; line-height: 30px; }
+.cd-hoy h1 { font-size: 24px; line-height: 30px; }
 .cd-hoy .resumen { margin: 0; font-size: 16px; line-height: 22px; color: var(--ink-muted); }
 .cd-hoy .resumen b { color: var(--ink); }
 .cd-hoy .paso { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--primary-soft); color: var(--ink); font-size: 15px; line-height: 21px; }
@@ -192,7 +192,7 @@
 .cd-indicador li.ok span { background: var(--success-ink); color: #fff; }
 /* Ver otros días (decisiones X): solo consulta */
 .cd-filtro button { font-size: 15px; }
-.cd-tit-otro { font-size: 22px !important; line-height: 28px !important; }
+.cd-tit-otro { font-size: 20px !important; line-height: 28px !important; }
 .cd-estado.ambar, .cd-tarjeta .resultado.ambar { background: var(--warning-soft); color: var(--warning-ink); }
 .cd-tarjeta .resultado.ambar { background: none; }
 .cd-paso-dia.ambar .punto { background: var(--warning-soft); border-color: var(--warning-ink); color: var(--warning-ink); }
@@ -240,8 +240,8 @@
 .cd-aviso-registro > span { flex: 1; min-width: 0; }
 .cd-aviso-registro > button { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 /* Detalle de una parada hecha: lo registrado, solo lectura (decisiones AH) */
-.cd-registro { gap: 12px; border-left: 4px solid var(--success-ink); }
-.cd-registro.mal { border-left-color: var(--danger-ink); }
+.cd-registro { gap: 12px; border-color: color-mix(in srgb, var(--success-ink) 40%, var(--line)); }
+.cd-registro.mal { border-color: color-mix(in srgb, var(--danger-ink) 40%, var(--line)); }
 .cd-registro-cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px; }
 .cd-registro-cifras > div { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; border-radius: 12px; background: var(--surface-sunken); }
 .cd-registro-cifras b { font: 800 20px/1.1 var(--font-display); }

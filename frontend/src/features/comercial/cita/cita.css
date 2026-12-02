@@ -1,6 +1,6 @@
 /* W3 Agendar cita — estilos del artboard W3-Cita del prototipo */
 .w3-h2 { font-size: 20px; }
-.w3-turno { font-family: var(--font-display); font-size: 22px; line-height: 1.25; }
+.w3-turno { font-family: var(--font-display); font-size: 20px; line-height: 1.25; }
 .w3-peligro { border: 2px solid var(--error-500); }
 
 .tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -77,21 +77,21 @@
   .wmain:has(.cbar) { padding-bottom: 170px; }
   .mgrid { gap: 4px; }
   .mc { min-height: 56px; padding: 6px; }
-  .mc span { font-size: 10px; padding: 2px 5px; }
+  .mc span { font-size: 11px; padding: 2px 5px; }
 }
 
 /* W3 confirmada y W3b visita a domicilio (diseño v3) */
 .okb { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 16px; background: var(--success-soft); color: var(--success-ink); }
 .okb .oki { flex: 0 0 40px; width: 40px; height: 40px; border-radius: 50%; background: var(--success-500); color: #fff; display: grid; place-items: center; }
-.okb b { display: block; font: 700 17px/1.3 var(--font-display); color: var(--ink); }
+.okb b { display: block; font: 700 16px/1.3 var(--font-display); color: var(--ink); }
 .okb span { font-size: 14px; line-height: 20px; }
 .w3-when { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
 .w3-calt { flex: 0 0 92px; width: 92px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); text-align: center; box-shadow: var(--shadow-sm); }
 .w3-calt small { display: block; padding: 6px 0; background: var(--primary); color: #fff; font: 700 12px/1 var(--font-sans); letter-spacing: .1em; text-transform: uppercase; }
-.w3-calt b { display: block; font: 800 36px/1 var(--font-display); padding: 10px 0 2px; }
+.w3-calt b { display: block; font: 800 32px/1 var(--font-display); padding: 10px 0 2px; }
 .w3-calt span { display: block; font-size: 13px; color: var(--ink-muted); padding-bottom: 10px; }
 .w3-whn { display: flex; flex-direction: column; gap: 8px; min-width: 0; flex: 1; }
-.w3-whn h2 { font-size: 22px; margin: 0; }
+.w3-whn h2 { font-size: 20px; margin: 0; }
 .w3-wli { display: flex; gap: 8px; align-items: flex-start; font-size: 15px; line-height: 20px; color: var(--ink); }
 .w3-wli > :first-child { flex: none; color: var(--ink-muted); margin-top: 1px; }
 .w3-tags { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -148,7 +148,7 @@
 .w3v-lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
 .w3v-sel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--surface-sunken); border: 1px solid var(--line); }
 .w3v-big { display: flex; align-items: center; gap: 12px; }
-.w3v-big > span { width: 52px; height: 56px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 22px/1 var(--font-display); color: var(--primary); flex: none; }
+.w3v-big > span { width: 52px; height: 56px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 20px/1 var(--font-display); color: var(--primary); flex: none; }
 .w3v-big > span > small { font: 700 11px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin-bottom: 3px; }
 .w3v-big > div > b { display: block; font-size: 15px; }
 .w3v-big > div > em { display: block; font-style: normal; font-size: 13px; color: var(--ink-muted); }

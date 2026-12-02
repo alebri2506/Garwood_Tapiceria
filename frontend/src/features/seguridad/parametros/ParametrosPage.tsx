@@ -237,7 +237,7 @@ export function ParametrosPage() {
 
           <aside className="aside">
             <div className="card stack">
-              <div className="between"><h2 style={{ fontSize: 17 }}>Historial de cambios</h2><Icon name="history" /></div>
+              <div className="between"><h2 style={{ fontSize: 16 }}>Historial de cambios</h2><Icon name="history" /></div>
               {historial.length === 0 ? (
                 <p className="muted pr-vacio">Todavía no hay cambios. Cada cambio queda aquí con quién lo hizo y cuándo.</p>
               ) : (

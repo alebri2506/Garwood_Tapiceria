@@ -148,7 +148,7 @@ function PlantillasCotizacion() {
 
       <section className="card stack" style={{ gap: 12 }} aria-labelledby="pt-mx">
         <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <h2 id="pt-mx" style={{ fontSize: 19 }}>¿Qué combinaciones tienen plantilla?</h2>
+          <h2 id="pt-mx" style={{ fontSize: 18 }}>¿Qué combinaciones tienen plantilla?</h2>
           <span className="muted" style={{ fontSize: 13 }}>{cat.plantillas.length} de {cat.tiposMueble.length * cat.servicios.length} · <span style={{ color: 'var(--success-ink)' }}>■</span> con plantilla (precio sugerido, sin tela) · + crear</span>
         </div>
         <div className="pt-scroll">

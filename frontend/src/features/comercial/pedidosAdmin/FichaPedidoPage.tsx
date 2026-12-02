@@ -83,7 +83,7 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
 
       <div className="grid2">
         <section className="card pd-sec" aria-labelledby="pd-cot">
-          <div className="between"><h2 id="pd-cot" style={{ fontSize: 17 }}>Cotización y versiones</h2><Link to="/admin/cotizaciones/cotizar" className="pd-lnk">Abrir</Link></div>
+          <div className="between"><h2 id="pd-cot" style={{ fontSize: 16 }}>Cotización y versiones</h2><Link to="/admin/cotizaciones/cotizar" className="pd-lnk">Abrir</Link></div>
           {FICHA.versiones.map((v) => (
             <div key={v.codigo} className="pd-ver"><div><b>{v.codigo}</b><div className="muted" style={{ fontSize: 13 }}>{v.detalle}</div></div><div className="row"><b className="num">{v.total}</b><StatusChip status={v.estado} /></div></div>
           ))}
@@ -92,7 +92,7 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-pag">
-          <div className="between"><h2 id="pd-pag" style={{ fontSize: 17 }}>Pagos y saldo</h2><Link to="/admin/pagos" className="pd-lnk">Registrar pago</Link></div>
+          <div className="between"><h2 id="pd-pag" style={{ fontSize: 16 }}>Pagos y saldo</h2><Link to="/admin/pagos" className="pd-lnk">Registrar pago</Link></div>
           <div className="pd-tot">
             <div><span className="ov">Total</span><b className="num">{FICHA.pagos.total}</b></div>
             <div><span className="ov">Pagado</span><b className="num" style={{ color: 'var(--success-ink)' }}>{FICHA.pagos.pagado}</b></div>
@@ -102,7 +102,7 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-prod">
-          <div className="between"><h2 id="pd-prod" style={{ fontSize: 17 }}>Avance de producción</h2><Link to="/taller" className="pd-lnk">Ver orden</Link></div>
+          <div className="between"><h2 id="pd-prod" style={{ fontSize: 16 }}>Avance de producción</h2><Link to="/taller" className="pd-lnk">Ver orden</Link></div>
           <div className="kv"><span>{p.tela}</span><b style={{ color: 'var(--success-ink)' }}>{p.telaEstado}</b></div>
           <div className="stack" style={{ gap: 6 }}>
             <div className="between" style={{ fontSize: 13 }}><span className="muted">Actividades ✓</span><b className="num">{p.actividades} · {p.avance} %</b></div>
@@ -115,14 +115,14 @@ function FichaEjemplo({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-desp">
-          <div className="between"><h2 id="pd-desp" style={{ fontSize: 17 }}>Despacho</h2><Link to="/admin/salidas" className="pd-lnk">Salidas</Link></div>
+          <div className="between"><h2 id="pd-desp" style={{ fontSize: 16 }}>Despacho</h2><Link to="/admin/salidas" className="pd-lnk">Salidas</Link></div>
           {FICHA.despacho.map((d) => <div key={d.cuando} className="pd-mov"><span>{d.cuando}</span><span>{d.texto}</span><StatusChip status={d.estado} tone={d.estado === 'Realizada' ? 'success' : 'neutral'} /></div>)}
           <div className="kv"><span>Lista de empaque</span><b>se genera al cerrar la orden (A11)</b></div>
         </section>
       </div>
 
       <section className="card pd-sec" aria-labelledby="pd-act">
-        <div className="between"><h2 id="pd-act" style={{ fontSize: 17 }}>Actividad del pedido</h2><Link to="/admin/usuarios" className="pd-lnk">Auditoría completa</Link></div>
+        <div className="between"><h2 id="pd-act" style={{ fontSize: 16 }}>Actividad del pedido</h2><Link to="/admin/usuarios" className="pd-lnk">Auditoría completa</Link></div>
         {FICHA.actividad.map((a) => <div key={a.cuando} className="pd-mov"><span>{a.cuando}</span><span>{a.texto}</span><StatusChip status={a.chip} tone={a.tono} /></div>)}
       </section>
       <p className="audit">Cada acción de esta ficha queda en la auditoría con usuario, fecha y hora (A20).</p>

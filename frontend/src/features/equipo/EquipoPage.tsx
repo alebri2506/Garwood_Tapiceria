@@ -48,7 +48,7 @@ export function EquipoPage() {
     <div className="movil equipo">
       <header className="movil-top">
         <span className="av" aria-hidden="true">G</span>
-        <div style={{ flex: 1 }}><b style={{ fontSize: 17 }}>App del equipo</b><div className="sub">Tapicería Garwood</div></div>
+        <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>App del equipo</b><div className="sub">Tapicería Garwood</div></div>
         <span className="marca">GARWEB</span>
       </header>
       <div className="movil-body">
@@ -63,7 +63,7 @@ export function EquipoPage() {
           <div className="eq-cab">
             <img src="/iconos/equipo-192.png" alt="" width={56} height={56} />
             <div style={{ flex: 1 }}>
-              <h2 id="eq-app" style={{ fontSize: 19 }}>Garwood Equipo</h2>
+              <h2 id="eq-app" style={{ fontSize: 18 }}>Garwood Equipo</h2>
               <span className="muted" style={{ fontSize: 14 }}>Una sola app para producción y reparto</span>
             </div>
           </div>

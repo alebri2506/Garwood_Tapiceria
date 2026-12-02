@@ -16,7 +16,7 @@
 /* T2 · cabecera fija: título y pestañas a la mano; el resumen se va al desplazar */
 .tl-top { position: sticky; top: 0; z-index: 15; }
 .tl-top .tit { flex: 1; min-width: 0; }
-.tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 19px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
+.tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
 .tl-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--navy-950); color: #C3D2EE; font-size: 14px; }
 .tl-resumen .tl-plazo { color: #fff; }
@@ -80,7 +80,7 @@
 .tl-paso { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; }
 .tl-paso > .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 16px/1 var(--font-display); }
 .tl-paso > .n.ok { background: var(--success-ink); color: #fff; }
-.tl-paso h2 { font-size: 19px; line-height: 30px; }
+.tl-paso h2 { font-size: 18px; line-height: 30px; }
 .tl-paso p { margin: 0; font-size: 15px; line-height: 21px; color: var(--ink-muted); }
 .tl-paso > .cont { grid-column: 1 / -1; }
 .tl-fotos .quitar { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #0A1630CC; color: #fff; aspect-ratio: auto; }

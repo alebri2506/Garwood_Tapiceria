@@ -18,7 +18,7 @@
 
 /* Encabezado de la plantilla */
 .pt-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
-.pt-hd h2 { font-size: 21px; }
+.pt-hd h2 { font-size: 20px; }
 .pt-meta { font-size: 13px; color: var(--ink-muted); margin-top: 4px; }
 .pt-chip { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 9999px; font-size: 12px; font-weight: 700; }
 .pt-chip.pt-ok { background: var(--success-soft); color: var(--success-ink); }
@@ -88,7 +88,7 @@
 .pz-cant { display: inline-grid; grid-template-columns: 36px 40px 36px; align-items: center; }
 .pz-cant button { height: 36px; border-radius: 10px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 700 18px/1 var(--font-sans); cursor: pointer; }
 .pz-cant button:disabled { opacity: .35; cursor: not-allowed; }
-.pz-cant b { text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.pz-cant b { text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
 .pz-quitar { width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: none; color: var(--ink-muted); cursor: pointer; }
 .pz-quitar:hover { background: var(--danger-soft); color: var(--danger-ink); }
 .pz-ayuda { margin: 0; font-size: 14px; }

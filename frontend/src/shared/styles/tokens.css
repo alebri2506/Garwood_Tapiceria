@@ -110,6 +110,7 @@
   --tap-field: 56px;
   --sidebar-width: 264px;
   --content-max: 1440px;
+  /* Escala de letra (px): 11 · 12 · 13 · 14 · 15 · 16 · 18 · 20 · 24 · 28 · 32 · 42. Sin medios píxeles ni tamaños sueltos. */
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

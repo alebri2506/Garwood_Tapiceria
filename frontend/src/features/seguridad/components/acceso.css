@@ -7,7 +7,7 @@
   background: var(--navy-950);
 }
 .acceso-brand { display: flex; flex-direction: column; }
-.acceso-brand b { font-family: var(--font-display); font-weight: 800; font-size: 30px; letter-spacing: -.02em; }
+.acceso-brand b { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: -.02em; }
 .acceso-brand span { color: var(--on-dark-muted); font-size: 13px; }
 .acceso-claim { display: flex; flex-direction: column; gap: 14px; max-width: 440px; margin-block: auto; }
 .acceso-claim h1 { font-size: 42px; line-height: 46px; font-weight: 800; letter-spacing: -.03em; }

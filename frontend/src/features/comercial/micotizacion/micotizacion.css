@@ -1,6 +1,6 @@
 /* W4 Mi cotización (diseño W4-Cotizacion). */
 .w4-count { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 16px; background: var(--primary-soft); color: var(--ink); }
-.w4-count > b { font: 800 30px/1 var(--font-display); color: var(--primary); font-variant-numeric: tabular-nums; }
+.w4-count > b { font: 800 28px/1 var(--font-display); color: var(--primary); font-variant-numeric: tabular-nums; }
 .w4-count.late { background: var(--danger-soft); }
 .w4-count.late > b { color: var(--danger-ink); }
 .w4-count small { display: block; font-size: 13px; color: var(--ink-muted); }
@@ -28,7 +28,7 @@
 @media (max-width: 640px) { .w4-mcard { grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px; } .w4-mth { width: 56px; height: 56px; } }
 
 .w4-kvs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 10px 32px; }
-.w4-obs { border-left: 4px solid var(--primary); }
+.w4-obs { border-color: color-mix(in srgb, var(--primary) 35%, var(--line)); }
 .w4-obsl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .w4-obsl li { display: grid; grid-template-columns: 20px 1fr; gap: 10px; font-size: 15px; line-height: 22px; }
 .w4-obsl li > :first-child { color: var(--primary); margin-top: 2px; }
@@ -41,7 +41,7 @@
 .w4-tot .w4-line span { color: var(--ink-muted); }
 .w4-tot .w4-line b { font-variant-numeric: tabular-nums; }
 .w4-tot .w4-big { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.w4-tot .w4-big b { font: 800 30px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.w4-tot .w4-big b { font: 800 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 
 .w4-partial { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--surface-sunken); font-size: 13px; line-height: 19px; color: var(--ink-muted); }
 .w4-partial b { color: var(--ink); }
@@ -80,7 +80,7 @@
 /* W4 · pago del adelanto dentro de GARWEB: nuestro resumen a la izquierda, el formulario de Stripe a la derecha. */
 .w4-pay { display: flex; flex-direction: column; gap: 18px; border: 2px solid var(--primary); }
 .w4-pay-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
-.w4-pay-hd h2 { font-size: 22px; margin-top: 2px; }
+.w4-pay-hd h2 { font-size: 20px; margin-top: 2px; }
 .w4-pay-g { display: grid; grid-template-columns: minmax(260px, 0.85fr) minmax(0, 1.15fr); gap: 24px; align-items: start; }
 .w4-pay-res { gap: 14px; padding: 18px; border-radius: 16px; background: var(--surface-sunken); position: sticky; top: 16px; }
 .w4-pay-mu { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; align-items: center; }

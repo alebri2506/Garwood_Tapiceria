@@ -7,7 +7,7 @@
 .rc-st:disabled { cursor: default; opacity: .7; }
 .rc-st:not(:disabled):hover { border-color: var(--primary); }
 .rc-st:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-.rc-st b { display: block; font: 800 26px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.rc-st b { display: block; font: 800 24px/1 var(--font-display); font-variant-numeric: tabular-nums; }
 .rc-st small { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-muted); }
 .rc-ic { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--neutral-soft); color: var(--neutral-ink); }
 .rc-ic.chico { width: 34px; height: 34px; border-radius: 10px; }
@@ -35,7 +35,7 @@
 
 .rc-panel { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
 .rc-cab { display: flex; flex-direction: column; gap: 12px; padding: 20px 22px; border-bottom: 1px solid var(--line); }
-.rc-cab h2 { margin: 2px 0; font-size: 21px; line-height: 28px; }
+.rc-cab h2 { margin: 2px 0; font-size: 20px; line-height: 28px; }
 .rc-cab a { color: inherit; }
 .rc-llego { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; background: var(--neutral-soft); color: var(--neutral-ink); }
 .rc-llego.ok { background: var(--success-soft); color: var(--success-ink); }
@@ -82,7 +82,7 @@
 .rc-resultado.mal { color: var(--danger-ink); }
 
 /* Detenido y en espera */
-.rc-hallazgo { margin: 18px 22px 0; padding: 14px 16px; border-radius: 14px; border-left: 4px solid var(--danger-ink); background: var(--danger-soft); }
+.rc-hallazgo { margin: 18px 22px 0; padding: 14px 16px; border-radius: 14px; background: var(--danger-soft); }
 .rc-hallazgo p { margin: 6px 0 0; font-size: 16px; line-height: 23px; color: var(--ink); }
 .rc-pasos-txt { margin: 14px 22px 18px; padding-left: 20px; font-size: 15px; line-height: 24px; }
 .rc-espera { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 36px 22px; text-align: center; color: var(--ink-muted); }
@@ -96,7 +96,7 @@
 .rc-check input { width: 20px; height: 20px; accent-color: var(--success-ink); flex: none; }
 .rc-check small { color: var(--ink-muted); }
 .rc-cant { display: inline-grid; grid-template-columns: 34px 36px 34px; align-items: center; flex: none; }
-.rc-cant button { height: 34px; border-radius: 9px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 700 17px/1 var(--font-sans); cursor: pointer; }
+.rc-cant button { height: 34px; border-radius: 9px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 700 16px/1 var(--font-sans); cursor: pointer; }
 .rc-cant button:disabled { opacity: .3; cursor: not-allowed; }
 .rc-cant b { text-align: center; font-variant-numeric: tabular-nums; }
 .rc-agregar-pieza { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
@@ -111,7 +111,7 @@
 .rc-fija small { color: var(--ink-muted); }
 .rc-cant-fija { font-variant-numeric: tabular-nums; font-size: 15px; }
 /* Daño o algo no cotizado: qué se encontró y sus fotos, juntos. */
-.rc-dano { display: flex; flex-direction: column; gap: 16px; padding: 16px 16px 16px 18px; border-radius: 14px; border: 1px solid var(--line); border-left: 4px solid var(--danger-ink); background: var(--surface); box-shadow: var(--shadow-sm); }
+.rc-dano { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--danger-ink) 35%, var(--line)); background: var(--surface); box-shadow: var(--shadow-sm); }
 .rc-dano-cab { display: flex; flex-direction: column; gap: 2px; }
 .rc-dano-cab b { font-size: 15px; line-height: 20px; }
 .rc-dano-cab span { font-size: 13px; line-height: 18px; color: var(--ink-muted); }

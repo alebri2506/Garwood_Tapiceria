@@ -70,7 +70,7 @@ export function OrdenesPage() {
     <>
       <header className="movil-top">
         <span className="av" aria-hidden="true">{nombre.charAt(0).toUpperCase()}</span>
-        <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 17 }}>{nombre}</b><div className="sub">{hoy}</div></div>
+        <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 16 }}>{nombre}</b><div className="sub">{hoy}</div></div>
         <button type="button" className="salir" onClick={() => setSaliendo(true)}><Icon name="lock" size={20} />Salir</button>
       </header>
       <div className="movil-body">

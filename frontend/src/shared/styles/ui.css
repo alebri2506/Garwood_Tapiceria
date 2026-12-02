@@ -148,8 +148,8 @@
 .gw-textarea { min-height: 88px; padding: 10px var(--space-3); resize: vertical; line-height: 1.45; }
 .gw-input-prefix { position: absolute; left: var(--space-3); color: var(--ink-muted); font-weight: 600; pointer-events: none; }
 .gw-input-prefix + .gw-input { padding-left: 28px; }
-.gw-input-xl .gw-input { min-height: 56px; font: 800 26px/1 var(--font-display); padding-left: 32px; padding-right: 96px; }
-.gw-input-xl .gw-input-prefix { font: 700 22px/1 var(--font-display); }
+.gw-input-xl .gw-input { min-height: 56px; font: 800 24px/1 var(--font-display); padding-left: 32px; padding-right: 96px; }
+.gw-input-xl .gw-input-prefix { font: 700 20px/1 var(--font-display); }
 .gw-input-xl .gw-chip { position: absolute; right: var(--space-3); }
 
 /* ---------- PricePanel (administrador) ---------- */
@@ -160,7 +160,7 @@
 .gw-price-donut { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; }
 .gw-donut { flex: none; }
 .gw-donut-track { stroke: var(--line); }
-.gw-donut-cap { font: 700 9px/1 var(--font-sans); letter-spacing: .08em; fill: var(--ink-muted); }
+.gw-donut-cap { font: 700 11px/1 var(--font-sans); letter-spacing: .08em; fill: var(--ink-muted); }
 .gw-donut-val { font: 800 20px/1 var(--font-display); fill: var(--ink); font-variant-numeric: tabular-nums; }
 .gw-chart-1 { stroke: var(--chart-1); } .gw-chart-2 { stroke: var(--chart-2); } .gw-chart-3 { stroke: var(--chart-3); } .gw-chart-4 { stroke: var(--chart-4); } .gw-chart-5 { stroke: var(--chart-5); }
 .gw-chart-bg-1 { background: var(--chart-1); } .gw-chart-bg-2 { background: var(--chart-2); } .gw-chart-bg-3 { background: var(--chart-3); } .gw-chart-bg-4 { background: var(--chart-4); } .gw-chart-bg-5 { background: var(--chart-5); }
@@ -174,7 +174,7 @@
 .gw-price-sum dt { color: var(--ink-muted); } .gw-price-sum dd { margin: 0; font-weight: 600; }
 .gw-price-nota { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-muted); }
 .gw-price-total dt { color: var(--ink) !important; font-weight: 700; }
-.gw-price-total dd { font-family: var(--font-display); font-size: 22px; font-weight: 800; color: var(--primary); }
+.gw-price-total dd { font-family: var(--font-display); font-size: 20px; font-weight: 800; color: var(--primary); }
 
 /* ---------- Tabs ---------- */
 .gw-tabs { display: inline-flex; gap: 4px; padding: 4px; max-width: 100%; overflow-x: auto; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); align-self: flex-start; }

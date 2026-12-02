@@ -76,7 +76,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
 
       <div className="grid2">
         <section className="card pd-sec" aria-labelledby="pd-cot">
-          <div className="between"><h2 id="pd-cot" style={{ fontSize: 17 }}>Cotización aceptada</h2>{f.solicitud && <Link to={`/admin/solicitudes?ver=${f.solicitud}`} className="pd-lnk">Ver la solicitud</Link>}</div>
+          <div className="between"><h2 id="pd-cot" style={{ fontSize: 16 }}>Cotización aceptada</h2>{f.solicitud && <Link to={`/admin/solicitudes?ver=${f.solicitud}`} className="pd-lnk">Ver la solicitud</Link>}</div>
           {f.cotizacion ? (
             <>
               <div className="pd-ver"><div><b>V{f.cotizacion.version} · {f.cotizacion.codigo}</b><div className="muted" style={{ fontSize: 13 }}>{f.cotizacion.aceptada ? `Aceptada el ${diaCorto(f.cotizacion.aceptada)}${f.cotizacion.medio ? ` · ${f.cotizacion.medio.toLowerCase()}` : ''}` : 'Aceptada'}</div></div><div className="row"><b className="num">{dinero(f.cotizacion.total)}</b><StatusChip status="Aceptada" /></div></div>
@@ -88,7 +88,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-pag">
-          <div className="between"><h2 id="pd-pag" style={{ fontSize: 17 }}>Pagos y saldo</h2><Link to="/admin/pagos" className="pd-lnk">Ir a Pagos</Link></div>
+          <div className="between"><h2 id="pd-pag" style={{ fontSize: 16 }}>Pagos y saldo</h2><Link to="/admin/pagos" className="pd-lnk">Ir a Pagos</Link></div>
           <div className="pd-tot">
             <div><span className="ov">Total</span><b className="num">{dinero(f.pagos.total)}</b></div>
             <div><span className="ov">Pagado</span><b className="num" style={{ color: 'var(--success-ink)' }}>{dinero(f.pagos.pagado)}</b></div>
@@ -105,7 +105,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-prod">
-          <div className="between"><h2 id="pd-prod" style={{ fontSize: 17 }}>Trabajo</h2><span className="muted" style={{ fontSize: 13 }}>{f.avance.hechas} de {f.avance.total} actividades</span></div>
+          <div className="between"><h2 id="pd-prod" style={{ fontSize: 16 }}>Trabajo</h2><span className="muted" style={{ fontSize: 13 }}>{f.avance.hechas} de {f.avance.total} actividades</span></div>
           {f.ot && <div className="kv"><span>Orden de trabajo</span><b>{f.ot.codigo} · {ordenTexto(f.ot)}</b></div>}
           <div className="kv"><span>Materiales</span><b>{f.materiales.completo ? <span className="pd-plz pd-ok">Completos</span> : <a href="#pd-mat" className="pd-plz pd-mid">Faltan {faltan.length} · ver abajo</a>}</b></div>
           {f.etapa && <div className="kv"><span>En esta etapa</span><b>{f.estado} · <span className={f.etapa.largo ? 'pd-plz pd-mid' : undefined}>{haceCuanto(f.etapa).toLowerCase()}</span></b></div>}
@@ -122,7 +122,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-desp">
-          <div className="between"><h2 id="pd-desp" style={{ fontSize: 17 }}>Traslado</h2><span className="muted" style={{ fontSize: 13 }}>{traslado}</span></div>
+          <div className="between"><h2 id="pd-desp" style={{ fontSize: 16 }}>Traslado</h2><span className="muted" style={{ fontSize: 13 }}>{traslado}</span></div>
           {f.tipo.conMueble && (f.tipo.delivery
             ? (f.recojo
               ? <div className="pd-mov"><span>{f.recojo.tipo === 'en_visita' ? 'en la visita' : `${diaCorto(f.recojo.fecha)} · ${f.recojo.hora}`}</span><span>Recojo{f.recojo.direccion ? ` · ${f.recojo.direccion}` : ''}</span><StatusChip status={f.recojo.estado === 'Realizado' ? 'Realizada' : f.recojo.estado} tone={f.recojo.estado === 'Realizado' ? 'success' : 'info'} /></div>
@@ -136,7 +136,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
       {/* Materiales (decisiones Q · antes era la pantalla A7): qué falta para producir y el estado de cada material. */}
       <section className="card pd-sec" aria-labelledby="pd-mat-t" id="pd-mat">
         <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <h2 id="pd-mat-t" style={{ fontSize: 17 }}>Materiales</h2>
+          <h2 id="pd-mat-t" style={{ fontSize: 16 }}>Materiales</h2>
           <span className="muted" style={{ fontSize: 13 }}>{usado ? 'Lo que usó el taller. El detalle está en Producción' : 'La reserva baja el disponible, no el estante · la tela se encarga por pedido'}</span>
         </div>
         {f.requisitos.length > 0 && <div className="pd-reqs" aria-label="Para entrar a producción">
@@ -180,7 +180,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
 
       {/* Plegado: repite lo de arriba, pero es donde se ve quién cambió cada estado y por qué. */}
       <details className="card pd-hist">
-        <summary><h2 style={{ fontSize: 17 }}>Historial del pedido</h2><span className="pd-hist-n">{f.actividad.length === 1 ? '1 movimiento' : `${f.actividad.length} movimientos`}<Icon name="chevron-down" size={20} /></span></summary>
+        <summary><h2 style={{ fontSize: 16 }}>Historial del pedido</h2><span className="pd-hist-n">{f.actividad.length === 1 ? '1 movimiento' : `${f.actividad.length} movimientos`}<Icon name="chevron-down" size={20} /></span></summary>
         {f.actividad.map((a, i) => <div key={i} className="pd-mov"><span>{cuandoFue(a.fecha)}</span><span>{a.texto} <small className="muted">· {a.quien}</small></span><StatusChip status={CHIP[a.tipo]} tone={a.tipo === 'estado' ? 'info' : 'neutral'} /></div>)}
       </details>
       <p className="audit">Cada acción de esta ficha queda en la auditoría con usuario, fecha y hora (A20).</p>

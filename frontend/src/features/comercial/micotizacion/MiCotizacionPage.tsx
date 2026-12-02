@@ -419,7 +419,7 @@ function ElegirRecojo({ c, onListo }: { c: MiCotizacion; onListo(): void }) {
     <section className="card stack w4-rk" aria-labelledby="w4-rk">
       <div>
         <span className="ov">Último paso</span>
-        <h2 id="w4-rk" style={{ fontSize: 22 }}>{varios ? '¿Cuándo pasamos por sus muebles?' : '¿Cuándo pasamos por su mueble?'}</h2>
+        <h2 id="w4-rk" style={{ fontSize: 20 }}>{varios ? '¿Cuándo pasamos por sus muebles?' : '¿Cuándo pasamos por su mueble?'}</h2>
         <span className="muted" style={{ fontSize: 14 }}>Elija el día y la hora en que el camión pasa a recogerlo. Solo se muestran las horas libres del taller{disp?.desde ? `, desde el ${fechaLarga(deIso(disp.desde))}` : ''}: necesitamos al menos un día para preparar la salida.</span>
       </div>
       {error && <Alert tone="danger" title="No se guardó">{error}</Alert>}

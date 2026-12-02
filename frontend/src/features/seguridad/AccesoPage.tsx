@@ -64,7 +64,7 @@ export function AccesoPage({ modo }: { modo: Modo }) {
           ) : (
             <>
               <div className="ctx">
-                <Icon name="quote" size={20} />
+                <Icon name="user" size={20} />
                 <span><b>¿Es cliente nuevo?</b> Cree su cuenta gratis para pedir cotizaciones y seguir sus pedidos.</span>
               </div>
               <div className="seg" role="tablist">
