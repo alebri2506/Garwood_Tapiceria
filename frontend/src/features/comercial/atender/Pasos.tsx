@@ -22,7 +22,8 @@ interface Props { a: Atencion; set(c: CambioAtencion): void; c: Calculo }
 /** Cómo se lee cada medio de pago dentro de una frase (mismo orden que METODOS_ADELANTO). */
 const COMO_PAGA = ['en efectivo', 'con tarjeta', 'por Zelle', 'con cheque'];
 
-const fondoAdjunto = (color: string) => `linear-gradient(135deg,${color},#0B1B3A)`;
+/** Fondo de la foto mientras no hay imagen: el mismo para todas, oscuro y plano (como el visor ampliado). */
+const FONDO_FOTO = 'var(--navy-950)';
 
 /** Paso 1 · Lo que pidió la clienta (CU-C05: revisar la solicitud con ella). */
 export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
@@ -34,7 +35,7 @@ export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
       <dl className="at-facts">{PEDIDO_SOLICITUD.map((f) => <div key={f.l}><dt>{f.l}</dt><dd>{f.l === 'Tela' ? TEXTOS[a.lugar].tela : f.v}</dd></div>)}</dl>
       <span className="gw-field-label" id="at-adj">Fotos y video que envió · toque para ver en grande</span>
       <div className="at-cg">
-        <div className="at-big" style={{ background: fondoAdjunto(sel.color) }} role="img" aria-label={`${sel.nombre}, ${a.adjunto + 1} de ${ADJUNTOS.length}`}>
+        <div className="at-big" style={{ background: FONDO_FOTO }} role="img" aria-label={`${sel.nombre}, ${a.adjunto + 1} de ${ADJUNTOS.length}`}>
           {sel.duracion
             ? <span className="at-play"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
             : <Icon name="image" size={30} />}
@@ -42,7 +43,7 @@ export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
         </div>
         <div className="at-th" role="group" aria-labelledby="at-adj">
           {ADJUNTOS.map((x, i) => (
-            <button key={x.nombre} type="button" aria-label={x.nombre} aria-pressed={a.adjunto === i} style={{ background: fondoAdjunto(x.color) }} onClick={() => set({ adjunto: i })}>
+            <button key={x.nombre} type="button" aria-label={x.nombre} aria-pressed={a.adjunto === i} style={{ background: FONDO_FOTO }} onClick={() => set({ adjunto: i })}>
               <Icon name="image" size={16} />{x.duracion && <em>▶ {x.duracion}</em>}
             </button>
           ))}

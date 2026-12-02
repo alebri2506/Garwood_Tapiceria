@@ -55,12 +55,12 @@ export function calcularSugerido(actividades: Actividad[]) {
 export interface Medio { nombre: string; origen: 'cliente' | 'cita'; tipo: 'Foto' | 'Video'; detalle: string; fondo: string; duracion?: string; url?: string | null }
 
 export const MEDIOS_MUEBLE: Medio[] = [
-  { nombre: 'sofa-frente.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#1E3A8A,#0B1B3A)' },
-  { nombre: 'sofa-lateral.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#2563EB,#1E3A8A)' },
-  { nombre: 'cojines.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#0EA5E9,#1E3A8A)' },
-  { nombre: 'brazo.mp4', origen: 'cliente', tipo: 'Video', detalle: 'Enviado por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#475569,#0B1B3A)', duracion: '0:42' },
-  { nombre: 'sofa-local-1.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'linear-gradient(135deg,#0F766E,#0B1B3A)' },
-  { nombre: 'medidas.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'linear-gradient(135deg,#7C3AED,#1E1B4B)' },
+  { nombre: 'sofa-frente.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'var(--navy-950)' },
+  { nombre: 'sofa-lateral.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'var(--navy-950)' },
+  { nombre: 'cojines.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'var(--navy-950)' },
+  { nombre: 'brazo.mp4', origen: 'cliente', tipo: 'Video', detalle: 'Enviado por el cliente · 2 oct', fondo: 'var(--navy-950)', duracion: '0:42' },
+  { nombre: 'sofa-local-1.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'var(--navy-950)' },
+  { nombre: 'medidas.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'var(--navy-950)' },
 ];
 
 // ---------------------------------------------------------------- Recotización V2 por daño oculto (COT-0077)
@@ -129,11 +129,11 @@ export interface MuebleCotizacion {
 
 const TELA_NAVY = 'Lino Navy 204';
 const MEDIOS_OTOMAN: Medio[] = [
-  { nombre: 'otoman-1.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#334155,#0B1B3A)' },
-  { nombre: 'otoman-local.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'linear-gradient(135deg,#0F766E,#134E4A)' },
+  { nombre: 'otoman-1.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'var(--navy-950)' },
+  { nombre: 'otoman-local.jpg', origen: 'cita', tipo: 'Foto', detalle: 'Tomada en la cita · mar 6 oct', fondo: 'var(--navy-950)' },
 ];
 const MEDIOS_COJINES: Medio[] = [
-  { nombre: 'cojines-4.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'linear-gradient(135deg,#B45309,#451A03)' },
+  { nombre: 'cojines-4.jpg', origen: 'cliente', tipo: 'Foto', detalle: 'Enviada por el cliente · 2 oct', fondo: 'var(--navy-950)' },
 ];
 
 export const MUEBLES_COTIZACION: MuebleCotizacion[] = [

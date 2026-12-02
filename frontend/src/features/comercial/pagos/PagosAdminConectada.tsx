@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
-import { Icon, type IconName } from '../../../shared/ui/Icon';
+import { Icon } from '../../../shared/ui/Icon';
 import { POR_PAGINA, Paginacion } from '../../../shared/ui/Paginacion';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
@@ -145,10 +145,10 @@ export function PagosAdminConectada() {
       .finally(() => setOcupado(false));
   };
 
-  const indicadores: { cls: string; icono: IconName; l: string; v: string; s: string }[] = resumen ? [
-    { cls: 'pa-kp pa-w', icono: 'clock', l: 'Por confirmar', v: dinero(resumen.porConfirmar.monto), s: `${resumen.porConfirmar.cantidad} ${resumen.porConfirmar.cantidad === 1 ? 'pago por revisar' : 'pagos por revisar'}` },
-    { cls: 'pa-kp pa-o', icono: 'check', l: 'Cobrado hoy', v: dinero(resumen.cobradoHoy.monto), s: `${resumen.cobradoHoy.cantidad} pagos · pasarela y manuales` },
-    { cls: 'pa-kp pa-b', icono: 'payment', l: 'Saldo por cobrar', v: dinero(resumen.saldoPorCobrar.monto), s: `${resumen.saldoPorCobrar.cantidad} con saldo pendiente` },
+  const indicadores: { alerta: boolean; l: string; v: string; s: string }[] = resumen ? [
+    { alerta: true, l: 'Por confirmar', v: dinero(resumen.porConfirmar.monto), s: `${resumen.porConfirmar.cantidad} ${resumen.porConfirmar.cantidad === 1 ? 'pago por revisar' : 'pagos por revisar'}` },
+    { alerta: false, l: 'Cobrado hoy', v: dinero(resumen.cobradoHoy.monto), s: `${resumen.cobradoHoy.cantidad} pagos · pasarela y manuales` },
+    { alerta: false, l: 'Saldo por cobrar', v: dinero(resumen.saldoPorCobrar.monto), s: `${resumen.saldoPorCobrar.cantidad} con saldo pendiente` },
   ] : [];
   const cabecera = tab === 2 ? ['Total · pagado', 'Estado del pedido', 'Le falta'] : ['Concepto', 'Método', 'Monto'];
   const fichaDe = (ped: string | null) => (ped ? <Link className="gw-btn gw-btn-ghost gw-btn-sm pa-self" to={`/admin/pedidos/${ped}`}>Ver ficha del pedido</Link> : null);
@@ -162,9 +162,8 @@ export function PagosAdminConectada() {
       {error && <Alert tone="danger" title="No pudimos cargar los pagos">{error}</Alert>}
       <div className="pa-kp3">
         {indicadores.map((k) => (
-          <div key={k.l} className={k.cls}>
-            <i aria-hidden="true"><Icon name={k.icono} size={20} /></i>
-            <div><span>{k.l}</span><b>{k.v}</b><small>{k.s}</small></div>
+          <div key={k.l} className="pa-kp">
+            <div><span>{k.l}</span><b className={k.alerta && k.v !== '$0' ? 'pa-kp-warn' : undefined}>{k.v}</b><small>{k.s}</small></div>
           </div>
         ))}
       </div>

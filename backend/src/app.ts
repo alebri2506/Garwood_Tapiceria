@@ -27,6 +27,7 @@ import { conductorRoutes } from './modules/despacho/http/conductor.routes.js';
 import { recepcionesRoutes } from './modules/despacho/http/recepciones.routes.js';
 import { salidasRoutes } from './modules/despacho/http/salidas.routes.js';
 import { produccionAdminRoutes } from './modules/produccion/http/produccionAdmin.routes.js';
+import { panelRoutes } from './modules/panel/http/panel.routes.js';
 import { crearRutas, type Rutas } from './shared/infrastructure/rutas.js';
 import { crearPasarela, type Pasarela } from './shared/infrastructure/pasarela.js';
 import { registrarPagoAprobado } from './modules/comercial/application/pagoEnLinea.js';
@@ -85,6 +86,7 @@ export function crearApp({ correo = crearCorreo(), almacen = crearAlmacen(), rut
   app.use('/api/admin/recepciones', recepcionesRoutes(deps));
   app.use('/api/admin/salidas', salidasRoutes(deps));
   app.use('/api/admin/produccion', produccionAdminRoutes(deps));
+  app.use('/api/admin/panel', panelRoutes());
   app.use('/api/taller', tallerRoutes(deps));
   app.use('/api/conductor', conductorRoutes(deps));
   app.use('/api/admin', adminComercialRoutes(deps));

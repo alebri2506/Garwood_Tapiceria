@@ -1,5 +1,7 @@
 /* A20 › Usuarios y Roles */
-.us-estado { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+/* Estado: las etiquetas una debajo de otra, alineadas; ninguna se parte en dos líneas. */
+.us-estado { display: inline-flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.us-estado > * { white-space: nowrap; }
 .us-acciones { border-top: 1px solid var(--line); padding-top: 14px; gap: 10px; }
 .us-confirmar { margin-top: 10px; gap: 8px; flex-wrap: wrap; }
 .us-desactivar { color: var(--danger-ink, var(--ink)); }

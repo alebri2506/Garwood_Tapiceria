@@ -5,6 +5,7 @@ import { Icon } from '../../../shared/ui/Icon';
 import type { EstadoStock } from './inventarioApi';
 import './inventario.css';
 import { useDialogo } from '../../../shared/ui/useDialogo';
+import { unidadPara } from '../../../shared/unidades';
 
 // Piezas comunes de las pantallas de Inventario (diseño del 12/11): cabecera con pestañas, panel lateral y formatos.
 
@@ -78,7 +79,7 @@ export function Pasos({ valor, unidad, onChange, min = 0, etiqueta }: { valor: n
 
 export const num = (n: number) => Math.round(n * 100) / 100;
 export const dinero = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const cantidad = (n: number, unidad: string) => `${num(n)} ${unidad}`;
+export const cantidad = (n: number, unidad: string) => `${num(n)} ${unidadPara(n, unidad)}`;
 
 export const ESTADO: Record<EstadoStock, [string, string]> = {
   bajo: ['Bajo el mínimo', 'tag warn'], falta: ['Falta para un pedido', 'tag bad'], pedido: ['Pedido', 'tag info'], ok: ['OK', 'tag ok'],

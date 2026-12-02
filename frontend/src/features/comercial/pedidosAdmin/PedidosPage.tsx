@@ -5,7 +5,7 @@ import { API_URL, ApiError } from '../../../shared/api/http';
 import { normalizar } from '../../../shared/texto';
 import { Alert } from '../../../shared/ui/Alert';
 import { EmptyState } from '../../../shared/ui/EmptyState';
-import { Icon, type IconName } from '../../../shared/ui/Icon';
+import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { FASES, PEDIDOS } from './datos';
 import { dinero, haceCuanto, pedidosAdminApi, type FilaPedido, type ListaPedidos } from './pedidosAdminApi';
@@ -55,11 +55,11 @@ export function PedidosPage() {
   const q = normalizar(busca.trim());
   const visibles = todos.filter(FILTROS[filtro]![1]).filter((p) => !q || normalizar(`${p.codigo} ${p.cliente} ${p.descripcion}`).includes(q));
   const r = datos.resumen;
-  const indicadores: { v: string; l: string; icono: IconName; cls: string; f: number }[] = [
-    { v: String(r.activos), l: 'Pedidos activos', icono: 'kanban', cls: 'pd-ic pd-info', f: 0 },
-    { v: String(r.enTaller), l: 'En el taller', icono: 'sofa', cls: 'pd-ic pd-info', f: 0 },
-    { v: String(r.paraDespacho), l: 'Para despacho', icono: 'truck', cls: 'pd-ic pd-warn', f: 0 },
-    { v: String(r.largos), l: `Más de ${datos.limite} días`, icono: 'clock', cls: 'pd-ic pd-warn', f: 1 },
+  const indicadores: { v: string; l: string; alerta: boolean; f: number }[] = [
+    { v: String(r.activos), l: 'Pedidos activos', alerta: false, f: 0 },
+    { v: String(r.enTaller), l: 'En el taller', alerta: false, f: 0 },
+    { v: String(r.paraDespacho), l: 'Para despacho', alerta: true, f: 0 },
+    { v: String(r.largos), l: `Más de ${datos.limite} días`, alerta: true, f: 1 },
   ];
 
   return (
@@ -78,8 +78,8 @@ export function PedidosPage() {
       <div className="pd-sum">
         {indicadores.map((k) => (
           <button key={k.l} type="button" className="pd-st" onClick={() => setFiltro(k.f)}>
-            <span className={k.cls}><Icon name={k.icono} size={22} /></span>
-            <div><div className="pd-v">{k.v}</div><div className="pd-l">{k.l}</div></div>
+            {/* Sin cuadrito de ícono: el número basta; en amarillo solo si hay algo que mirar. */}
+            <div><div className={k.alerta && k.v !== '0' ? 'pd-v pd-v-warn' : 'pd-v'}>{k.v}</div><div className="pd-l">{k.l}</div></div>
           </button>
         ))}
       </div>

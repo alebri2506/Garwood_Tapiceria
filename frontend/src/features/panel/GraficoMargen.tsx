@@ -1,4 +1,4 @@
-import type { Serie } from './datos';
+import type { Serie } from './vista';
 
 const dolares = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
 
@@ -24,6 +24,24 @@ function curva(P: { px: number; py: number }[], desde: number, hasta: number) {
 export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string }) {
   const { puntos, lo, hi, proyeccion } = serie;
   const n = puntos.length;
+  // Todo en $0 (todavía no hay pedidos cerrados): una raya plana no dice nada; se explica con texto.
+  if (puntos.every((p) => p.v === 0)) {
+    return (
+      <div className="p-chart">
+        <h3>{titulo}</h3>
+        <p className="muted">Todavía no hay pedidos cerrados en este periodo. El gráfico aparece con el primero.</p>
+      </div>
+    );
+  }
+  // Una curva necesita al menos dos puntos (el 1.° del mes, el día a día tiene uno solo).
+  if (n < 2) {
+    return (
+      <div className="p-chart">
+        <h3>{titulo}</h3>
+        <p className="muted">El gráfico aparece desde el segundo día del mes. Hoy: {dolares(puntos[0]?.v ?? 0)}.</p>
+      </div>
+    );
+  }
   const P = puntos.map((p, i) => ({ ...p, px: X0 + ((X1 - X0) * i) / (n - 1), py: ABAJO - ((p.v - lo) / (hi - lo)) * (ABAJO - ARRIBA) }));
   const ultimo = proyeccion ? n - 2 : n - 1;
   const linea = curva(P, 0, ultimo);
@@ -42,8 +60,8 @@ export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string 
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
             <linearGradient id="gwTrendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#2563EB" stopOpacity=".22" />
-              <stop offset="1" stopColor="#2563EB" stopOpacity="0" />
+              <stop offset="0" style={{ stopColor: 'var(--primary)' }} stopOpacity=".22" />
+              <stop offset="1" style={{ stopColor: 'var(--primary)' }} stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={area} fill="url(#gwTrendFill)" />

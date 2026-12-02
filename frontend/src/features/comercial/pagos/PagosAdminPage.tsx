@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { API_URL } from '../../../shared/api/http';
 import { PagosAdminConectada } from './PagosAdminConectada';
-import { Icon, type IconName } from '../../../shared/ui/Icon';
+import { Icon } from '../../../shared/ui/Icon';
 import { POR_PAGINA, Paginacion } from '../../../shared/ui/Paginacion';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
@@ -158,10 +158,10 @@ function PagosAdminEjemplo() {
   const pendientes = porConfirmar.filter((c) => modoDe(c.id) === 'abierto');
   const hoy = todosConfirmados.filter((r) => r.when.startsWith('hoy') && !anulados[r.id]);
   const suma = (xs: { amt: number }[]) => xs.reduce((a, r) => a + r.amt, 0);
-  const indicadores: { cls: string; icono: IconName; l: string; v: string; s: string }[] = [
-    { cls: 'pa-kp pa-w', icono: 'clock', l: 'Por confirmar', v: dinero(suma(pendientes)), s: `${pendientes.length} ${pendientes.length === 1 ? 'cobro del conductor' : 'cobros del conductor'}` },
-    { cls: 'pa-kp pa-o', icono: 'check', l: 'Cobrado hoy', v: dinero(suma(hoy)), s: `${hoy.length} pagos · pasarela y manuales` },
-    { cls: 'pa-kp pa-b', icono: 'payment', l: 'Saldo por cobrar', v: dinero(saldos.reduce((a, p) => a + p.saldo, 0)), s: `${saldos.length} pedidos con saldo pendiente` },
+  const indicadores: { alerta: boolean; l: string; v: string; s: string }[] = [
+    { alerta: true, l: 'Por confirmar', v: dinero(suma(pendientes)), s: `${pendientes.length} ${pendientes.length === 1 ? 'cobro del conductor' : 'cobros del conductor'}` },
+    { alerta: false, l: 'Cobrado hoy', v: dinero(suma(hoy)), s: `${hoy.length} pagos · pasarela y manuales` },
+    { alerta: false, l: 'Saldo por cobrar', v: dinero(saldos.reduce((a, p) => a + p.saldo, 0)), s: `${saldos.length} pedidos con saldo pendiente` },
   ];
   const cabecera = tab === 2 ? ['Total · pagado', 'Estado del pedido', 'Le falta'] : ['Concepto', 'Método', 'Monto'];
 
@@ -173,9 +173,8 @@ function PagosAdminEjemplo() {
 
       <div className="pa-kp3">
         {indicadores.map((k) => (
-          <div key={k.l} className={k.cls}>
-            <i aria-hidden="true"><Icon name={k.icono} size={20} /></i>
-            <div><span>{k.l}</span><b>{k.v}</b><small>{k.s}</small></div>
+          <div key={k.l} className="pa-kp">
+            <div><span>{k.l}</span><b className={k.alerta && k.v !== '$0' ? 'pa-kp-warn' : undefined}>{k.v}</b><small>{k.s}</small></div>
           </div>
         ))}
       </div>

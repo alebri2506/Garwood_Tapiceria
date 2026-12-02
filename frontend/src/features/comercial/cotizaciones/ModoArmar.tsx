@@ -234,7 +234,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
     }
   };
   const sufijo = varios ? ` · ${m.corto}` : '';
-  const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'linear-gradient(135deg,#1E3A8A,#0B1B3A)', url: x.url }));
+  const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'var(--navy-950)', url: x.url }));
   const nFotos = muebles.flatMap((x) => x.medios).filter((x) => x.tipo !== 'video').length;
   const nVideos = muebles.flatMap((x) => x.medios).length - nFotos;
   const telaFicha = m.tela.tipo === 'taller' ? m.tela.telas.map((tl) => `${tl.nombre} · ${f.yardas[tl.materialId] ?? 0} yd`).join(' + ') : m.tela.tipo === 'cliente' ? 'La brinda el cliente' : m.tela.tipo === 'no' ? 'No lleva tela' : 'Por definir';

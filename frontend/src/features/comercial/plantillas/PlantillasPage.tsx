@@ -9,6 +9,7 @@ import { Toast } from '../../../shared/ui/Toast';
 import { copiar, num } from './datos';
 import { costearCon, plantillasApi, type ActividadApi, type CatalogoPlantillas, type Costeo, type DetallePlantilla } from './plantillasApi';
 import './plantillas.css';
+import { conUnidad } from '../../../shared/unidades';
 
 const dinero = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const cant = (n: number | string) => String(Math.round(num(n) * 100) / 100);
@@ -265,7 +266,7 @@ function FilaActividad({ a, i, editando, cat, cambio, cambiar, nombreMaterial, u
         <td className="r"><span className="num">{cant(a.horasPersona)}</span></td>
         <td><span className={a.maquinaId == null ? 'muted' : undefined}>{nombreMaquina(a.maquinaId)}</span></td>
         <td className="r"><span className="num">{num(a.horasMaquina) ? cant(a.horasMaquina) : '—'}</span></td>
-        <td><div className="pt-mats">{a.materiales.length === 0 ? <span className="muted">—</span> : a.materiales.map((m) => <span key={String(m.materialId)} className="pt-mat">{nombreMaterial(m.materialId)} · {cant(m.cantidad)} {unidadMaterial(m.materialId)}</span>)}</div></td>
+        <td><div className="pt-mats">{a.materiales.length === 0 ? <span className="muted">—</span> : a.materiales.map((m) => <span key={String(m.materialId)} className="pt-mat">{nombreMaterial(m.materialId)} · {conUnidad(num(m.cantidad), unidadMaterial(m.materialId))}</span>)}</div></td>
       </tr>
     );
   }

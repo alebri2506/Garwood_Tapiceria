@@ -124,3 +124,4 @@
 .rc-dano-cuenta { align-self: flex-end; margin-top: -4px; font-size: 12px; color: var(--ink-muted); }
 .rc-dano .rc-galeria { gap: 8px; }
 .rc-dano .rc-foto img, .rc-dano .rc-agregar { width: 84px; height: 84px; }
+.rc-st b.rc-mal { color: var(--danger-ink); }

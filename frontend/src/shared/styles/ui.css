@@ -227,7 +227,7 @@
 .gw-tema { display: flex; align-self: stretch; }
 .gw-tema .gw-tab { flex: 1; justify-content: center; }
 .gw-tema-oscuro { gap: 2px; width: 100%; margin-top: 8px; padding: 3px; border-radius: 10px; background: var(--on-dark-fill); }
-.gw-tema-oscuro .gw-tab { min-height: 30px; padding: 0 6px; border-radius: 7px; font-size: 12px; color: var(--sidebar-ink); }
+.gw-tema-oscuro .gw-tab { min-height: 34px; padding: 0 6px; border-radius: 7px; font-size: 12px; color: var(--sidebar-ink); }
 .gw-tema-oscuro .gw-tab:hover { color: var(--on-dark); }
 .gw-tema-oscuro .gw-tab[aria-checked="true"] { background: var(--on-dark-fill-strong); color: var(--on-dark); box-shadow: none; }
 

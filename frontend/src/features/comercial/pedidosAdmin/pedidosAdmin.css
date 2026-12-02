@@ -9,9 +9,6 @@
 .pd-st { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font: inherit; text-align: left; cursor: pointer; width: 100%; color: var(--ink); }
 .pd-st:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (hover: hover) { .pd-st:hover { border-color: var(--primary); } }
-.pd-ic { width: 46px; height: 46px; flex: none; border-radius: 14px; display: grid; place-items: center; }
-.pd-info { background: var(--primary-soft); color: var(--primary); }
-.pd-warn { background: var(--warning-soft); color: var(--warning-ink); }
 .pd-danger { background: var(--danger-soft); color: var(--danger-ink); }
 .pd-v { font: 800 28px/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pd-l { font-size: 14px; color: var(--ink-muted); margin-top: 4px; }
@@ -143,3 +140,4 @@
 .pd-hist[open] .pd-hist-n svg { transform: rotate(180deg); }
 .pd-hist[open] summary { margin-bottom: 8px; }
 @media (prefers-reduced-motion: reduce) { .pd-hist-n svg { transition: none; } }
+.pd-v.pd-v-warn { color: var(--warning-ink); }

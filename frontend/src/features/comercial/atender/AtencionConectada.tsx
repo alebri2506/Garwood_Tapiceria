@@ -220,7 +220,7 @@ function PasoRevisar({ at, lugar, onEmpezar, onNoEstaba, ocupado, aside }: { asi
           <h2 id="at-p1" style={{ fontSize: 20 }}>Lo que pidió {at.cliente.nombre}</h2>
           <p className="muted" style={{ fontSize: 14 }}>Revíselo con el cliente antes de empezar.</p>
           {at.muebles.map((m, i) => {
-            const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'linear-gradient(135deg,#1E3A8A,#0B1B3A)', url: x.url }));
+            const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'var(--navy-950)', url: x.url }));
             return (
               <div key={m.id} className="stack" style={{ gap: 10 }}>
                 <dl className="at-facts">
