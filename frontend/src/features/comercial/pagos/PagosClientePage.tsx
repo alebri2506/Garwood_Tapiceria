@@ -110,10 +110,10 @@ function PagosClienteEjemplo() {
       </div>
 
       <div className="w5-sum">
-        <div><span>TOTAL</span><b>{dinero(cuenta.total)}</b></div>
-        <div><span>PAGADO</span><b>{dinero(pagado)}</b></div>
-        <div><span>SALDO</span><b className="w5-saldo">{dinero(saldo)}</b></div>
-        <div><span>PRÓXIMO PAGO</span><b className="w5-prox">{saldo > 0 ? cuenta.proximo : 'Nada por pagar'}</b></div>
+        <div><span>Total</span><b>{dinero(cuenta.total)}</b></div>
+        <div><span>Pagado</span><b>{dinero(pagado)}</b></div>
+        <div><span>Saldo</span><b className="w5-saldo">{dinero(saldo)}</b></div>
+        <div><span>Próximo pago</span><b className="w5-prox">{saldo > 0 ? cuenta.proximo : 'Nada por pagar'}</b></div>
       </div>
 
       <div className="wcols">
@@ -194,21 +194,21 @@ function PagosClienteEjemplo() {
                     <UploadZone title="Suba la captura del envío" hint="JPG, PNG o PDF de hasta 5 MB" accept="image/jpeg,image/png,application/pdf" files={archivos} onChange={(f) => { setArchivos(f); setErrorArchivo(null); }} />
                     {errorArchivo && <p className="gw-field-error" role="alert">{errorArchivo}</p>}
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" onClick={informar}>Informar pago por Zelle</button>
-                    <span className="muted" style={{ fontSize: 12.5 }}>El taller lo confirma, normalmente el mismo día.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>El taller lo confirma, normalmente el mismo día.</span>
                   </>
                 )}
                 {metodo === 'cheque' && (
                   <>
                     <div className="kv"><span>Páguese a</span><b>{ZELLE.titular}</b></div>
                     <div className="kv"><span>Monto</span><b>{monto}</b></div>
-                    <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Entréguelo en el taller o al conductor. Si lo envía, suba una foto del cheque firmado.</span>
+                    <span style={{ fontSize: 14, lineHeight: '20px' }}>Entréguelo en el taller o al conductor. Si lo envía, suba una foto del cheque firmado.</span>
                     <UploadZone title="Foto del cheque (opcional)" hint="Frente del cheque" accept="image/jpeg,image/png,application/pdf" files={archivos} onChange={setArchivos} />
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" onClick={informar}>Informar pago con cheque</button>
                   </>
                 )}
                 {metodo === 'efectivo' && (
                   <>
-                    <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Pague en efectivo en el taller (lun a sáb) o al conductor cuando le entreguemos. Le damos un recibo y el pago queda registrado al momento.</span>
+                    <span style={{ fontSize: 14, lineHeight: '20px' }}>Pague en efectivo en el taller (lun a sáb) o al conductor cuando le entreguemos. Le damos un recibo y el pago queda registrado al momento.</span>
                     <div className="kv"><span>Taller</span><b>Garwood, NJ · lun–sáb</b></div>
                     <button type="button" className="gw-btn gw-btn-secondary gw-btn-lg gw-btn-block" onClick={() => terminar('efectivo')}>Pagaré en efectivo</button>
                   </>
@@ -254,10 +254,10 @@ function PagosClienteEjemplo() {
                 </>
               ) : (
                 <>
-                  <span style={{ fontSize: 13.5 }}>Elija su banco e inicie sesión para autorizar el débito.</span>
+                  <span style={{ fontSize: 14 }}>Elija su banco e inicie sesión para autorizar el débito.</span>
                   {BANCOS.map((b, k) => (
                     <button key={b} type="button" className={k === banco ? 'w5-bank on' : 'w5-bank'} aria-pressed={k === banco} onClick={() => setBanco(k)}>
-                      <span>{b}</span><span className="muted" style={{ fontSize: 12.5 }}>{k === banco ? 'Cuenta corriente' : ''}</span>
+                      <span>{b}</span><span className="muted" style={{ fontSize: 13 }}>{k === banco ? 'Cuenta corriente' : ''}</span>
                     </button>
                   ))}
                 </>

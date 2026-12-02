@@ -16,11 +16,11 @@
 .pr-hist li:last-child { border-bottom: 0; }
 .pr-hist b { font-size: 14px; }
 .pr-hist .audit { margin: 2px 0 0; }
-.pr-vacio { font-size: 13.5px; margin: 0; }
+.pr-vacio { font-size: 14px; margin: 0; }
 .pr-rel { font-weight: 600; }
 
 /* Unidades (tipo «opción») como tabla, como en el diseño A14 del 12/11. */
-.pr-nota { font-size: 13.5px; line-height: 1.45; margin: 0; }
+.pr-nota { font-size: 14px; line-height: 1.45; margin: 0; }
 .pr-tabla { box-shadow: none; overflow-x: auto; }
 .pr-tabla select { min-height: 38px; min-width: 150px; }
 .pr-sel-editado { border-color: var(--mod, var(--primary)); box-shadow: 0 0 0 1px var(--mod, var(--primary)); }

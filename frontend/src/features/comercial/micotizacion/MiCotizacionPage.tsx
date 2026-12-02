@@ -277,7 +277,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
           {c.observaciones.length > 0 && (
             <section className="card stack w4-obs" aria-labelledby="w4-obs">
-              <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 12.5 }}>Taller · {publicada}</span>}</div>
+              <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 13 }}>Taller · {publicada}</span>}</div>
               <ul className="w4-obsl">{c.observaciones.map((o) => <li key={o}><Icon name="info" size={18} /><span>{o}</span></li>)}</ul>
               <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder o llámenos al {telefono}.</span>
             </section>
@@ -305,7 +305,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
         <aside className="wr">
           <section className="card stack w4-tot" style={{ gap: 10 }} aria-label={`Cotización ${c.codigo}`}>
-            <div className="between"><span className="ov">Cotización {c.codigo}</span>{vence && abierta && <span className="muted" style={{ fontSize: 12.5 }}>Válida hasta el {vence}</span>}</div>
+            <div className="between"><span className="ov">Cotización {c.codigo}</span>{vence && abierta && <span className="muted" style={{ fontSize: 13 }}>Válida hasta el {vence}</span>}</div>
             {varios
               ? c.muebles.map((m, i) => <div key={i} className="w4-line"><span>{nombreMueble(m)}</span><b>{dolares(m.precio)}</b></div>)
               : <div className="w4-line"><span>Precio del servicio</span><b>{dolares(servicio)}</b></div>}

@@ -288,7 +288,7 @@ function PagosAdminEjemplo() {
                 <div><span className="muted" style={{ fontSize: 13 }}>Le falta pagar</span><div className="pa-big">{dinero(p.saldo)}</div></div>
                 <Datos kv={[['Total del pedido', dinero(p.total)], ['Pagado', dinero(p.pagado)], ['Estado del pedido', p.est], ...(p.adelanto && p.pagado === 0 ? [['Adelanto pedido', `${dinero(p.adelanto)} (40 %)`]] as [string, string][] : [])]} />
                 <div className="pa-bar" role="progressbar" aria-label="Porcentaje pagado" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-                <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>Pagado {pct} % del total</span>
+                <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>Pagado {pct} % del total</span>
                 <span className="ov">Pagos de este pedido</span>
                 <div className="pa-hist">
                   {p.pagos.length ? p.pagos.map((h, k) => <div key={k}><span>{h.l}<br /><small>{h.s}</small></span><b>{dinero(h.v)}</b></div>)
@@ -319,7 +319,7 @@ function PagosAdminEjemplo() {
                 }}>
                   {disponibles.map((p) => <option key={p.ped} value={p.ped}>{`${p.ped} · ${p.cli} · debe ${dinero(p.debe)} ${p.adelanto && p.pagado === 0 ? '(adelanto)' : '(saldo)'}`}</option>)}
                 </select>
-                <small className="muted" style={{ fontSize: 12.5 }}>Total {dinero(pedReg.total)} · pagado {dinero(pedReg.pagado)} · {pedReg.est}</small>
+                <small className="muted" style={{ fontSize: 13 }}>Total {dinero(pedReg.total)} · pagado {dinero(pedReg.pagado)} · {pedReg.est}</small>
               </label>
               <div className="grid2" style={{ gap: 12 }}>
                 <TextField label="Monto recibido" prefix="$" inputMode="decimal" value={registro.monto} error={registro.error}

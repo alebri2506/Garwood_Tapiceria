@@ -34,7 +34,7 @@ export function PanelPage() {
   return (
     <>
       <TopAdmin
-        crumb={<>Hoy · {AHORA.fecha} · <b className="num">{AHORA.hora}</b> <span className="p-live"><i aria-hidden="true" />en vivo</span></>}
+        crumb={<>Hoy · {AHORA.fecha} · <b className="num">{AHORA.hora}</b></>}
         titulo={`${AHORA.saludo}, ${nombre}`}
         debajo={<p className="muted" style={{ marginTop: 4 }}>Lo que pasa hoy en el taller y lo que necesita una decisión suya ahora.</p>}
       >

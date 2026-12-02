@@ -229,7 +229,7 @@ function PasoRevisar({ at, lugar, onEmpezar, onNoEstaba, ocupado, aside }: { asi
                   <div><dt>Tela</dt><dd>{tela}</dd></div>
                   <div><dt>Medidas</dt><dd>{m.medidas ?? 'No indicó'}</dd></div>
                 </dl>
-                {medios.length > 0 ? <FotosMueble compacto medios={medios} titulo={`Fotos y videos · ${m.titulo.toLowerCase()}`} /> : <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>No envió fotos de este mueble.</p>}
+                {medios.length > 0 ? <FotosMueble compacto medios={medios} titulo={`Fotos y videos · ${m.titulo.toLowerCase()}`} /> : <p className="muted" style={{ margin: 0, fontSize: 14 }}>No envió fotos de este mueble.</p>}
               </div>
             );
           })}
@@ -244,7 +244,7 @@ function PasoRevisar({ at, lugar, onEmpezar, onNoEstaba, ocupado, aside }: { asi
         <div className="between at-foot">
           {confirmar ? (
             <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13.5 }}>{lugar === 'domicilio' ? '¿No había nadie en casa?' : '¿El cliente no vino?'} Se registra la inasistencia y se le avisa.</span>
+              <span style={{ fontSize: 14 }}>{lugar === 'domicilio' ? '¿No había nadie en casa?' : '¿El cliente no vino?'} Se registra la inasistencia y se le avisa.</span>
               <button type="button" className="gw-btn gw-btn-danger gw-btn-sm" onClick={onNoEstaba}>Sí, registrar</button>
               <button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" onClick={() => setConfirmar(false)}>Cancelar</button>
             </div>
@@ -681,7 +681,7 @@ function RecojoConectado({ pedido, enCasa, onListo }: { pedido: string; enCasa: 
       {opcion === 'llevar' && enCasa ? (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="gw-btn gw-btn-primary" disabled={ocupado} onClick={() => confirmar({ tipo: 'en_visita' })}>{ocupado ? 'Registrando…' : 'Registrar recojo y llevármelo'}</button>
-          <span className="muted" style={{ fontSize: 12.5, flex: '1 1 280px' }}>Queda como recojo hecho, sin agendar camión; el transporte cotizado no cambia. Las piezas y las fotos de llegada se registran al recibirlo en el taller.</span>
+          <span className="muted" style={{ fontSize: 13, flex: '1 1 280px' }}>Queda como recojo hecho, sin agendar camión; el transporte cotizado no cambia. Las piezas y las fotos de llegada se registran al recibirlo en el taller.</span>
         </div>
       ) : !disp ? <p className="muted" role="status">Cargando la agenda del recojo…</p> : (
         <div className="at-rkg">
@@ -691,7 +691,7 @@ function RecojoConectado({ pedido, enCasa, onListo }: { pedido: string; enCasa: 
               <span><small>{elegido ? MESES[deIso(elegido.fecha).getMonth()]!.slice(0, 3) : '—'}</small>{elegido ? deIso(elegido.fecha).getDate() : '?'}</span>
               <div><b>{elegido ? fechaLarga(deIso(elegido.fecha)) : 'Elija un día y una hora'}</b><em>{elegido ? `Recojo · de ${elegido.hora} a ${elegido.fin}` : 'En la agenda de la izquierda'}</em></div>
             </div>
-            <span className="muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>Muéstrele al cliente las horas libres y elija con él. Le llega la confirmación por correo y la ve en su cuenta.</span>
+            <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Muéstrele al cliente las horas libres y elija con él. Le llega la confirmación por correo y la ve en su cuenta.</span>
             <button type="button" className="gw-btn gw-btn-primary gw-btn-block" disabled={!elegido || ocupado} onClick={() => elegido && confirmar({ tipo: 'agendado', fecha: elegido.fecha, hora: elegido.hora })}>{ocupado ? 'Guardando…' : 'Confirmar día del recojo'}</button>
           </div>
         </div>

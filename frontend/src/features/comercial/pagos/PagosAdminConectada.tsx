@@ -290,7 +290,7 @@ export function PagosAdminConectada() {
                   ...(s.faltaAdelanto ? [['Adelanto pedido', `${dinero(s.adelanto)} (${s.total > 0 ? Math.round((s.adelanto / s.total) * 100) : 0} %)`]] as [string, string][] : []),
                 ]} />
                 <div className="pa-bar" role="progressbar" aria-label="Porcentaje pagado" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-                <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>Pagado {pct} % del total</span>
+                <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>Pagado {pct} % del total</span>
                 <span className="ov">Pagos confirmados</span>
                 <div className="pa-hist">
                   {s.pagos.length ? s.pagos.map((h, k) => (
@@ -330,7 +330,7 @@ export function PagosAdminConectada() {
                   }}>
                     {saldos.map((s) => <option key={claveSaldo(s)} value={claveSaldo(s)}>{`${s.pedido ?? `${s.cotizacion} (sin pedido)`} · ${s.cliente} · debe ${dinero(s.debe)} ${s.faltaAdelanto ? '(adelanto)' : '(saldo)'}`}</option>)}
                   </select>
-                  <small className="muted" style={{ fontSize: 12.5 }}>Total {dinero(sReg.total)} · pagado {dinero(sReg.pagado)} · {sReg.estadoPedido}{!sReg.pedido ? ' · con el adelanto se genera el pedido' : ''}</small>
+                  <small className="muted" style={{ fontSize: 13 }}>Total {dinero(sReg.total)} · pagado {dinero(sReg.pagado)} · {sReg.estadoPedido}{!sReg.pedido ? ' · con el adelanto se genera el pedido' : ''}</small>
                 </label>
               )}
               <div className="grid2" style={{ gap: 12 }}>

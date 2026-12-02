@@ -234,7 +234,7 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
                 <div className="grid2" style={{ gap: 16, alignItems: 'start' }}>
                   <div className="stack" style={{ gap: 6 }}>
                     <CampoDireccion valor={dir} onChange={setDir} guardadas={guardadas} etiqueta="Dirección de la visita" />
-                    <span className="muted" style={{ fontSize: 12.5 }}>Sus direcciones guardadas en <Link to="/cliente/perfil">Mi perfil</Link>.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>Sus direcciones guardadas en <Link to="/cliente/perfil">Mi perfil</Link>.</span>
                   </div>
                   {/* Tocar el mapa llena la dirección (como dirección nueva). */}
                   <MapaUbicacion alto={240} ubicacion={mapa.ubicacion} etiqueta={mapa.etiqueta}
@@ -312,7 +312,7 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
               {!cancelando ? (
                 <div className="card stack">
                   <span className="ov">¿Le cambió el plan?</span>
-                  <p className="muted" style={{ fontSize: 13.5 }}>
+                  <p className="muted" style={{ fontSize: 14 }}>
                     {casa
                       ? 'Puede reprogramar o cancelar hasta el día anterior. Si no lo encontramos en casa, podrá reprogramar una sola vez; si vuelve a pasar, la solicitud vence.'
                       : 'Puede reprogramar o cancelar antes de la cita. Si no asiste, podrá reprogramar una sola vez; si vuelve a faltar, la solicitud vence.'}

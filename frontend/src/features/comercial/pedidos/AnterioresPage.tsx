@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
-import { MUEBLES, PEDIDOS_ANTERIORES, SERVICIOS_ANTERIORES, dolares, type PedidoAnterior } from './datos';
+import { ANTERIORES_VISIBLES as PEDIDOS_ANTERIORES, MUEBLES, SERVICIOS_ANTERIORES, dolares, type PedidoAnterior } from './datos';
 import { PanelAnterior } from './PanelAnterior';
 
 type Clave = 'mueble' | 'servicio' | 'anio';
@@ -39,12 +39,21 @@ export function AnterioresPage() {
     orden === 0 ? (a, b) => b.iso.localeCompare(a.iso) : orden === 1 ? (a, b) => a.iso.localeCompare(b.iso) : (a, b) => b.total - a.total,
   );
   const grupos = orden === 2
-    ? [{ t: 'POR MONTO', items: resultado }]
+    ? [{ t: 'Por monto', items: resultado }]
     : [...new Set(resultado.map((p) => p.anio))].map((y) => ({ t: String(y), items: resultado.filter((p) => p.anio === y) }));
   const hayFiltros = q !== '' || Object.values(filtros).some((v) => v !== null);
   const pedido = PEDIDOS_ANTERIORES.find((p) => p.codigo === elegido);
 
   const elegir = (clave: Clave, v: string | null) => { setFiltros((f) => ({ ...f, [clave]: v })); setAbierto(null); };
+
+  // Sin pedidos entregados no hay nada que buscar ni filtrar: un solo aviso claro.
+  if (PEDIDOS_ANTERIORES.length === 0) {
+    return (
+      <EmptyState icon="history" title="Todavía no tiene pedidos entregados">
+        Cuando le entreguemos un pedido, quedará aquí. Si nos encargó algo antes de GARWEB, el taller está digitalizando los folders en papel: aparecerán aquí cuando estén listos.
+      </EmptyState>
+    );
+  }
 
   return (
     <>

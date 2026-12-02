@@ -166,7 +166,7 @@ function Asistente({ c, onIr, onRegistrada, onCancelar }: Props & { c: Catalogo 
       <div className="between" style={{ flexWrap: 'wrap', gap: 10 }}>
         <div>
           <span className="ov">Nueva solicitud · la registra el Administrador</span>
-          <p className="muted" style={{ fontSize: 13.5, marginTop: 2 }}>Para clientes que llaman, escriben o vienen al local. Son los mismos pasos que hace el cliente en la web.</p>
+          <p className="muted" style={{ fontSize: 14, marginTop: 2 }}>Para clientes que llaman, escriben o vienen al local. Son los mismos pasos que hace el cliente en la web.</p>
         </div>
         <button type="button" className="gw-btn gw-btn-ghost" onClick={onCancelar}>Cancelar</button>
       </div>

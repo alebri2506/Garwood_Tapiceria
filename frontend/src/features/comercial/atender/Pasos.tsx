@@ -141,7 +141,7 @@ function Traslado({ a, set }: Omit<Props, 'c'>) {
                   {DIRECCIONES_GUARDADAS.map((d) => <option key={d.id} value={d.id}>{d.etiqueta} · {d.texto}</option>)}
                 </select>
               </label>
-              <span className="muted" style={{ fontSize: 12.5 }}>Direcciones guardadas en el perfil de la clienta.</span>
+              <span className="muted" style={{ fontSize: 13 }}>Direcciones guardadas en el perfil de la clienta.</span>
               <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ usarDireccionNueva: !a.usarDireccionNueva })}>
                 {a.usarDireccionNueva ? 'Usar una dirección guardada' : '+ Usar una dirección nueva'}
               </button>

@@ -2,7 +2,7 @@
 .acceso-eq { min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); }
 .acceso-eq-top {
   display: flex; align-items: center; gap: 16px; padding: calc(28px + env(safe-area-inset-top)) 20px 60px; color: var(--on-dark);
-  background: radial-gradient(60% 90% at 95% 0%, #38BDF866 0%, #38BDF800 70%), linear-gradient(140deg, var(--navy-950) 0%, var(--blue-900) 60%, var(--blue-700) 100%);
+  background: var(--navy-950);
 }
 .acceso-eq-top img { flex: none; border-radius: 14px; box-shadow: 0 0 0 1px #FFFFFF2E; }
 .acceso-eq-top span { font-size: 13px; color: var(--on-dark-muted); }

@@ -96,7 +96,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
             <h3>{p.imagenes ? 'Su mueble' : 'Su mueble en el taller'}</h3>
             {p.imagenes?.length
               ? <div className="ph2">{p.imagenes.slice(0, 3).map((u) => <img key={u} src={u} alt="Foto de su mueble" />)}</div>
-              : <div className="ph2" aria-hidden="true"><span className="thumb b" /><span className="thumb" /><span className="thumb c" /></div>}
+              : null}
             <small className="muted">{p.fotos}</small>
           </div>
           <div className="card stack">
@@ -182,7 +182,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
               <h3>Solicitar cancelación</h3>
               {c ? (
                 <>
-                  <p className="muted" style={{ fontSize: 13.5, lineHeight: '20px' }}>{c.explicacion}</p>
+                  <p className="muted" style={{ fontSize: 14, lineHeight: '20px' }}>{c.explicacion}</p>
                   {c.lineas.map((x) => <div key={x.l} className="ln2"><span className="muted">{x.l}</span><b className="num">{x.v}</b></div>)}
                   <hr className="stitch" />
                   <div className="ln2"><b>Cargo estimado</b><b className="num">{c.cargo}</b></div>
@@ -190,7 +190,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
                   <div className="ln2"><b>{c.resultado.l}</b><b className="num" style={{ color: 'var(--warning-ink)' }}>{c.resultado.v}</b></div>
                 </>
               ) : (
-                <p className="muted" style={{ fontSize: 13.5, lineHeight: '20px' }}>
+                <p className="muted" style={{ fontSize: 14, lineHeight: '20px' }}>
                   Se cobra solo lo hecho hasta hoy (horas, materiales comprados para su pedido y traslados) y se le devuelve el resto.
                   El taller calcula el monto y lo confirma con usted.
                 </p>

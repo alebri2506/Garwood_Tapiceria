@@ -305,7 +305,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                   const totalCosto = m.tela.telas.reduce((t, tl) => t + (f.yardas[tl.materialId] ?? 0) * (tl.precio ?? 0), 0);
                   return (
                     <>
-                      <span className="muted" style={{ fontSize: 12.5 }}>{m.tela.nota.replace(/ · la pone el taller$/, '')} · {m.partes?.length ? 'distintas telas por partes' : m.tela.telas.length > 1 ? `${m.tela.telas.length} telas` : 'una tela para todo el mueble'}. {enVisita ? 'Las yardas se definieron en el paso Telas.' : 'Las yardas las mide el taller.'}</span>
+                      <span className="muted" style={{ fontSize: 13 }}>{m.tela.nota.replace(/ · la pone el taller$/, '')} · {m.partes?.length ? 'distintas telas por partes' : m.tela.telas.length > 1 ? `${m.tela.telas.length} telas` : 'una tela para todo el mueble'}. {enVisita ? 'Las yardas se definieron en el paso Telas.' : 'Las yardas las mide el taller.'}</span>
                       <div className="co-tl">
                         {m.tela.telas.map((tl) => {
                           const yd = f.yardas[tl.materialId] ?? 0;
@@ -339,13 +339,13 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                 {m.tela.tipo === 'cliente' && (
                   <>
                     <div className="kv"><span>Lo brinda el cliente</span><b className="num">$0</b></div>
-                    <span className="muted" style={{ fontSize: 12.5 }}>No se cobra tela. Al recibir el mueble y la tela en el taller se revisa que alcance.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>No se cobra tela. Al recibir el mueble y la tela en el taller se revisa que alcance.</span>
                   </>
                 )}
                 {m.tela.tipo === 'no' && (
                   <>
                     <div className="kv"><span>Este trabajo no lleva tela</span><b className="num">$0</b></div>
-                    <span className="muted" style={{ fontSize: 12.5 }}>Solo cambio de espuma o reparación de estructura.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>Solo cambio de espuma o reparación de estructura.</span>
                   </>
                 )}
                 {m.tela.tipo === 'pendiente' && <Alert tone="warning" title="Falta la tela">{m.tela.nota}. No se puede publicar hasta que esté elegida.</Alert>}
@@ -483,7 +483,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                   <span>Adelanto</span>
                   <b>{dolares(valorAdelanto)} · {pctAdelanto} % del total</b>
                 </div>
-                <span className="muted" style={{ fontSize: 12.5 }}>
+                <span className="muted" style={{ fontSize: 13 }}>
                   {adelanto == null
                     ? `Sugerido: ${a.condiciones.adelantoPct} % porque el cliente está ${a.condiciones.razon}.`
                     : `Cambiado para este pedido (el sugerido era ${a.condiciones.adelantoPct} %: ${dolares(sugeridoAdelanto)}).`}

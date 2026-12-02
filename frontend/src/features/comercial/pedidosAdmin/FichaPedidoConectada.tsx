@@ -105,7 +105,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-prod">
-          <div className="between"><h2 id="pd-prod" style={{ fontSize: 17 }}>Trabajo</h2><span className="muted" style={{ fontSize: 12.5 }}>{f.avance.hechas} de {f.avance.total} actividades</span></div>
+          <div className="between"><h2 id="pd-prod" style={{ fontSize: 17 }}>Trabajo</h2><span className="muted" style={{ fontSize: 13 }}>{f.avance.hechas} de {f.avance.total} actividades</span></div>
           {f.ot && <div className="kv"><span>Orden de trabajo</span><b>{f.ot.codigo} · {ordenTexto(f.ot)}</b></div>}
           <div className="kv"><span>Materiales</span><b>{f.materiales.completo ? <span className="pd-plz pd-ok">Completos</span> : <a href="#pd-mat" className="pd-plz pd-mid">Faltan {faltan.length} · ver abajo</a>}</b></div>
           {f.etapa && <div className="kv"><span>En esta etapa</span><b>{f.estado} · <span className={f.etapa.largo ? 'pd-plz pd-mid' : undefined}>{haceCuanto(f.etapa).toLowerCase()}</span></b></div>}
@@ -122,7 +122,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-desp">
-          <div className="between"><h2 id="pd-desp" style={{ fontSize: 17 }}>Traslado</h2><span className="muted" style={{ fontSize: 12.5 }}>{traslado}</span></div>
+          <div className="between"><h2 id="pd-desp" style={{ fontSize: 17 }}>Traslado</h2><span className="muted" style={{ fontSize: 13 }}>{traslado}</span></div>
           {f.tipo.conMueble && (f.tipo.delivery
             ? (f.recojo
               ? <div className="pd-mov"><span>{f.recojo.tipo === 'en_visita' ? 'en la visita' : `${diaCorto(f.recojo.fecha)} · ${f.recojo.hora}`}</span><span>Recojo{f.recojo.direccion ? ` · ${f.recojo.direccion}` : ''}</span><StatusChip status={f.recojo.estado === 'Realizado' ? 'Realizada' : f.recojo.estado} tone={f.recojo.estado === 'Realizado' ? 'success' : 'info'} /></div>

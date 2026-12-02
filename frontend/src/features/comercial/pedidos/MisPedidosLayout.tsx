@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom
 import { useAuth } from '../../../app/auth/AuthProvider';
 import { ApiError } from '../../../shared/api/http';
 import { solicitudApi, type SolicitudCliente } from '../solicitud/solicitudApi';
-import { PEDIDOS_ANTERIORES, type PedidoEnCurso } from './datos';
+import { ANTERIORES_VISIBLES, type PedidoEnCurso } from './datos';
 import { pedidosApi } from './pedidosApi';
 import './pedidos.css';
 
@@ -65,7 +65,7 @@ export function MisPedidosLayout() {
       <nav ref={pestanas} className="tabsx" aria-label="Mis pedidos">
         <NavLink to="/cliente/pedidos/solicitudes" className={pestana}>Solicitudes y cotizaciones <span>{cargando ? '…' : abiertas}</span></NavLink>
         <NavLink to="/cliente/pedidos" end className={pestana}>En curso <span>{pedidos.cargando ? '…' : pedidos.lista.length}</span></NavLink>
-        <NavLink to="/cliente/pedidos/anteriores" className={pestana}>Anteriores <span>{PEDIDOS_ANTERIORES.length}</span></NavLink>
+        <NavLink to="/cliente/pedidos/anteriores" className={pestana}>Anteriores <span>{ANTERIORES_VISIBLES.length}</span></NavLink>
       </nav>
       <Outlet
         context={{

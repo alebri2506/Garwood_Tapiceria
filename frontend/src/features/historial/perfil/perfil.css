@@ -1,13 +1,13 @@
 /* W10 Mi perfil (como en el prototipo). */
 
-.pf-sub { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-muted); }
+.pf-sub { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
 
 /* Correo: el actual (solo lectura) y «Cambiar correo». */
 .pf-correo-fila { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .pf-correo-fila > .gw-field { flex: 1 1 280px; }
 .pf-correo-fila > .gw-btn { margin-bottom: 22px; }
 .pf-correo { padding: 16px; border-radius: 12px; background: var(--surface-sunken); }
-.pf-correo p { margin: 0; font-size: 13.5px; line-height: 1.45; }
+.pf-correo p { margin: 0; font-size: 14px; line-height: 1.45; }
 
 /* Tarjetas de dirección. */
 .pf-addr { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); }

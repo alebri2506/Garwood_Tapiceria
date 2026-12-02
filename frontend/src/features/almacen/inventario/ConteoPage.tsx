@@ -67,7 +67,7 @@ export function ConteoPage() {
 
   return (
     <div className="iv iv-conteo">
-      <TopAdmin crumb={<><Link to="/admin/inventario">Inventario</Link> › Conteo de inventario</>} titulo="Conteo de inventario" debajo={<p className="muted" style={{ margin: '6px 0 0', fontSize: 13.5 }}>{intro}</p>}>
+      <TopAdmin crumb={<><Link to="/admin/inventario">Inventario</Link> › Conteo de inventario</>} titulo="Conteo de inventario" debajo={<p className="muted" style={{ margin: '6px 0 0', fontSize: 14 }}>{intro}</p>}>
         <div className="prg" aria-label="Pasos del conteo">
           {PASOS.map((l, i) => (
             <button key={l} type="button" className={i === paso ? 'on' : i < paso && paso < 2 ? 'ok' : ''} aria-current={i === paso ? 'step' : undefined} disabled={!(i < paso && paso < 2)} onClick={() => { setPaso(i); setIntento(false); }}>

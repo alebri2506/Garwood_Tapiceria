@@ -45,7 +45,7 @@ export function PanelAnterior({ pedido: d, cerrar }: { pedido: PedidoAnterior; c
           </div>
           <section className="hsec">
             <h3>Qué hicimos</h3>
-            <p style={{ fontSize: 14.5, lineHeight: '22px' }}>{d.trabajo}</p>
+            <p style={{ fontSize: 15, lineHeight: '22px' }}>{d.trabajo}</p>
             <dl className="hk">
               <div><dt>Tela</dt><dd>{d.tela}</dd></div>
               <div><dt>Cantidad de tela</dt><dd>{d.yardas}</dd></div>

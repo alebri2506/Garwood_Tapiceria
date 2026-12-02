@@ -92,7 +92,7 @@ export function VisitaPorHora({ dispo, valor, onElegir }: { dispo: Disponibilida
         ) : (
           <div className="w3v-big"><span><small>—</small>?</span><div><b>Elija un día y una hora</b><em>En la agenda de la izquierda</em></div></div>
         )}
-        <span className="muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>
+        <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>
           El administrador del taller llega a su casa a la hora que elija (puede variar unos 15 minutos por el tráfico). La visita dura aprox. {dispo.duracionMin >= 60 && dispo.duracionMin % 60 === 0 ? `${dispo.duracionMin / 60} hora${dispo.duracionMin > 60 ? 's' : ''}` : `${dispo.duracionMin} minutos`} y no tiene costo.
         </span>
       </div>

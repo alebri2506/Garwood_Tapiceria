@@ -47,7 +47,6 @@ export function AccesoPage({ modo }: { modo: Modo }) {
           <h1>Una sola entrada para todos.</h1>
           <p>Clientes y personal del taller ingresan con el mismo formulario, con su correo o usuario y su contraseña.</p>
         </div>
-        <div className="acceso-rule" />
       </section>
 
       <main className="acceso-panel">

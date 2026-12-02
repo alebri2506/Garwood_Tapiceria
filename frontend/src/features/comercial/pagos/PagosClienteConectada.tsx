@@ -138,10 +138,10 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
       {aviso && <Toast tone={aviso.tono} title={aviso.t} onClose={() => setAviso(null)}>{aviso.txt}</Toast>}
 
       <div className="w5-sum">
-        <div><span>TOTAL</span><b>{dinero(cuenta.total)}</b></div>
-        <div><span>PAGADO</span><b>{dinero(cuenta.pagado)}</b></div>
-        <div><span>SALDO</span><b className="w5-saldo">{dinero(cuenta.saldo)}</b></div>
-        <div><span>PRÓXIMO PAGO</span><b className="w5-prox">{proximo}</b></div>
+        <div><span>Total</span><b>{dinero(cuenta.total)}</b></div>
+        <div><span>Pagado</span><b>{dinero(cuenta.pagado)}</b></div>
+        <div><span>Saldo</span><b className="w5-saldo">{dinero(cuenta.saldo)}</b></div>
+        <div><span>Próximo pago</span><b className="w5-prox">{proximo}</b></div>
       </div>
 
       <div className="wcols">
@@ -174,7 +174,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                 <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" disabled title="El PDF estará disponible pronto">Descargar PDF</button>
               </div>
             ))}
-            {cuenta.recibos.length === 0 && <span className="muted" style={{ fontSize: 13.5 }}>Aún no hay pagos confirmados.</span>}
+            {cuenta.recibos.length === 0 && <span className="muted" style={{ fontSize: 14 }}>Aún no hay pagos confirmados.</span>}
             <div className="between" style={{ padding: '8px 0' }}>
               <div className="row" style={{ gap: 10 }}><Icon name="lock" size={20} /><div><b>Comprobante final</b><div className="muted" style={{ fontSize: 13 }}>Se emite cuando el saldo llega a $0 · reúne todos los pagos</div></div></div>
               {cuenta.saldo > 0 ? <span className="pill">Saldo {dinero(cuenta.saldo)}</span> : <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" disabled title="El PDF estará disponible pronto">Descargar PDF</button>}
@@ -202,7 +202,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || !cuenta.pagoEnLinea} onClick={pagarConTarjeta}>
                       {ocupado ? 'Abriendo la página de pago…' : `Pagar ${dinero(cuenta.disponible)} con tarjeta`}
                     </button>
-                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 12.5 }}>El pago en línea no está disponible por ahora. Use Zelle, cheque o pague en el taller.</span>}
+                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 13 }}>El pago en línea no está disponible por ahora. Use Zelle, cheque o pague en el taller.</span>}
                   </>
                 )}
                 {(metodo === 'zelle' || metodo === 'cheque') && (
@@ -217,7 +217,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                       <>
                         <div className="kv"><span>Páguese a</span><b>{ZELLE.titular}</b></div>
                         <div className="kv"><span>Monto</span><b>{dinero(monto)}</b></div>
-                        <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Entréguelo en el taller o al conductor. Si lo envía, suba una foto del cheque firmado.</span>
+                        <span style={{ fontSize: 14, lineHeight: '20px' }}>Entréguelo en el taller o al conductor. Si lo envía, suba una foto del cheque firmado.</span>
                       </>
                     )}
                     <UploadZone title={metodo === 'zelle' ? 'Suba la captura del envío' : 'Foto del cheque (opcional)'} hint="JPG, PNG o PDF de hasta 5 MB"
@@ -227,12 +227,12 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado} onClick={informar}>
                       {ocupado ? 'Enviando…' : metodo === 'zelle' ? 'Informar pago por Zelle' : 'Informar pago con cheque'}
                     </button>
-                    <span className="muted" style={{ fontSize: 12.5 }}>El taller lo confirma, normalmente el mismo día.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>El taller lo confirma, normalmente el mismo día.</span>
                   </>
                 )}
                 {metodo === 'efectivo' && (
                   <>
-                    <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Pague en efectivo en el taller (lun a sáb) o al conductor cuando le entreguemos. Le damos un recibo y el pago queda registrado al momento.</span>
+                    <span style={{ fontSize: 14, lineHeight: '20px' }}>Pague en efectivo en el taller (lun a sáb) o al conductor cuando le entreguemos. Le damos un recibo y el pago queda registrado al momento.</span>
                     <div className="kv"><span>Taller</span><b>Garwood, NJ · lun–sáb</b></div>
                   </>
                 )}
