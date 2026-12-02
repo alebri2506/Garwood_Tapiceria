@@ -13,6 +13,7 @@ import { dolares } from '../atender/estado';
 import { cotizacionesApi, type ActividadArmada, type Armado, type EntradaCotizacion, type MuebleArmado } from './cotizacionesApi';
 import { FotosMueble } from './VisorMedios';
 import type { Medio } from './datos';
+import { conUnidad } from '../../../shared/unidades';
 
 const numero = (v: string | number) => { const n = typeof v === 'number' ? v : parseFloat(v.replace(',', '.')); return Number.isNaN(n) || n < 0 ? 0 : n; };
 const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-US', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -374,7 +375,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
             </div>
             <div className="tbl-box" style={{ boxShadow: 'none' }}>
               <table className="t co-acts">
-                <thead><tr><th style={{ width: '24%' }}>Actividad</th><th className="r" style={{ width: 92 }}>Horas persona</th><th className="co-th-maq">Máquina</th><th className="r" style={{ width: 92 }}>Horas máq.</th><th className="co-th-mat">Materiales</th><th style={{ width: 44 }}><span className="co-sr">Quitar</span></th></tr></thead>
+                <thead><tr><th>Actividad</th><th className="r co-th-h">Horas persona</th><th className="co-th-maq">Máquina</th><th className="r co-th-h">Horas máquina</th><th className="co-th-mat">Materiales</th><th className="co-th-x"><span className="co-sr">Quitar</span></th></tr></thead>
                 <tbody>
                   {f.actividades.length === 0 && <tr><td colSpan={6} className="muted">Sin actividades todavía.</td></tr>}
                   {f.actividades.map((x) => (
@@ -425,7 +426,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                         ) : (
                           <>
                             {x.materiales.length === 0 && <span className="muted">—</span>}
-                            {x.materiales.map((y) => <span key={y.materialId} className="co-mat">{y.nombre} · {y.cantidad} {y.unidad}</span>)}
+                            {x.materiales.map((y) => <span key={y.materialId} className="co-mat">{y.nombre} · {conUnidad(y.cantidad, y.unidad)}</span>)}
                           </>
                         )}
                       </td>
