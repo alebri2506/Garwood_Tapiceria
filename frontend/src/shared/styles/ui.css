@@ -9,14 +9,14 @@
 .gw-btn-sm { min-height: 36px; font-size: 13px; padding: 0 var(--space-3); border-radius: var(--radius-sm); }
 .gw-btn-lg { min-height: var(--tap-field); font-size: 18px; padding: 0 var(--space-6); border-radius: var(--radius-lg); }
 .gw-btn-block { width: 100%; }
-.gw-btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 0 #FFFFFF2E inset, var(--shadow-sm); }
+.gw-btn-primary { background: var(--primary); color: var(--on-primary); box-shadow: 0 1px 0 var(--on-dark-fill-strong) inset, var(--shadow-sm); }
 .gw-btn-primary:hover:not(:disabled) { background: var(--primary-hover); box-shadow: var(--shadow-md); }
 .gw-btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--line-strong); }
 .gw-btn-secondary:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
 .gw-btn-ghost { background: transparent; color: var(--primary); }
 .gw-btn-ghost:hover:not(:disabled) { background: var(--primary-soft); }
 .gw-btn-on-dark { background: var(--glass); color: var(--on-dark); border-color: var(--glass-line); }
-.gw-btn-on-dark:hover:not(:disabled) { background: #FFFFFF33; }
+.gw-btn-on-dark:hover:not(:disabled) { background: var(--on-dark-fill-strong); }
 
 /* ---- TextField ---- */
 .gw-field { display: flex; flex-direction: column; gap: 6px; }
@@ -87,7 +87,7 @@
 .gw-thumb-img { aspect-ratio: 4/3; border-radius: var(--radius-sm); display: grid; place-items: center; color: var(--ink-muted); overflow: hidden; background: var(--surface-sunken); }
 .gw-thumb-img img { width: 100%; height: 100%; object-fit: cover; }
 .gw-thumb-name { font-size: 12px; color: var(--ink-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gw-thumb-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: #0A1630B3; color: var(--on-dark); display: grid; place-items: center; cursor: pointer; }
+.gw-thumb-x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--scrim-strong); color: var(--on-dark); display: grid; place-items: center; cursor: pointer; }
 
 /* ---- Toast ---- */
 .gw-toast { display: flex; align-items: center; gap: var(--space-3); max-width: 440px; padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--navy-950); color: var(--on-dark); box-shadow: var(--shadow-lg); animation: gw-rise .2s ease-out; }
@@ -97,7 +97,7 @@
 .gw-toast-success .gw-toast-icon { background: var(--success-500); color: var(--navy-950); }
 .gw-toast-info .gw-toast-icon { background: var(--sky-400); color: var(--navy-950); }
 .gw-toast-x { border: 0; background: transparent; color: var(--on-dark-muted); width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.gw-toast-x:hover { background: #FFFFFF14; }
+.gw-toast-x:hover { background: var(--on-dark-fill); }
 
 /* ---- StatusChip ---- */
 .gw-tone-neutral { --tone-ink: var(--neutral-ink); --tone-soft: var(--neutral-soft); --tone-dot: var(--neutral-ink); }
@@ -135,7 +135,7 @@
 .gw-kpi-hl .gw-kpi-label, .gw-kpi-hl .gw-kpi-foot, .gw-kpi-hl .gw-kpi-value small { color: var(--on-dark-muted); }
 .gw-kpi-hl .gw-kpi-value, .gw-kpi-hl .gw-kpi-goal strong { color: var(--on-dark); }
 .gw-kpi-hl .gw-kpi-icon { color: var(--cyan-300); }
-.gw-kpi-hl .gw-progress { background: #FFFFFF26; }
+.gw-kpi-hl .gw-progress { background: var(--on-dark-fill-strong); }
 .gw-kpi-hl .gw-kpi-trend { color: var(--cyan-300); }
 
 /* Chips: un solo indicador (punto + ícono era redundante; diseño v3). En progreso queda el punto. */
@@ -196,7 +196,7 @@
 .gw-timeline.is-horizontal .gw-tl-step::before { content: ''; position: absolute; top: 13px; left: -50%; right: 50%; height: 3px; background: var(--line); z-index: 0; }
 .gw-timeline.is-horizontal .gw-tl-step:first-child::before { display: none; }
 .gw-timeline .gw-tl-step.is-done::before, .gw-timeline .gw-tl-step.is-current::before, .gw-timeline .gw-tl-step.is-paused::before { background: var(--primary); }
-.gw-tl-node { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px dashed var(--line-strong); color: var(--on-primary, #fff); box-sizing: border-box; }
+.gw-tl-node { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px dashed var(--line-strong); color: var(--on-primary); box-sizing: border-box; }
 .is-done .gw-tl-node { background: var(--primary); border: 0; }
 .is-current .gw-tl-node { background: var(--surface); border: 3px solid var(--primary); }
 .is-current .gw-tl-node::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }

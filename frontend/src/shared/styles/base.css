@@ -43,7 +43,7 @@ a { color: var(--primary); }
 .opt.on .ic { background: var(--primary); color: var(--on-primary); }
 .opt:active, .gw-btn:active:not(:disabled) { transform: scale(.96); }
 .opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.map { height: 120px; border-radius: 12px; position: relative; overflow: hidden; background: repeating-linear-gradient(0deg, transparent 0 22px, #2563EB14 22px 23px), repeating-linear-gradient(90deg, transparent 0 22px, #2563EB14 22px 23px), var(--primary-soft); }
+.map { height: 120px; border-radius: 12px; position: relative; overflow: hidden; background: repeating-linear-gradient(0deg, transparent 0 22px, color-mix(in srgb, var(--primary) 8%, transparent) 22px 23px), repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--primary) 8%, transparent) 22px 23px), var(--primary-soft); }
 select.gw-input { padding-right: 32px; }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; }
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 9999px; background: var(--neutral-soft); color: var(--neutral-ink); font-size: 13px; font-weight: 600; }

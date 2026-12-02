@@ -18,9 +18,9 @@
 .tl-top .tit { flex: 1; min-width: 0; }
 .tl-top .tit b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-display); font-size: 18px; line-height: 26px; } /* una línea: las pestañas se fijan justo debajo */
 .tl-top .tit .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--navy-950); color: #C3D2EE; font-size: 14px; }
-.tl-resumen .tl-plazo { color: #fff; }
-.tl-resumen .tl-plazo.warn { color: #FBBF24; }
+.tl-resumen { display: flex; flex-direction: column; gap: 12px; padding: 2px 16px 18px; background: var(--navy-950); color: var(--sidebar-ink); font-size: 14px; }
+.tl-resumen .tl-plazo { color: var(--on-dark); }
+.tl-resumen .tl-plazo.warn { color: var(--on-dark-warning); }
 .tl-pestanas { position: sticky; top: calc(76px + env(safe-area-inset-top)); z-index: 14; padding: 12px 16px 4px; background: var(--bg); }
 
 /* Actividades: un toque abre las horas */
@@ -34,7 +34,7 @@
 .tl-act.sigue .box { border-color: var(--primary); }
 .tl-act.sigue em { flex: none; font: 600 14px/1 var(--font-sans); color: var(--primary); }
 .tl-act.hecha { background: transparent; }
-.tl-act.hecha .box { background: var(--success-ink); border-color: var(--success-ink); color: #fff; }
+.tl-act.hecha .box { background: var(--success-ink); border-color: var(--success-ink); color: var(--surface); }
 .tl-act.hecha b { color: var(--ink-muted); font-weight: 500; }
 .tl-act:disabled { cursor: default; }
 .tl-act small.falta { color: var(--warning-ink); font-weight: 600; }
@@ -47,7 +47,7 @@
 .tl-uso .txt b { display: block; font-size: 15px; line-height: 20px; font-weight: 600; }
 .tl-uso .txt small { display: block; font-size: 14px; line-height: 20px; color: var(--ink-muted); }
 .tl-uso .vuelve { font-size: 14px; line-height: 20px; color: var(--success-ink); font-weight: 600; }
-.tl-uso .ok { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--success-ink); color: #fff; }
+.tl-uso .ok { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--success-ink); color: var(--surface); }
 .tl-uso .cambiar { min-height: 44px; padding: 0 4px; flex: none; border: 0; background: none; color: var(--primary); font: 600 15px/1 var(--font-sans); cursor: pointer; }
 .tl-usos > .rotulo { margin-bottom: 0; }
 .tl-pronto { display: flex; align-items: center; gap: 10px; padding: 4px 2px; color: var(--ink-muted); font-size: 14px; }
@@ -72,18 +72,18 @@
 .tl-fotos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .tl-fotos button { position: relative; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--surface-sunken); cursor: pointer; aspect-ratio: 1; }
 .tl-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.tl-visor { position: fixed; inset: 0; z-index: 60; display: flex; background: #0A1630F2; }
+.tl-visor { position: fixed; inset: 0; z-index: 60; display: flex; background: var(--scrim-solid); }
 .tl-visor img { margin: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
-.tl-visor button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 14px; background: #FFFFFF29; color: #fff; cursor: pointer; }
+.tl-visor button { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 12px; width: 52px; height: 52px; display: grid; place-items: center; border: 0; border-radius: 14px; background: var(--on-dark-fill-strong); color: var(--on-dark); cursor: pointer; }
 
 /* T3 · dos pasos: sobrante y fotos */
 .tl-paso { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; }
 .tl-paso > .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 16px/1 var(--font-display); }
-.tl-paso > .n.ok { background: var(--success-ink); color: #fff; }
+.tl-paso > .n.ok { background: var(--success-ink); color: var(--surface); }
 .tl-paso h2 { font-size: 18px; line-height: 30px; }
 .tl-paso p { margin: 0; font-size: 15px; line-height: 21px; color: var(--ink-muted); }
 .tl-paso > .cont { grid-column: 1 / -1; }
-.tl-fotos .quitar { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: #0A1630CC; color: #fff; aspect-ratio: auto; }
+.tl-fotos .quitar { position: absolute; top: 6px; right: 6px; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--scrim-strong); color: var(--on-dark); aspect-ratio: auto; }
 .tl-fotos .foto { position: relative; border-radius: 12px; overflow: hidden; aspect-ratio: 1; background: var(--surface-sunken); }
 .tl-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; font-size: 15px; line-height: 21px; }
 .tl-sum > span { color: var(--ink-muted); }

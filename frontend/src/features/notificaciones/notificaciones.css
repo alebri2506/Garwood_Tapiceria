@@ -25,4 +25,4 @@
 }
 /* Campana con el número de no leídas */
 .wbell { position: relative; }
-.wbell-n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: var(--warning-500); color: #0A1630; font: 800 11px/18px var(--font-sans); text-align: center; }
+.wbell-n { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9999px; background: var(--warning-500); color: var(--navy-950); font: 800 11px/18px var(--font-sans); text-align: center; }

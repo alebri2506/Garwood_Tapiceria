@@ -44,7 +44,7 @@
 .kind em { font-style: normal; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); width: 100%; font-size: 12px; font-weight: 600; color: var(--ink-muted); }
 .kind.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 6%, var(--surface)); }
 .kind.on .ki { color: var(--primary); }
-.kind.on .rd { border-color: var(--primary); background: var(--primary); color: #fff; }
+.kind.on .rd { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
 .kind.on em { color: var(--primary); border-top-color: color-mix(in srgb, var(--primary) 30%, transparent); }
 .kind:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .kind:active { transform: scale(.96); }

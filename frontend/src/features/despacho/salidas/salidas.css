@@ -48,14 +48,14 @@
 .sl-resumen b { color: var(--ink); }
 .sl-paradas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .sl-paradas li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
-.sl-pin { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #0A1630; color: #fff; font-size: 13px; font-weight: 800; }
+.sl-pin { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--navy-950); color: var(--on-dark); font-size: 13px; font-weight: 800; }
 .sl-parada-tx { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .sl-parada-tx b { font-size: 14px; }
 .sl-parada-tx small { font-size: 13px; color: var(--ink-muted); }
 .sl-parte { flex: none; display: inline-flex; align-items: center; min-height: 24px; padding: 0 9px; border-radius: 9999px; font-size: 12px; font-weight: 700; white-space: nowrap; align-self: flex-start; }
 .sl-parada-tx + .sl-parte { align-self: center; }
-.sl-parte.manana { background: #FEF3C7; color: #92400E; }
-.sl-parte.tarde { background: #E0E7FF; color: #3730A3; }
+.sl-parte.manana { background: var(--warning-soft); color: var(--warning-ink); }
+.sl-parte.tarde { background: var(--primary-soft); color: var(--primary); }
 .sl-mover { display: flex; gap: 2px; flex: none; }
 .sl-mover button { width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-muted); cursor: pointer; }
 .sl-mover button:hover:not(:disabled) { color: var(--ink); border-color: var(--line-strong); }
@@ -85,8 +85,8 @@
 
 /* Panel lateral de una salida programada */
 .sl-capa { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: flex-end; }
-.sl-capa-fondo { position: absolute; inset: 0; background: #0A163066; }
-.sl-panel { position: relative; width: min(440px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--surface); box-shadow: -8px 0 32px #0A163033; }
+.sl-capa-fondo { position: absolute; inset: 0; background: var(--scrim); }
+.sl-panel { position: relative; width: min(440px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow-lg); }
 .sl-panel-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 20px 14px; border-bottom: 1px solid var(--line); }
 .sl-panel-cab h2 { font-size: 20px; margin: 2px 0; }
 .sl-panel-cab p { margin: 0; }
@@ -103,7 +103,7 @@
 /* Prioridad: ya estaba en una salida y no se entregó (decisiones AC) */
 .sl-pedido.prioridad { border-color: var(--danger-ink); }
 .sl-pedido.prioridad.on { background: var(--danger-soft); }
-.sl-prioridad { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 9999px; background: var(--danger-ink); color: #fff; font-size: 12px; font-weight: 700; }
+.sl-prioridad { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; min-height: 22px; padding: 0 8px; border-radius: 9999px; background: var(--danger-ink); color: var(--surface); font-size: 12px; font-weight: 700; }
 /* Salida en ruta: solo se ve (decisiones AC) */
 .sl-prox-chip.en-ruta { border-color: var(--primary); background: var(--primary-soft); }
 .sl-en-ruta { display: inline-flex; align-items: center; gap: 3px; margin-right: 4px; padding: 2px 7px; border-radius: 9999px; background: var(--primary); color: var(--on-primary); font-size: 12px; font-weight: 700; }

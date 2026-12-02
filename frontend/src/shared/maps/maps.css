@@ -1,5 +1,5 @@
 /* Mapa ilustrado (sin clave de Google): estilo del prototipo */
-.mapa-pin { position: absolute; left: 55%; top: 38%; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--primary); box-shadow: 0 0 0 6px #2563EB33; }
+.mapa-pin { position: absolute; left: 55%; top: 38%; width: 28px; height: 28px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--primary); box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 20%, transparent); }
 .mapa-lbl { position: absolute; left: 12px; bottom: 10px; z-index: 1; max-width: calc(100% - 24px); font-size: 12px; font-weight: 600; color: var(--ink); background: var(--surface); padding: 4px 8px; border-radius: 8px; box-shadow: var(--shadow-sm); }
 
 /* Mapa de Google */
