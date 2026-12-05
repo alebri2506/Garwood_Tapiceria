@@ -1,5 +1,5 @@
 import { Outlet, useNavigate } from 'react-router-dom';
-import { NOMBRE_ROL } from '../../shared/api/sesion';
+import { NOMBRE_ROL, ingresoDe } from '../../shared/api/sesion';
 import { useAuth } from '../auth/AuthProvider';
 import './panel-rol.css';
 
@@ -10,8 +10,9 @@ export function PanelRol() {
   if (!sesion) return null;
 
   const cerrar = async () => {
+    const ingreso = ingresoDe(sesion.usuario.rol);
     await salir();
-    navigate('/acceso', { replace: true });
+    navigate(ingreso, { replace: true });
   };
 
   return (

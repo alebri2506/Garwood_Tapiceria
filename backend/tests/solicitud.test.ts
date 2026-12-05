@@ -118,6 +118,12 @@ describe('CU-C01 registrar solicitud', () => {
     expect(direcciones.body.map((d: { direccion: string }) => d.direccion)).toContain('48 Park St, Montclair, NJ 07042');
   });
 
+  it('solo espuma o estructura: se registra «No lleva tela» sin elegir tela (decisiones Z)', async () => {
+    const res = await enviar({ ...base(), tela: 'sin', muebles: [{ tipoMuebleId: tipo('s3').id, servicio: 'espuma', cantidad: 1 }] });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect((await prisma.solicitud.findUniqueOrThrow({ where: { codigo: res.body.codigo } })).telaOpcion).toBe('sin');
+  });
+
   it('desde la web, ver las telas en el local se envía junto con el turno de la cita (último paso)', async () => {
     const datos = { ...base(), tela: 'local', muebles: [{ tipoMuebleId: tipo('ar').id, servicio: 'retapizado_espuma', cantidad: 2 }] };
     const res = await enviar(datos);
@@ -167,6 +173,9 @@ describe('CU-C01 registrar solicitud', () => {
     const casos: [string, unknown, RegExp][] = [
       ['sin muebles', { ...base(), muebles: [] }, /al menos un mueble/],
       ['retapizado sin tela', { ...base(), tela: 'sin', muebles: [{ tipoMuebleId: tipo('s3').id, servicio: 'retapizado', cantidad: 1 }] }, /necesita tela/],
+      // Decisiones Z: si ningún mueble lleva tela, no se elige una (el paso Tela se salta).
+      ['solo espuma con tela elegida', { ...base(), tela: 'trae', muebles: [{ tipoMuebleId: tipo('s3').id, servicio: 'espuma', cantidad: 1 }] }, /no lleva tela/],
+      ['estructura y espuma con tela del catálogo', { ...base(), muebles: [{ ...base().muebles[0], servicio: 'estructura' }, { tipoMuebleId: tipo('ch').id, servicio: 'espuma', cantidad: 1 }] }, /no lleva tela/],
       ['catálogo sin telas', { ...base(), muebles: [{ ...base().muebles[0], telas: [] }] }, /Elija la tela del catálogo/],
       ['dos telas para todo el mueble', { ...base(), muebles: [{ ...base().muebles[0], telas: [{ materialId: catalogo.telas[0]!.id }, { materialId: catalogo.telas[1]!.id }] }] }, /una sola tela/],
       ['visita sin decir qué tela busca', { ...base(), tela: 'domicilio', muebles: [{ tipoMuebleId: tipo('s3').id, servicio: 'retapizado', cantidad: 1 }] }, /qué tela busca/],

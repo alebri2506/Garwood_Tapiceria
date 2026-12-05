@@ -138,6 +138,9 @@ describe('A2b · Atender la visita a domicilio', () => {
     expect(r.status).toBe(200);
     expect(r.body.pedido.recojo).toMatchObject({ tipo: 'agendado', estado: 'Programado', fecha: libre.fecha, hora: libre.hora });
     expect(await prisma.notificacion.count({ where: { solicitudId: uno.s.id, tipo: 'recojo_programado' } })).toBe(1);
+    // El repartidor se entera del recojo nuevo en su campana (decisiones AM).
+    const conductorId = (await prisma.usuario.findUniqueOrThrow({ where: { nombreUsuario: 'conductor' } })).id;
+    expect(await prisma.notificacion.findFirst({ where: { usuarioId: conductorId, tipo: 'conductor_recojo_nuevo', mensaje: { contains: p1 } } })).toMatchObject({ enlace: `/conductor?vista=fecha&f=${libre.fecha}` });
     expect((await api('post', `/atencion/pedidos/${p1}/recojo`).send({ tipo: 'en_visita' })).status).toBe(409);
 
     // Esa hora ya no está libre para otro recojo.
@@ -319,15 +322,26 @@ describe('W4 · el cliente revisa y responde su cotización', () => {
 
   it('ve qué se hará, la tela, el total y el adelanto; nunca los costos internos (RG-08). Solo la suya (RG-07)', async () => {
     const s = await publicada();
+    // Tres archivos del mueble (2 fotos y 1 video): el cliente los ve todos, no solo la primera foto (decisiones Y).
+    const sm = await prisma.solicitudMueble.findFirstOrThrow({ where: { solicitud: { codigo: s.codigo! } } });
+    await prisma.solicitudAdjunto.createMany({ data: [
+      { solicitudMuebleId: sm.id, tipo: 'foto', nombreOriginal: 'frente.jpg', ruta: 'w4/frente.jpg', mime: 'image/jpeg', tamanoBytes: 10 },
+      { solicitudMuebleId: sm.id, tipo: 'foto', nombreOriginal: 'cojin.jpg', ruta: 'w4/cojin.jpg', mime: 'image/jpeg', tamanoBytes: 10 },
+      { solicitudMuebleId: sm.id, tipo: 'video', nombreOriginal: 'vuelta.mp4', ruta: 'w4/vuelta.mp4', mime: 'video/mp4', tamanoBytes: 10 },
+    ] });
     const r = await cli('get', `/${s.codigo}/cotizacion`);
     expect(r.status).toBe(200);
+    expect(r.body.muebles[0].medios).toEqual([
+      { tipo: 'foto', url: '/prueba/w4/frente.jpg' }, { tipo: 'foto', url: '/prueba/w4/cojin.jpg' }, { tipo: 'video', url: '/prueba/w4/vuelta.mp4' },
+    ]);
+    expect(r.body.muebles[0].foto).toBe('/prueba/w4/frente.jpg');
     expect(r.body).toMatchObject({ estado: 'Pendiente de respuesta', traslado: 'delivery', pedido: null, eligeRecojo: false });
     expect(r.body.total).toBeGreaterThan(0);
     expect(r.body.adelanto).toBeGreaterThan(0);
     expect(r.body.diasRestantes).toBeGreaterThan(0);
     expect(r.body.muebles[0].trabajos.length).toBeGreaterThan(0);
     expect(r.body.muebles[0].telas[0].nombre).toBeTruthy();
-    expect(Object.keys(r.body.muebles[0]).sort()).toEqual(['cantidad', 'foto', 'precio', 'servicio', 'tela', 'telas', 'tipo', 'trabajos']);
+    expect(Object.keys(r.body.muebles[0]).sort()).toEqual(['cantidad', 'foto', 'medios', 'precio', 'servicio', 'tela', 'telas', 'tipo', 'trabajos']);
     expect(JSON.stringify(r.body)).not.toMatch(/sugerido|manoObra|maquinaria|costosFijos|horas/i);
     // El Administrador no entra por aquí y otro cliente no la encuentra.
     expect((await cli('get', `/${s.codigo}/cotizacion`, admin)).status).toBe(403);
@@ -467,5 +481,16 @@ describe('W4 · pagar el adelanto en línea (pasarela · decisiones J)', () => {
     await prisma.pedido.update({ where: { codigo: pedido }, data: { estado: 'Cancelado' } });
     expect(((await cli(conPago, 'get', '/pedidos/en-curso')).body as { codigo: string }[]).some((x) => x.codigo === pedido)).toBe(false);
     expect((await request(conPago).get('/api/solicitudes/pedidos/en-curso').set('Authorization', `Bearer ${admin}`)).status).toBe(403);
+  });
+});
+
+describe('Anticipación del recojo (decisiones W)', () => {
+  it('el cliente agenda el recojo desde el día siguiente; en la visita, desde hoy', async () => {
+    const c = (await request(app).get('/api/solicitudes/recojos/disponibilidad').set('Authorization', `Bearer ${cliente}`)).body as { desde: string; dias: { fecha: string }[] };
+    expect(c.desde).toBe(sumarDias(hoyNegocio(), 1)); // recojo.dias_anticipacion_min = 1
+    expect(c.dias.every((d) => d.fecha >= c.desde)).toBe(true);
+    expect(c.dias.some((d) => d.fecha === hoyNegocio())).toBe(false);
+    const a = (await api('get', '/atencion/recojos/disponibilidad')).body as { desde: string };
+    expect(a.desde).toBe(hoyNegocio());
   });
 });

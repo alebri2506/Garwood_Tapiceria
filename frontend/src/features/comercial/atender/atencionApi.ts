@@ -25,7 +25,7 @@ export interface Respuesta {
   motivo?: string;
 }
 export interface ResultadoRespuesta { cotizacion: string; estado: string; total: number; adelanto: number; vigenciaHasta: string; pedido: string | null; recojoPendiente: boolean }
-export interface Disponibilidad { duracionMin: number; dias: { fecha: string; horas: { inicio: string; fin: string; estado: 'libre' | 'ocupada' | 'pasada' | 'cerrada' }[] }[] }
+export interface Disponibilidad { duracionMin: number; /** Primer día que se puede agendar. */ desde?: string; dias: { fecha: string; horas: { inicio: string; fin: string; estado: 'libre' | 'ocupada' | 'pasada' | 'cerrada' }[] }[] }
 
 export const atencionApi = {
   datos: (s: string): Promise<Atencion> => apiFetch(`/admin/atencion/${encodeURIComponent(s)}`),

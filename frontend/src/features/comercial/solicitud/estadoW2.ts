@@ -68,6 +68,43 @@ export function estadoInicial(c: Catalogo, primeraGuardada: number | null): Esta
   };
 }
 
+/**
+ * «Repetir trabajo» (CU-H05 · decisiones AW): la solicitud nueva con los datos de un pedido anterior. Solo lo que sigue
+ * vigente: tipos de mueble y servicios que existen y telas activas del catálogo. Las fotos van vacías: se piden las de hoy.
+ */
+export function estadoDesde(c: Catalogo, primeraGuardada: number | null, r: {
+  muebles: { tipoMuebleId: number; servicio: string; acabado: string | null; cantidad: number; medidas: string | null; modoTela: string | null; telas: { materialId: number; parteId: number | null }[] }[];
+  tela: string; mismaTela: boolean; telaDescripcion: string | null; telaConocida: string | null; traslado: string | null; direccionId: number | null;
+}, guardadas: number[]): EstadoW2 {
+  const base = estadoInicial(c, primeraGuardada);
+  const activas = new Set(c.telas.map((t) => t.id));
+  const muebles = r.muebles.flatMap((m) => {
+    const tipo = c.tiposMueble.find((t) => t.id === m.tipoMuebleId);
+    const servicio = c.servicios.find((s) => s.codigo === m.servicio);
+    if (!tipo || !servicio) return [];
+    const nuevo = nuevoMueble(c, tipo.codigo, servicio.codigo);
+    const telas = m.telas.filter((t) => activas.has(t.materialId));
+    const porPartes = m.modoTela === 'partes' && telas.some((t) => t.parteId != null);
+    return [{
+      ...nuevo, cantidad: m.cantidad, medidas: m.medidas ?? '',
+      acabado: (c.acabados.find((a) => a.codigo === m.acabado)?.codigo ?? nuevo.acabado),
+      modoTela: porPartes ? 'partes' as const : 'una' as const,
+      telas: !porPartes && telas[0] ? [telas[0].materialId] : nuevo.telas,
+      telaPorParte: porPartes ? { ...nuevo.telaPorParte, ...Object.fromEntries(telas.filter((t) => t.parteId != null).map((t) => [t.parteId!, t.materialId])) } : nuevo.telaPorParte,
+    }];
+  });
+  if (!muebles.length) return base;
+  // Si ya se sabe qué tela usó y sigue en el catálogo, se elige del catálogo (sin cita); si la trajo o no llevaba, igual que antes.
+  const conTelaCatalogo = r.muebles.some((m) => m.telas.some((t) => activas.has(t.materialId)));
+  const tela: OpcionTelaW2 = conTelaCatalogo ? 'catalogo' : r.tela === 'trae' || r.tela === 'sin' ? r.tela : base.tela;
+  return {
+    ...base, muebles, mismaTela: r.mismaTela, tela,
+    telaTraida: tela === 'trae' ? r.telaDescripcion ?? '' : '', telaConocida: r.telaConocida ?? '',
+    traslado: r.traslado === 'propio' ? 'propio' : 'delivery',
+    dir: r.direccionId != null && guardadas.includes(r.direccionId) ? direccionVacia(r.direccionId) : base.dir,
+  };
+}
+
 export const tipoDe = (c: Catalogo, m: MuebleW2) => c.tiposMueble.find((t) => t.id === m.tipoId)!;
 export const servicioDe = (c: Catalogo, m: MuebleW2) => c.servicios.find((s) => s.codigo === m.servicio)!;
 export const necesitaCita = (tela: OpcionTelaW2) => tela === 'local' || tela === 'domicilio';
@@ -79,7 +116,23 @@ export const hayRecojo = (e: EstadoW2) => e.muebles.some((m) => m.servicio !== '
 /** Con la misma tela para varios muebles de distinto tipo no hay partes comunes: solo "una tela para todo". */
 export const porPartesPosible = (e: EstadoW2) => e.muebles.length === 1 || !e.mismaTela;
 
+/**
+ * Sin paso «Tela» (decisiones Z): si ningún mueble necesita tela (solo espuma o estructura), la solicitud queda «No lleva
+ * tela» sola y el paso se salta. Por dentro los pasos siguen numerados 0 muebles · 1 tela · 2 traslado · 3 revisar.
+ */
+export const saltaTela = (e: EstadoW2) => e.tela === 'sin';
+/** Paso interno → posición en la barra de pasos (sin «Tela», traslado y revisar suben uno). */
+export const pasoVisible = (e: EstadoW2, paso = e.paso) => (saltaTela(e) && paso >= 2 ? paso - 1 : paso);
+/** Posición en la barra de pasos → paso interno. */
+export const pasoInterno = (e: EstadoW2, visible: number) => (saltaTela(e) && visible >= 1 ? visible + 1 : visible);
+/** El paso siguiente o anterior, saltando «Tela» cuando no corresponde. */
+export const pasoVecino = (e: EstadoW2, dir: 1 | -1) => {
+  const n = e.paso + dir;
+  return saltaTela(e) && n === 1 ? n + dir : n;
+};
+
 export function pasosDe(e: EstadoW2) {
+  if (saltaTela(e)) return ['Mueble y fotos', 'Traslado', 'Revisar y enviar'];
   if (e.tela === 'local') return ['Mueble y fotos', 'Tela', 'Cita en el local'];
   if (e.tela === 'domicilio') return ['Mueble y fotos', 'Tela', 'Visita a domicilio'];
   return ['Mueble y fotos', 'Tela', 'Traslado', 'Revisar y enviar'];
@@ -97,7 +150,7 @@ export function textoTelaW2(c: Catalogo, e: EstadoW2) {
     case 'trae': return 'La trae el cliente';
     case 'local': return 'La elige en el local (cita)';
     case 'domicilio': return 'La elige en su casa (visita)';
-    case 'sin': return 'No lleva tela';
+    case 'sin': return 'No lleva (su servicio no la necesita)';
     default: {
       if (m.modoTela === 'partes' && porPartesPosible(e)) {
         const n = new Set(Object.values(m.telaPorParte)).size;

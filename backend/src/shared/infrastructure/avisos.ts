@@ -45,6 +45,20 @@ export async function avisosAlTaller(db: Db, a: Omit<Aviso, 'usuarioId' | 'corre
 }
 
 /**
+ * Avisos al repartidor (decisiones AM): solo en su campana, sin correo, y solo lo que le cambia el trabajo (salida nueva,
+ * cambios en su salida, recojo nuevo). Con `conductorId`, a ese conductor; sin él (los recojos no tienen conductor
+ * asignado), a todos los conductores activos.
+ */
+export async function avisosAlConductor(db: Db, conductorId: number | null, a: Omit<Aviso, 'usuarioId' | 'correo'>): Promise<Aviso[]> {
+  const ids = conductorId != null ? [conductorId]
+    : (await db.usuario.findMany({ where: { activo: true, rol: { nombre: 'Conductor' } }, select: { id: true } })).map((u) => u.id);
+  return ids.map((usuarioId) => ({ ...a, usuarioId }));
+}
+
+/** Enlace de un aviso al repartidor: abre ese día en su app («Fecha»). */
+export const enlaceDiaConductor = (fecha: string) => `/conductor?vista=fecha&f=${fecha}`;
+
+/**
  * Aviso al cliente: siempre queda en su campana si tiene usuario (RG-05). El correo depende del tipo (decisiones E.3):
  * los obligatorios llegan siempre; los informativos, solo si no los apagó en Mi perfil.
  */

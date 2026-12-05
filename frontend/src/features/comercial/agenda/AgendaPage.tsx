@@ -556,18 +556,17 @@ export function AgendaPage() {
                   ) : (
                     <>
                       <button type="button" className="gw-btn gw-btn-primary gw-btn-block" disabled>{s.tipo === 'domicilio' ? 'Atender la visita (en casa del cliente)' : 'Atender la cita en el local'}</button>
-                      <Alert tone="info" title={s.fecha > sem.hoy ? `Se atiende el ${largo(s.fecha)}` : 'Ese día ya pasó'} compact>
-                        {s.fecha > sem.hoy
-                          ? 'Si el cliente vino hoy, use «Reprogramar» y elija un turno de hoy; luego podrá atenderla.'
-                          : `Márquela como «${s.tipo === 'domicilio' ? 'No lo encontramos' : 'No asistió'}» o reprográmela para hoy.`}
-                      </Alert>
+                      {/* Visita a domicilio de otro día: sin explicación (el Administrador va en esa fecha · pedido de Alejandro, 02/12). */}
+                      {!(s.tipo === 'domicilio' && s.fecha > sem.hoy) && (
+                        <Alert tone="info" title={s.fecha > sem.hoy ? `Se atiende el ${largo(s.fecha)}` : 'Ese día ya pasó'} compact>
+                          {s.fecha > sem.hoy
+                            ? 'Si el cliente vino hoy, use «Reprogramar» y elija un turno de hoy; luego podrá atenderla.'
+                            : `Márquela como «${s.tipo === 'domicilio' ? 'No lo encontramos' : 'No asistió'}» o reprográmela para hoy.`}
+                        </Alert>
+                      )}
                     </>
                   )}
-                  <p className="audit" style={{ margin: 0 }}>
-                    {s.tipo === 'domicilio'
-                      ? 'Se abre en la tablet o el celular en casa del cliente: la misma guía de telas, medidas, cotización y respuesta. Al terminar, la solicitud pasa a Atendida.'
-                      : 'Guía paso a paso: telas, medidas, traslado, cotización y respuesta de la clienta, en el mismo momento.'}
-                  </p>
+                  {s.tipo !== 'domicilio' && <p className="audit" style={{ margin: 0 }}>Guía paso a paso: telas, medidas, traslado, cotización y respuesta de la clienta, en el mismo momento.</p>}
                   <div className="row">
                     <button type="button" className="gw-btn gw-btn-secondary" style={{ flex: 1 }} onClick={() => { setAg(desdeCita(s, max, 'mover')); setBk(null); setCfg(false); setAviso(null); }}>Reprogramar</button>
                     <button type="button" className="gw-btn gw-btn-danger" style={{ flex: 1 }} disabled={ocupado || !pasado(s.fecha, s.hora ?? '00:00')}

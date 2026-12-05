@@ -32,6 +32,15 @@ export const NOMBRE_ROL: Record<Rol, string> = {
   Conductor: 'Conductor',
 };
 
+/** Personal con app propia en el celular (decisiones R.10). */
+export type RolEquipo = 'Tapicero' | 'Conductor';
+export const esRolEquipo = (rol?: Rol): rol is RolEquipo => rol === 'Tapicero' || rol === 'Conductor';
+
+/** Ingreso único del personal: Producción y Conductor. */
+export const RUTA_INGRESO_EQUIPO = '/equipo/ingresar';
+/** Dónde inicia sesión cada rol: Producción y Conductor, en el ingreso del equipo; los demás, en G1 Acceso. */
+export const ingresoDe = (rol?: Rol) => (esRolEquipo(rol) ? RUTA_INGRESO_EQUIPO : '/acceso');
+
 /** Ruta a la que ir tras ingresar: la que pidió antes del login si es de su zona, si no su inicio. */
 export function destinoTrasIngreso(rol: Rol, desde?: string) {
   return desde?.startsWith(ZONA_POR_ROL[rol]) ? desde : INICIO_POR_ROL[rol];

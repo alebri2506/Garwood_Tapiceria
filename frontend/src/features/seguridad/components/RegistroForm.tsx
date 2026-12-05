@@ -55,7 +55,7 @@ export function RegistroForm({ onIrLogin }: { onIrLogin: () => void }) {
     resolver: zodResolver(registroSchema),
     defaultValues: {
       tipoPersona: 'persona', razonSocial: '', documento: '', nombres: '', apellidos: '', cargo: '',
-      email: '', telefono: '', contrasena: '', avisosCorreo: true, aceptaTerminos: false,
+      email: '', telefono: '', contrasena: '', aceptaTerminos: false,
     },
   });
 
@@ -74,7 +74,6 @@ export function RegistroForm({ onIrLogin }: { onIrLogin: () => void }) {
       email: v.email,
       telefono: `+1${digitosTelefono(v.telefono)}`,
       contrasena: v.contrasena,
-      avisosCorreo: v.avisosCorreo,
       ...(empresa && { razonSocial: v.razonSocial, documento: v.documento, cargo: v.cargo || undefined }),
     };
     try {
@@ -218,10 +217,6 @@ export function RegistroForm({ onIrLogin }: { onIrLogin: () => void }) {
         })}
       </ul>
 
-      <label className="ck">
-        <input type="checkbox" {...register('avisosCorreo')} />
-        <span>Quiero recibir avisos de mis pedidos por correo</span>
-      </label>
       <div>
         <label className="ck">
           <input type="checkbox" aria-invalid={Boolean(errors.aceptaTerminos)} {...register('aceptaTerminos')} />

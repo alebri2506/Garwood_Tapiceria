@@ -37,6 +37,26 @@ export const TELAS_PRUEBA = [
   { codigo: 'TP-300-8', nombre: 'Terciopelo Gris 300', familia: 'Terciopelo', pattern: '300', numeroColor: '8', colorHex: '#71717A', descripcion: 'Terciopelo · gris · descontinuada', activo: false },
 ];
 
+/**
+ * Piezas que viajan sueltas en cada tipo de mueble (decisiones V): lo que el conductor marca al recoger y el taller
+ * confirma al recibir. Valores de un taller de tapicería residencial en EE. UU.; el Administrador los ajusta en Plantillas ›
+ * «Piezas por tipo de mueble», y el conductor agrega lo que varía en cada pedido (patas desmontables, tapa de baúl…).
+ */
+export const PIEZAS_TIPICAS: Record<string, [string, number][]> = {
+  s2: [['Estructura del sofá', 1], ['Cojín de asiento', 2], ['Cojín de respaldo', 2], ['Cojín decorativo', 2]],
+  s3: [['Estructura del sofá', 1], ['Cojín de asiento', 3], ['Cojín de respaldo', 3], ['Cojín decorativo', 2]],
+  sL: [['Sección con chaise', 1], ['Sección de sofá', 1], ['Cojín de asiento', 4], ['Cojín de respaldo', 4], ['Cojín decorativo', 2], ['Herraje de unión de secciones', 2]],
+  sc: [['Estructura con mecanismo de cama', 1], ['Cojín de asiento', 3], ['Cojín de respaldo', 3]],
+  ar: [['Estructura del sillón', 1], ['Cojín de asiento', 1], ['Cojín de respaldo', 1]],
+  ch: [['Estructura de la silla', 1], ['Asiento desmontable', 1]],
+  hb: [['Cabecera', 1], ['Pata o riel de montaje', 2]],
+  bed: [['Cabecera', 1], ['Piecera', 1], ['Larguero lateral', 2], ['Travesaño central', 1]],
+  ot: [['Otomán o puf', 1]],
+  bn: [['Banco', 1]],
+  bq: [['Estructura de la banqueta', 1], ['Cojín de asiento', 1], ['Respaldo acolchado', 1]],
+  wn: [['Cojín de asiento', 1], ['Cojín de respaldo', 2]],
+};
+
 export async function sembrarCatalogoSolicitud(prisma: PrismaClient) {
   for (const [orden, t] of TIPOS_MUEBLE.entries()) {
     const tipo = await prisma.tipoMueble.upsert({
@@ -44,6 +64,12 @@ export async function sembrarCatalogoSolicitud(prisma: PrismaClient) {
       update: { nombre: t.nombre, orden },
       create: { codigo: t.codigo, nombre: t.nombre, orden, tamanoCarga: t.tamano ?? 'mediana' },
     });
+    // Piezas típicas (decisiones V): solo si el tipo nunca tuvo lista. Si el Administrador ya la definió o la vació en
+    // Plantillas, se respeta (el seed no la vuelve a escribir).
+    const piezas = PIEZAS_TIPICAS[t.codigo];
+    if (piezas && (await prisma.tipoMueblePieza.count({ where: { tipoMuebleId: tipo.id } })) === 0) {
+      await prisma.tipoMueblePieza.createMany({ data: piezas.map(([nombre, cantidad], i) => ({ tipoMuebleId: tipo.id, nombre, cantidad, orden: i + 1 })) });
+    }
     for (const [i, nombre] of t.partes.entries()) {
       await prisma.tipoMuebleParte.upsert({
         where: { tipoMuebleId_orden: { tipoMuebleId: tipo.id, orden: i + 1 } },

@@ -25,7 +25,6 @@ export const registroSchema = z
     email: correo,
     telefono: z.string().regex(/^\+1\d{10}$/, 'Ingrese un teléfono de EE. UU.: +1 y 10 dígitos'),
     contrasena: contrasenaNueva,
-    avisosCorreo: z.boolean().default(true),
   })
   .superRefine((d, ctx) => {
     if (d.tipoPersona !== 'empresa') return;

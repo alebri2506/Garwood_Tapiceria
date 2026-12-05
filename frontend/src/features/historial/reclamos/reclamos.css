@@ -1,0 +1,71 @@
+/* W9 Reclamos del cliente (rediseño · decisiones AX): una columna, una tarea a la vez */
+.rcl-col { display: flex; flex-direction: column; gap: 24px; max-width: 760px; width: 100%; }
+.rcl-sub { margin: 6px 0 0; font-size: 15px; line-height: 22px; max-width: 60ch; }
+.rcl-h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 17px; }
+.rcl-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--primary); font: 600 14px/1 var(--font-sans); cursor: pointer; }
+.rcl-enlace { border: 0; background: none; padding: 0; color: var(--primary); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.rcl-vacio { display: flex; align-items: center; gap: 10px; padding: 16px 18px; color: var(--ink-muted); font-size: 14.5px; }
+
+/* Pedido que puede reportar */
+.rcl-pedido { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.rcl-foto { width: 56px; height: 56px; flex: none; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--surface-sunken); color: var(--ink-muted); }
+.rcl-foto img { width: 100%; height: 100%; object-fit: cover; }
+.rcl-pedido-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
+.rcl-pedido-tx b { font-size: 15.5px; }
+.rcl-plazo { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 600; color: var(--success-ink); }
+.rcl-plazo.warn { color: var(--warning-ink); }
+.rcl-plazo.off { color: var(--ink-muted); }
+
+/* Tarjeta de un reclamo */
+.rcl-item { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 16px 18px; text-align: left; border: 1px solid var(--line); cursor: pointer; font: inherit; color: var(--ink); }
+.rcl-item:hover { border-color: var(--primary); }
+.rcl-item-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rcl-item-tit { font-size: 16px; }
+.rcl-item-sig { font-size: 14px; line-height: 20px; }
+.rcl-item-ver { display: inline-flex; align-items: center; gap: 4px; color: var(--primary); font-weight: 600; font-size: 14px; }
+
+/* Formulario */
+.rcl-form { gap: 22px; padding: 20px; }
+.rcl-paso { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.rcl-leg { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 16px/1.3 var(--font-sans); }
+.rcl-n { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: 13px; }
+.rcl-opciones { display: flex; flex-direction: column; gap: 8px; }
+.rcl-opcion { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1.5px solid var(--line-strong); border-radius: 14px; cursor: pointer; }
+.rcl-opcion.on { border-color: var(--primary); background: var(--primary-soft); }
+.rcl-opcion input { width: 20px; height: 20px; accent-color: var(--primary); flex: none; }
+.rcl-opcion .rcl-foto { width: 48px; height: 48px; }
+.rcl-opcion-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rcl-opcion-tx small { color: var(--ink-muted); font-size: 13px; }
+.rcl-tipos { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.rcl-tipos button { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 0 14px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 600 14.5px/1.2 var(--font-sans); text-align: left; cursor: pointer; }
+.rcl-tipos button.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
+.rcl-cuenta { align-self: flex-end; font-size: 12.5px; margin-top: -4px; }
+.rcl-acciones { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; border-top: 1px solid var(--line); }
+.rcl-acciones .gw-btn { min-height: 48px; }
+
+/* Detalle */
+.rcl-resp { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px; border-left: 4px solid var(--line-strong); }
+.rcl-resp.ok { border-left-color: var(--success-ink); }
+.rcl-resp.ok .rcl-h2 { color: var(--success-ink); }
+.rcl-resp.no { border-left-color: var(--danger-ink); }
+.rcl-resp.no p { margin: 0; font-size: 15px; line-height: 23px; }
+.rcl-resp.espera { flex-direction: row; align-items: center; gap: 10px; border-left-color: var(--primary); font-size: 14.5px; }
+.rcl-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px 18px; margin: 0; }
+.rcl-kv dt { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-muted); }
+.rcl-kv dd { margin: 3px 0 0; font-weight: 600; font-size: 15px; }
+.rcl-linea { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; }
+.rcl-linea li { position: relative; display: flex; gap: 12px; padding-bottom: 16px; }
+.rcl-linea li:last-child { padding-bottom: 0; }
+.rcl-linea li:not(:last-child)::before { content: ''; position: absolute; left: 10px; top: 24px; bottom: 2px; width: 2px; background: var(--line); }
+.rcl-linea li.hecho:not(:last-child)::before { background: var(--primary); }
+.rcl-linea .punto { width: 22px; height: 22px; flex: none; border-radius: 50%; border: 2px solid var(--line-strong); background: var(--surface); display: grid; place-items: center; color: #fff; }
+.rcl-linea li.hecho .punto { border-color: var(--primary); background: var(--primary); }
+.rcl-linea .tx { display: flex; flex-direction: column; gap: 2px; }
+.rcl-linea .tx small { color: var(--ink-muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .rcl-pedido { flex-wrap: wrap; }
+  .rcl-pedido .gw-btn { width: 100%; min-height: 44px; }
+  .rcl-acciones { position: sticky; bottom: 0; background: var(--surface); margin: 0 -20px -20px; padding: 12px 20px; }
+  .rcl-acciones .gw-btn { flex: 1; }
+}

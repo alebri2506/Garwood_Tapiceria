@@ -13,7 +13,7 @@ export interface ListaUsuarios {
   opciones: { roles: { nombre: RolPersonal; etiqueta: string }[]; dispositivos: string[] };
 }
 /** Decisión del equipo (10/11): nombres y apellidos + correo obligatorio (con él entra); sin nombre de usuario aparte. */
-export interface DatosUsuario { nombre: string; rol: RolPersonal; email: string; dispositivo: string }
+export interface DatosUsuario { nombre: string; rol: RolPersonal; email: string; dispositivo?: string }
 export type EdicionUsuario = Partial<Pick<DatosUsuario, 'nombre' | 'rol' | 'email' | 'dispositivo'>>;
 /** La contraseña temporal llega solo en esta respuesta (D.1.3). */
 export interface ConTemporal { usuario: UsuarioPersonal; contrasenaTemporal: string }
@@ -62,7 +62,7 @@ const simulada: UsuariosApi = {
   crear: async (d) => {
     const email = d.email.trim().toLowerCase();
     if (ejemplo.some((e) => e.email === email)) throw new ApiError('Ya existe una cuenta con ese correo.', 409, { email: 'Ya existe una cuenta con ese correo.' });
-    const nuevo = { ...u(ejemplo.length + 1, d.nombre.trim(), email, d.rol, d.dispositivo, null), debeCambiarContrasena: true };
+    const nuevo = { ...u(ejemplo.length + 1, d.nombre.trim(), email, d.rol, d.dispositivo ?? '', null), debeCambiarContrasena: true };
     ejemplo.push(nuevo);
     return { usuario: structuredClone(nuevo), contrasenaTemporal: temporal() };
   },

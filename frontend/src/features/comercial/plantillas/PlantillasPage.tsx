@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { PiezasPorTipoMueble } from './PiezasPorTipo';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
@@ -27,11 +29,27 @@ const aApi = (a: ActividadBorrador[]): ActividadApi[] => a.map((x) => ({
 }));
 const claveDe = (tipoMuebleId: number, servicio: string) => `${tipoMuebleId}|${servicio}`;
 
+/** Pestañas de Plantillas: las de cotización y las piezas por tipo de mueble (decisiones V). */
+export function PestanasPlantillas({ actual }: { actual: 'cotizacion' | 'piezas' }) {
+  return (
+    <nav className="pt-tabs" aria-label="Plantillas">
+      <Link to="/admin/plantillas" aria-current={actual === 'cotizacion' ? 'page' : undefined} className={actual === 'cotizacion' ? 'on' : ''}><Icon name="quote" size={18} />Plantillas de cotización</Link>
+      <Link to="/admin/plantillas?ver=piezas" aria-current={actual === 'piezas' ? 'page' : undefined} className={actual === 'piezas' ? 'on' : ''}><Icon name="sofa" size={18} />Piezas por tipo de mueble</Link>
+    </nav>
+  );
+}
+
+/** A16 Plantillas: dos pestañas (cotización · piezas por tipo de mueble). */
+export function PlantillasPage() {
+  const [params] = useSearchParams();
+  return params.get('ver') === 'piezas' ? <PiezasPorTipoMueble /> : <PlantillasCotizacion />;
+}
+
 /**
  * A16 Plantillas de cotización (CU-C06): una por tipo de mueble y servicio, con sus actividades (horas persona, máquina,
  * horas máquina) y materiales. Al armar una cotización se carga sola. Guardar cambios crea una versión nueva.
  */
-export function PlantillasPage() {
+function PlantillasCotizacion() {
   const [cat, setCat] = useState<CatalogoPlantillas | null>(null);
   const [clave, setClave] = useState<string | null>(null);
   const [det, setDet] = useState<DetallePlantilla | null>(null);
@@ -125,6 +143,7 @@ export function PlantillasPage() {
         titulo="Plantillas de cotización"
         debajo={<p className="muted pt-sub">Una plantilla por <b>tipo de mueble</b> y <b>servicio</b>. Al armar una cotización se carga sola, según lo que pidió el cliente.</p>}
       />
+      <PestanasPlantillas actual="cotizacion" />
       {aviso && <Toast title={aviso.titulo} onClose={() => setAviso(null)}>{aviso.texto}</Toast>}
 
       <section className="card stack" style={{ gap: 12 }} aria-labelledby="pt-mx">

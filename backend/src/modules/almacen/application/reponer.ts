@@ -6,6 +6,7 @@ import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
 import { parametroNumero, parametroTexto } from '../../../shared/infrastructure/parametros.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { hoyNegocio } from '../../comercial/domain/calendario.js';
+import { enNY } from '../../comercial/domain/agenda.js';
 import {
   aTiempo, aplicarMovimiento, cantidadSugerida, explicarSugerido, fechaEstimada, necesitaReponer, r2, razonReposicion, siguienteCodigo,
 } from '../domain/inventario.js';
@@ -16,6 +17,7 @@ interface Quien { usuarioId: number; ip?: string }
 const CANAL: Record<string, string> = { telefono: 'Teléfono', whatsapp: 'WhatsApp' };
 const tarda = (p: { diasMin: number; diasMax: number }) => (p.diasMin === p.diasMax ? `${p.diasMax} días` : `${p.diasMin}–${p.diasMax} días`);
 const fechaDb = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const diasEntre = (desde: string, hasta: string) => Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000);
 
 /** A8: las tres listas de la pantalla. */
 export async function reponer() {
@@ -24,7 +26,8 @@ export async function reponer() {
     situacionMateriales(prisma),
     prisma.encargoTela.findMany({ where: { estado: 'por_encargar' }, include: { material: { include: { proveedor: true } }, pedido: { include: { cliente: true } } }, orderBy: { fecha: 'asc' } }),
     prisma.compra.findMany({
-      where: { estado: 'por_llegar' }, orderBy: [{ fechaEstimada: 'asc' }, { id: 'asc' }],
+      // Lo que se pidió hace más tiempo, primero (decisiones Q.8: no se muestra una fecha estimada de llegada).
+      where: { estado: 'por_llegar' }, orderBy: [{ fechaPedido: 'asc' }, { id: 'asc' }],
       include: { proveedor: true, lineas: { include: { material: true, encargo: { include: { pedido: true } } } } },
     }),
     prisma.proveedor.findMany({ where: { activo: true, tipo: 'stock' }, orderBy: { nombre: 'asc' } }),
@@ -70,9 +73,12 @@ export async function reponer() {
       const necesita = esTela ? fechaIso(l.encargo!.fechaNecesaria) : null;
       const llega = fechaIso(c.fechaEstimada);
       const tiempo = aTiempo(llega, necesita);
+      // Días desde que se pidió (un dato real) y lo que suele tardar el proveedor, solo como referencia (es un rango).
+      const dias = diasEntre(enNY(c.fechaPedido).fecha, hoy);
       return {
         compraId: c.id, codigo: c.codigo, nombre: esTela && l.material.pattern ? `Tela ${l.material.nombre} · Pattern ${l.material.pattern} · color ${l.material.numeroColor}` : l.material.nombre,
         proveedor: c.proveedor.nombre, pedidoEl: c.fechaPedido.toISOString(), llegaEl: llega, cantidad: num(l.cantidad), unidad: l.material.unidadMedida,
+        diasPedido: dias, tarda: tarda(c.proveedor), demorado: dias > c.proveedor.diasMax,
         para: esTela ? `Encargada para ${l.encargo!.pedido.codigo} · no entra al stock` : 'Reposición del stock',
         esTela, tiempo, necesitaEl: necesita,
       };

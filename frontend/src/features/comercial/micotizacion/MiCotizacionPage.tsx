@@ -7,7 +7,6 @@ import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { Toast } from '../../../shared/ui/Toast';
 import { MESES, fechaCorta, fechaLarga } from '../fechas';
-import { TELEFONO_TALLER } from '../pedidos/DetallePedido';
 import { GrillaRecojo, deIso, type HoraElegida } from '../atender/GrillaRecojo';
 import type { Disponibilidad } from '../atender/atencionApi';
 import { MOTIVOS_RECHAZO, miCotizacionApi, type MiCotizacion, type MotivoRechazo, type MuebleCotizado } from './miCotizacionApi';
@@ -37,26 +36,49 @@ const nombreTela = (t: MuebleCotizado['telas'][number]) =>
   [t.nombre, t.pattern && !t.nombre.includes(t.pattern) && `Pattern ${t.pattern}`, t.numeroColor && `color ${t.numeroColor}`].filter(Boolean).join(' · ');
 /** Una tela: el recuadro de su color con el nombre. Varias (por partes): la lista de muestras, cada una con su color. */
 function TelasDelMueble({ m }: { m: MuebleCotizado }) {
-  if (m.telas.length === 1) {
-    const t = m.telas[0]!;
-    return (
-      <span className="w4-ph tela" style={{ background: t.colorHex ? `linear-gradient(135deg, ${t.colorHex}, color-mix(in srgb, ${t.colorHex} 70%, #fff))` : 'var(--primary)' }}>
-        {nombreTela(t)}
-      </span>
-    );
-  }
+  // Una fila por tela: la muestra de su color y el nombre (decisiones Y: antes era un recuadro grande con el texto encima).
   return (
-    <div className="w4-ph w4-telas">
-      <span className="ov">{m.telas.length} telas · una por cada parte</span>
+    <div className="w4-tela-fila">
+      <span className="ov">{m.telas.length === 1 ? 'Tela' : `${m.telas.length} telas · una por cada parte`}</span>
       <ul>
         {m.telas.map((t) => (
-          <li key={nombreTela(t)}><i style={{ background: t.colorHex ?? 'var(--surface-sunken)' }} aria-hidden="true" /><span>{nombreTela(t)}</span></li>
+          <li key={nombreTela(t)}>
+            <i style={{ background: t.colorHex ?? 'var(--surface-sunken)' }} aria-hidden="true" />
+            <span><b>{t.nombre}</b>{(t.pattern && !t.nombre.includes(t.pattern)) || t.numeroColor ? <small>{[t.pattern && !t.nombre.includes(t.pattern) && `Pattern ${t.pattern}`, t.numeroColor && `Color ${t.numeroColor}`].filter(Boolean).join(' · ')}</small> : null}</span>
+          </li>
         ))}
       </ul>
     </div>
   );
 }
-const telefono = <a href={`tel:${TELEFONO_TALLER.tel}`}>{TELEFONO_TALLER.texto}</a>;
+
+/** Todas las fotos y videos del mueble: la grande arriba y las miniaturas para elegir (decisiones Y). */
+function FotosDelMueble({ m }: { m: MuebleCotizado }) {
+  const [sel, setSel] = useState(0);
+  const medios = m.medios?.length ? m.medios : m.foto ? [{ tipo: 'foto' as const, url: m.foto }] : [];
+  if (!medios.length) return <span className="w4-ph"><Icon name="image" size={28} /></span>;
+  const a = medios[Math.min(sel, medios.length - 1)]!;
+  const que = m.tipo.toLowerCase();
+  return (
+    <div className="w4-gal">
+      <div className="w4-gal-main">
+        {a.tipo === 'video'
+          ? <video src={a.url} controls preload="metadata" aria-label={`Video ${sel + 1} de su ${que}`} />
+          : <a href={a.url} target="_blank" rel="noreferrer" title="Abrir la foto en grande"><img src={a.url} alt={`Foto ${sel + 1} de su ${que}`} /></a>}
+        {medios.length > 1 && <span className="w4-gal-n">{sel + 1} / {medios.length}</span>}
+      </div>
+      {medios.length > 1 && (
+        <div className="w4-gal-min" role="group" aria-label={`Fotos de su ${que}`}>
+          {medios.map((x, k) => (
+            <button key={x.url} type="button" className={k === sel ? 'on' : ''} aria-label={`Ver ${x.tipo === 'video' ? 'video' : 'foto'} ${k + 1}`} aria-pressed={k === sel} onClick={() => setSel(k)}>
+              {x.tipo === 'video' ? <Icon name="image" size={16} /> : <img src={x.url} alt="" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Lo que pasó al volver de la página de pago (Stripe). */
 type Retorno = { tipo: 'pagado'; pedido: string | null } | { tipo: 'confirmando' } | { tipo: 'cancelado' } | null;
@@ -200,10 +222,10 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
           <section className="card stack">
             <p style={{ fontSize: 16, lineHeight: '24px', margin: 0 }}>{hola}</p>
             {!varios && (
-              <div className="w4-fotos">
-                <span className="w4-ph">{uno.foto ? <img src={uno.foto} alt={`Foto de su ${uno.tipo.toLowerCase()}`} /> : <Icon name="image" size={28} />}</span>
+              <>
+                <FotosDelMueble m={uno} />
                 {uno.telas.length > 0 && <TelasDelMueble m={uno} />}
-              </div>
+              </>
             )}
           </section>
 
@@ -224,6 +246,12 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
                           ? <div className="w4-fabs">{m.telas.map((t) => <span key={nombreTela(t)} className="w4-fab"><i style={{ background: t.colorHex ?? 'var(--surface-sunken)' }} />{nombreTela(t)}</span>)}</div>
                           : m.tela && <span className="w4-fab"><i style={{ background: 'var(--surface-sunken)' }} />{m.tela}</span>}
                         <ul className="w4-jobs sm">{(m.trabajos.length ? m.trabajos : [m.servicio]).map((j) => <li key={j}><Icon name="check" size={16} /><span>{j}</span></li>)}</ul>
+                        {(m.medios?.length ?? 0) > 1 && (
+                          <details className="w4-mfotos">
+                            <summary>Ver sus {m.medios!.length} fotos<Icon name="chevron-down" size={16} /></summary>
+                            <FotosDelMueble m={m} />
+                          </details>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -249,7 +277,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
             <section className="card stack w4-obs" aria-labelledby="w4-obs">
               <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 12.5 }}>Taller · {publicada}</span>}</div>
               <ul className="w4-obsl">{c.observaciones.map((o) => <li key={o}><Icon name="info" size={18} /><span>{o}</span></li>)}</ul>
-              <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder o llámenos al {telefono}.</span>
+              <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder.</span>
             </section>
           )}
 
@@ -298,7 +326,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
             <>
               <span id="decidir" />
               {varios && (
-                <div className="w4-partial"><Icon name="info" size={18} /><span>La cotización se acepta completa. <b>¿Quiere hacer solo algunos muebles?</b> Llámenos al {telefono} y le enviamos una cotización nueva solo con esos.</span></div>
+                <div className="w4-partial"><Icon name="info" size={18} /><span>La cotización se acepta completa. <b>¿Quiere hacer solo algunos muebles?</b> Rechácela con ese motivo y envíe una solicitud nueva solo con esos.</span></div>
               )}
               <div className="gw-field">
                 <label className="gw-field-label" htmlFor="w4-nota">¿Algo que debamos saber? <span className="muted">(opcional)</span></label>
@@ -322,7 +350,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
           )}
 
           {retorno?.tipo === 'cancelado' && abierta && (
-            <Alert tone="info" title="No se completó el pago">No se cobró nada. Puede intentarlo de nuevo cuando quiera, o llamarnos al {telefono}.</Alert>
+            <Alert tone="info" title="No se completó el pago">No se cobró nada. Puede intentarlo de nuevo cuando quiera.</Alert>
           )}
           {retorno?.tipo === 'confirmando' && c.estado !== 'Aceptada' && (
             <Alert tone="info" title="Estamos confirmando su pago">
@@ -354,12 +382,12 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
           {c.estado === 'Rechazada' && (
             <Alert tone="info" title="No aceptó esta cotización">
-              {c.respuesta?.motivo ? `Motivo: ${MOTIVOS_RECHAZO.find((m) => m.id === c.respuesta!.motivo)?.l ?? c.respuesta.motivo}. ` : ''}Si cambia de idea, envíe una nueva solicitud o llámenos al {telefono}.
+              {c.respuesta?.motivo ? `Motivo: ${MOTIVOS_RECHAZO.find((m) => m.id === c.respuesta!.motivo)?.l ?? c.respuesta.motivo}. ` : ''}Si cambia de idea, envíe una nueva solicitud.
             </Alert>
           )}
 
           {c.estado === 'Vencida' && (
-            <Alert tone="warning" title="Cotización vencida">Los precios pueden haber cambiado. Llámenos al {telefono} y la recalculamos con los precios de hoy.</Alert>
+            <Alert tone="warning" title="Cotización vencida">Los precios pueden haber cambiado. Si todavía quiere el trabajo, envíe una nueva solicitud.</Alert>
           )}
         </aside>
       </div>
@@ -390,7 +418,7 @@ function ElegirRecojo({ c, onListo }: { c: MiCotizacion; onListo(): void }) {
       <div>
         <span className="ov">Último paso</span>
         <h2 id="w4-rk" style={{ fontSize: 22 }}>{varios ? '¿Cuándo pasamos por sus muebles?' : '¿Cuándo pasamos por su mueble?'}</h2>
-        <span className="muted" style={{ fontSize: 14 }}>Elija el día y la hora en que el camión pasa a recogerlo. Solo se muestran las horas libres del taller.</span>
+        <span className="muted" style={{ fontSize: 14 }}>Elija el día y la hora en que el camión pasa a recogerlo. Solo se muestran las horas libres del taller{disp?.desde ? `, desde el ${fechaLarga(deIso(disp.desde))}` : ''}: necesitamos al menos un día para preparar la salida.</span>
       </div>
       {error && <Alert tone="danger" title="No se guardó">{error}</Alert>}
       <div className="w4-rkg">

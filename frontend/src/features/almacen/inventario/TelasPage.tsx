@@ -47,7 +47,7 @@ export function TelasPage() {
   const cambiarOferta = async (t: Tela) => {
     try {
       await inventarioApi.ofertaTela(t.id, !t.activa);
-      setAviso(t.activa ? { t: 'Tela descontinuada', b: 'Ya no aparece al cotizar ni en la web; las cotizaciones anteriores la conservan.' } : { t: 'Tela disponible otra vez', b: 'Queda con usuario, fecha y hora.' });
+      setAviso(t.activa ? { t: 'Tela descontinuada', b: 'Ya no aparece al cotizar ni en la web; las cotizaciones anteriores la conservan.' } : { t: 'Tela disponible otra vez', b: 'Vuelve a aparecer al cotizar. Quedó registrado quién la reactivó y cuándo.' });
       cerrar();
       cargar();
     } catch (e) {
@@ -113,7 +113,7 @@ export function TelasPage() {
       )}
       {form && opciones && (
         <FormTela nueva={form === 'nueva'} tela={form === 'editar' ? sel : null} opciones={opciones} unidad={u.abrev} onClose={form === 'editar' && sel ? () => setForm(null) : cerrar}
-          onGuardada={() => { setAviso(form === 'nueva' ? { t: 'Tela registrada', b: 'Ya se puede elegir al cotizar.' } : { t: 'Tela actualizada', b: 'Queda con usuario, fecha y hora.' }); cerrar(); cargar(); }} />
+          onGuardada={() => { setAviso(form === 'nueva' ? { t: 'Tela registrada', b: 'Ya se puede elegir al cotizar.' } : { t: 'Tela actualizada', b: 'Los cambios ya se ven al cotizar y en Reponer. Quedó registrado quién la editó y cuándo.' }); cerrar(); cargar(); }} />
       )}
     </div>
   );

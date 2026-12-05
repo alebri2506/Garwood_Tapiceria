@@ -19,7 +19,6 @@ export interface RegistroClienteDto {
   email: string;
   telefono: string; // E.164: +1XXXXXXXXXX
   contrasena: string;
-  avisosCorreo: boolean;
 }
 
 export interface AuthApi {

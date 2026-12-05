@@ -10,7 +10,6 @@ import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
 import { avisoAlCliente, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
-import { OBLIGATORIOS_EN_PERFIL } from '../../../shared/domain/tiposAviso.js';
 import { direccionesDelCliente } from '../../comercial/application/catalogoSolicitud.js';
 
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
@@ -54,7 +53,6 @@ export async function verPerfil(usuarioId: number) {
     clienteDesde: cliente.fechaRegistro.toISOString(),
     correoPendiente: pendiente,
     direcciones,
-    avisos: { informativos: cliente.aceptaAvisosCorreo, novedades: cliente.aceptaNovedades, obligatorios: OBLIGATORIOS_EN_PERFIL },
     ultimoIngreso: ultimo,
   };
 }
@@ -179,33 +177,3 @@ export async function confirmarCambioCorreo(token: string, ip?: string) {
   return { email: pedido.emailNuevo };
 }
 
-/**
- * E.3: los dos interruptores de W10. Solo afectan al correo; los avisos obligatorios llegan siempre y la campana
- * (W11) siempre muestra todo.
- */
-export async function guardarPreferenciasAvisos(usuarioId: number, e: { informativos?: boolean; novedades?: boolean }, ip?: string) {
-  const { cliente } = await clienteDeSesion(usuarioId);
-  const antes: Record<string, boolean> = {}, despues: Record<string, boolean> = {};
-  if (e.informativos !== undefined && e.informativos !== cliente.aceptaAvisosCorreo) {
-    antes.informativos = cliente.aceptaAvisosCorreo;
-    despues.informativos = e.informativos;
-  }
-  if (e.novedades !== undefined && e.novedades !== cliente.aceptaNovedades) {
-    antes.novedades = cliente.aceptaNovedades;
-    despues.novedades = e.novedades;
-  }
-  if (Object.keys(despues).length) {
-    await prisma.$transaction([
-      prisma.cliente.update({
-        where: { id: cliente.id },
-        data: { ...('informativos' in despues && { aceptaAvisosCorreo: despues.informativos }), ...('novedades' in despues && { aceptaNovedades: despues.novedades }) },
-      }),
-      registrarBitacora(prisma, {
-        usuarioId, modulo: 'historial', accion: 'avisos_actualizados', entidad: 'cliente', entidadId: cliente.id,
-        valorAnterior: antes, valorNuevo: despues, ip,
-      }),
-    ]);
-  }
-  const c = await prisma.cliente.findUniqueOrThrow({ where: { id: cliente.id } });
-  return { avisos: { informativos: c.aceptaAvisosCorreo, novedades: c.aceptaNovedades, obligatorios: OBLIGATORIOS_EN_PERFIL } };
-}

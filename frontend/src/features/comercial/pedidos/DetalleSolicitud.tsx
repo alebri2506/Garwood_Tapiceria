@@ -179,10 +179,12 @@ export function DetalleSolicitud({ s, t, onClose }: { s: SolicitudCliente; t: Ta
           </section>
         </div>
 
-        <footer className="w6c-df">
-          {t.accion && <Link className="gw-btn gw-btn-primary gw-btn-block" to={t.accion.a}>{t.accion.texto}</Link>}
-          <button type="button" className="gw-btn gw-btn-secondary gw-btn-block" onClick={onClose}>Cerrar</button>
-        </footer>
+        {/* Sin botón «Cerrar» abajo (decisiones Y): ya está la ✕ arriba, tocar fuera y Esc. */}
+        {t.accion && (
+          <footer className="w6c-df">
+            <Link className="gw-btn gw-btn-primary gw-btn-block" to={t.accion.a}>{t.accion.texto}</Link>
+          </footer>
+        )}
       </aside>
     </div>,
     document.body,

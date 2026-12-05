@@ -1,51 +1,65 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
+import { API_URL, ApiError } from '../../../shared/api/http';
 import { normalizar } from '../../../shared/texto';
+import { Alert } from '../../../shared/ui/Alert';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
-import { ETAPAS_TALLER, FASES, PEDIDOS, type PedidoFila } from './datos';
+import { FASES, PEDIDOS } from './datos';
+import { dinero, haceCuanto, pedidosAdminApi, type FilaPedido, type ListaPedidos } from './pedidosAdminApi';
 import './pedidosAdmin.css';
 
-const FILTROS: [string, (p: PedidoFila) => boolean][] = [
+const atencion = (p: FilaPedido) => p.avisos.some((a) => a.tono === 'danger' || a.tono === 'warn');
+const FILTROS: [string, (p: FilaPedido) => boolean][] = [
   ['Todos', () => true],
-  ['Necesitan atención', (p) => p.tono === 'danger' || p.tono === 'warn'],
+  ['Necesitan atención', atencion],
   ['Entrega', (p) => p.traslado === 'Entrega'],
   ['Retiro', (p) => p.traslado === 'Retiro'],
+  ['Fabricación', (p) => !p.tipo.conMueble],
 ];
 
-/** Plazo con color: verde con margen, ámbar 3 días o menos, rojo vencido. */
-function plazo(p: PedidoFila): [string, string] {
-  if (p.quedan === null) return p.fase === 1 ? ['En pausa', 'pd-plz pd-nt'] : ['', 'pd-plz'];
-  if (p.quedan < 0) return [`Vencido hace ${-p.quedan} días`, 'pd-plz pd-bad'];
-  return [`Quedan ${p.quedan} días`, p.quedan <= 3 ? 'pd-plz pd-mid' : 'pd-plz pd-ok'];
-}
-
-/** Las 6 etapas del taller: hechas, la actual (o en pausa) y las que faltan. */
-function Etapas({ p }: { p: PedidoFila }) {
-  const actual = p.etapa === 'Sin empezar' ? -1 : p.avance === 100 ? ETAPAS_TALLER.length : ETAPAS_TALLER.findIndex((e) => p.etapa.startsWith(e));
+/** Avance por actividades de la cotización (decisiones P: sin etapas fijas; el admin puede agregar actividades). */
+function Avance({ p }: { p: FilaPedido }) {
+  const { hechas, total, actual } = p.avance;
+  const pct = total ? Math.round((hechas / total) * 100) : 0;
+  const texto = p.fase >= 2 ? 'Trabajo terminado' : actual ?? (hechas === 0 ? 'Sin empezar' : 'En el taller');
   return (
-    <div className="pd-trk" role="img" aria-label={`Etapa: ${p.etapa}`}>
-      {ETAPAS_TALLER.map((e, i) => (
-        <i key={e} title={e} className={i < actual ? 'pd-sg pd-done' : i === actual ? (p.estado === 'En pausa' ? 'pd-sg pd-pause' : 'pd-sg pd-cur') : 'pd-sg'} />
-      ))}
+    <div className="pd-pa">
+      <small title={texto}>{texto}</small>
+      <div className={p.estado === 'En pausa' ? 'pd-bar pd-pause' : 'pd-bar'} role="progressbar" aria-label={`${hechas} de ${total} actividades`} aria-valuemin={0} aria-valuemax={total} aria-valuenow={hechas}>
+        <i style={{ width: `${p.fase >= 2 ? 100 : pct}%` }} />
+      </div>
+      <small className="pd-cnt">{p.fase >= 2 ? `${total} de ${total}` : `${hechas} de ${total}`} actividades</small>
     </div>
   );
 }
 
-/** A6 Pedidos (C16): cada pedido con su etapa en el taller y su fecha para terminar. Solo diseño: datos de ejemplo. */
+/** A6 Pedidos (C16): cada pedido activo con su avance por actividades, cuánto lleva en su etapa y lo que necesita atención. */
 export function PedidosPage() {
+  const [datos, setDatos] = useState<ListaPedidos | null>(API_URL ? null : { hoy: '', limite: 14, resumen: resumenDe(PEDIDOS), pedidos: PEDIDOS });
+  const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState(0);
   const [busca, setBusca] = useState('');
+
+  useEffect(() => {
+    if (!API_URL) return;
+    pedidosAdminApi.lista().then(setDatos).catch((e) => setError(e instanceof ApiError ? e.message : 'No pudimos cargar los pedidos.'));
+  }, []);
+
+  if (error) return <Alert tone="danger" title="No pudimos cargar los pedidos">{error}</Alert>;
+  if (!datos) return <p className="muted" role="status">Cargando los pedidos…</p>;
+
+  const todos = datos.pedidos;
   const q = normalizar(busca.trim());
-  const visibles = PEDIDOS.filter(FILTROS[filtro]![1]).filter((p) => !q || normalizar(`${p.codigo} ${p.cliente} ${p.mueble}`).includes(q));
-  const vencidos = PEDIDOS.filter((p) => p.quedan !== null && p.quedan < 0).length;
-  const indicadores: { v: number; l: string; icono: IconName; cls: string; f: number }[] = [
-    { v: PEDIDOS.filter((p) => p.fase < 3).length, l: 'Pedidos activos', icono: 'kanban', cls: 'pd-ic pd-info', f: 0 },
-    { v: PEDIDOS.filter((p) => p.fase === 1).length, l: 'En el taller', icono: 'sofa', cls: 'pd-ic pd-info', f: 0 },
-    { v: PEDIDOS.filter((p) => p.fase === 2).length, l: 'Para despacho', icono: 'truck', cls: 'pd-ic pd-warn', f: 0 },
-    { v: vencidos, l: 'Vencidos', icono: 'clock', cls: 'pd-ic pd-danger', f: 1 },
+  const visibles = todos.filter(FILTROS[filtro]![1]).filter((p) => !q || normalizar(`${p.codigo} ${p.cliente} ${p.descripcion}`).includes(q));
+  const r = datos.resumen;
+  const indicadores: { v: string; l: string; icono: IconName; cls: string; f: number }[] = [
+    { v: String(r.activos), l: 'Pedidos activos', icono: 'kanban', cls: 'pd-ic pd-info', f: 0 },
+    { v: String(r.enTaller), l: 'En el taller', icono: 'sofa', cls: 'pd-ic pd-info', f: 0 },
+    { v: String(r.paraDespacho), l: 'Para despacho', icono: 'truck', cls: 'pd-ic pd-warn', f: 0 },
+    { v: String(r.largos), l: `Más de ${datos.limite} días`, icono: 'clock', cls: 'pd-ic pd-warn', f: 1 },
   ];
 
   return (
@@ -53,7 +67,7 @@ export function PedidosPage() {
       <TopAdmin
         crumb="Comercial › Pedidos"
         titulo="Pedidos"
-        debajo={<p className="muted pd-sub">Cada pedido muestra su etapa en el taller (Revisión → Desarmar → Cortar → Coser → Tapizar → Acabado) y su fecha para terminar, que pone el sistema (14 días).</p>}
+        debajo={<p className="muted pd-sub">Cada pedido nace cuando el cliente acepta y paga el adelanto. Aquí ve en qué está, cuántas actividades lleva y hace cuánto está en su etapa.</p>}
       >
         <label className="search pd-search">
           <Icon name="search" size={18} />
@@ -73,10 +87,10 @@ export function PedidosPage() {
       <div className="between" style={{ flexWrap: 'wrap', gap: 10 }}>
         <div className="pd-flt" role="group" aria-label="Filtrar pedidos">
           {FILTROS.map(([l, f], i) => (
-            <button key={l} type="button" aria-pressed={filtro === i} onClick={() => setFiltro(i)}>{l} <i>{PEDIDOS.filter(f).length}</i></button>
+            <button key={l} type="button" aria-pressed={filtro === i} onClick={() => setFiltro(i)}>{l} <i>{todos.filter(f).length}</i></button>
           ))}
         </div>
-        <span className="pd-note">{visibles.length} de {PEDIDOS.length} pedidos</span>
+        <span className="pd-note">{visibles.length} de {todos.length} pedidos{r.saldoPorCobrar > 0 ? ` · entregados con saldo: ${dinero(r.saldoPorCobrar)}` : ''}</span>
       </div>
 
       {FASES.map((g, fase) => {
@@ -86,29 +100,45 @@ export function PedidosPage() {
           <section key={g.titulo} className="pd-grp" aria-labelledby={`pd-g${fase}`}>
             <div className="pd-gh"><span className="pd-gd" style={{ background: g.color }} /><b id={`pd-g${fase}`}>{g.titulo}</b><i>{filas.length}</i><small>{g.detalle}</small></div>
             {filas.map((p) => {
-              const [texto, cls] = plazo(p);
-              const vencido = p.quedan !== null && p.quedan < 0;
+              const aviso = p.avisos[0];
               return (
-                <div key={p.codigo} className={vencido ? 'pd-pr pd-late' : 'pd-pr'}>
-                  <Link className="pd-pc" to={`/admin/pedidos/${p.codigo}`}><em>{p.codigo}</em><b>{p.mueble}</b><small>{p.cliente} · {p.traslado}</small></Link>
-                  <div className="pd-pe"><StatusChip status={p.estado} tone={p.estado === 'Entregado con saldo' ? 'warning' : undefined} />{p.aviso && <small className="pd-det">{p.aviso}</small>}</div>
-                  <div className="pd-pa"><small>{p.etapa}</small><Etapas p={p} /></div>
-                  <div className="pd-pp"><small>{p.etiquetaFecha ?? 'Terminar para'}</small><b>{p.fecha}</b>{texto && <span className={cls}>{texto}</span>}</div>
+                <div key={p.codigo} className={p.etapa.largo ? 'pd-pr pd-late' : 'pd-pr'}>
+                  <Link className="pd-pc" to={`/admin/pedidos/${p.codigo}`}>
+                    <em>{p.codigo}</em><b>{p.descripcion}</b>
+                    <small>{p.cliente} · {p.traslado === 'Entrega' ? 'Entrega' : 'Retiro en el taller'}{!p.tipo.conMueble ? ' · fabricación' : ''}</small>
+                  </Link>
+                  <div className="pd-pe">
+                    <StatusChip status={p.estado} tone={p.fase === 3 && p.saldo > 0 ? 'warning' : undefined} />
+                    {aviso && <small className={`pd-det pd-det-${aviso.tono}`}>{aviso.texto}</small>}
+                  </div>
+                  <Avance p={p} />
+                  <div className="pd-pp">
+                    <small>En esta etapa</small>
+                    <b className={p.etapa.largo ? 'pd-plz pd-mid' : undefined}>{haceCuanto(p.etapa)}</b>
+                  </div>
                 </div>
               );
             })}
           </section>
         );
       })}
-      {visibles.length === 0 && <EmptyState icon="search" title="Sin resultados">No hay pedidos con ese filtro.</EmptyState>}
+      {visibles.length === 0 && (
+        <EmptyState icon={todos.length ? 'search' : 'package'} title={todos.length ? 'Sin resultados' : 'Todavía no hay pedidos'}>
+          {todos.length ? 'No hay pedidos con ese filtro.' : 'Un pedido aparece aquí cuando el cliente acepta su cotización y paga el adelanto.'}
+        </EmptyState>
+      )}
 
-      <div className="pd-lgd">
-        <span><i className="pd-k pd-done" />Etapa hecha</span><span><i className="pd-k pd-cur" />Etapa actual</span><span><i className="pd-k pd-pause" />En pausa</span><span><i className="pd-k" />Por hacer</span>
-      </div>
       <p className="pd-note" style={{ margin: 0 }}>
-        Plazo: <span className="pd-plz pd-ok">con margen</span> · <span className="pd-plz pd-mid">quedan 3 días o menos</span> · <span className="pd-plz pd-bad">vencido</span>.
-        La fecha se puede cambiar desde la ficha del pedido, con motivo. Los pedidos entregados y pagados pasan solos al Historial.
+        Los días cuentan desde que el pedido entró a su etapa; se resalta si lleva más de {datos.limite} días listo sin empezar o en producción (Parámetros).
+        El avance cuenta las actividades de la cotización; el taller las irá marcando. Los pedidos cerrados o cancelados están en el Historial.
       </p>
     </>
   );
+}
+
+function resumenDe(p: FilaPedido[]): ListaPedidos['resumen'] {
+  return {
+    activos: p.filter((x) => x.fase < 3).length, enTaller: p.filter((x) => x.fase === 1).length, paraDespacho: p.filter((x) => x.fase === 2).length,
+    largos: p.filter((x) => x.etapa.largo).length, saldoPorCobrar: p.filter((x) => x.fase === 3).reduce((a, x) => a + x.saldo, 0),
+  };
 }

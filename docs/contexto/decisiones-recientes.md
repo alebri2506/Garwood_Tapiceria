@@ -494,11 +494,632 @@ Solo el lado del cliente; la ficha que ve el Administrador (A17) se hace más ad
    El **PDF** del recibo y el comprobante final quedan para después.
 7. Pedidos «Cancelado» o «Cerrado» no reciben pagos. Los cobros del conductor (`origen = conductor`) esperan Despacho.
 
+## P. Pedidos · máquina de estados, A6 y A6b con datos reales (22/11 · decisiones de Alejandro)
+1. **Nace** cuando el cliente acepta y paga el adelanto (o el adelanto es 0 %), por cualquiera de los 4 caminos (atención,
+   W4, pasarela, pago manual en A5), y aparece en **A6 Pedidos**. Se crea en un solo lugar (`nacimientoPedido.ts`).
+2. **Tipo de pedido** (sale de la solicitud): **con mueble del cliente** (retapizado, espuma, estructura) o **fabricación a
+   medida** (todos sus muebles son fabricación: no hay mueble que traer), y **delivery** (recojo y entrega) o **retiro** (lo
+   trae y lo retira el cliente).
+3. **Máquina de estados** (`domain/pedido.ts`, la usa todo el sistema): con mueble nace «Esperando mueble»; fabricación nace
+   «Esperando material». Sin mueble no existe «Esperando mueble» ni recojo (W4, la atención y W6a no lo piden). Terminado →
+   «En reparto» solo con delivery, «Listo para retiro» solo sin delivery. En ruta ya no se cancela. Cerrado y Cancelado son
+   finales. Cada cambio deja **historial** (`historial_estado_pedido`) y bitácora.
+4. ~~**Fecha para terminar:** al nacer = hoy + `pedido.plazo_dias` (14); se cambia desde la ficha con motivo.~~ Se quitó: ver S.
+5. **Sin responsable:** varios en el taller se especializan en un mismo pedido.
+6. **Avance por actividades** de la cotización («N de M actividades» y el nombre de la actual), **sin etapas fijas**: el
+   Administrador puede agregar actividades al cotizar. Lo marcará el taller con la orden de trabajo.
+7. **A6:** pedidos activos en 4 fases (Por empezar · En el taller · Para despacho · Entregados con saldo), avisos (atrasado,
+   falta agendar el recojo, recojo vencido, falta material, terminado sin salida, saldo), indicadores y filtros
+   (incluye «Fabricación»). Cerrados y cancelados van al Historial.
+8. **A6b:** cliente y su saldo total, línea de tiempo **según el tipo**, cotización aceptada (sugerido · propuesto), pagos,
+   trabajo (telas y actividades por mueble), traslado y actividad. Acciones del Administrador por ahora: **«Llegó el mueble»**
+   (con todo el material → «Listo para producir»; si falta → «Esperando material»; el recojo agendado queda «Realizado») y
+   **«Materiales completos»**. Avisa al cliente (aviso informativo `pedido_avance`).
+   **«Llegó el mueble» es PROVISIONAL:** el lugar definitivo es **A18 Taller: recepciones** (con fotos, piezas contadas y
+   quién lo recibió). Cuando exista, A18 usará la misma función del backend (`recibirMueble`) y el botón sale de la ficha.
+9. **Sin botón V2** (daño oculto) ni cancelación desde la ficha: esos flujos todavía no existen.
+10. Siguiente: reservas y encargo de tela al nacer (A02) y Planificar (A7); después taller y despacho, que moverán los
+    estados siguientes con la misma máquina.
+
+## Q. Pedidos · etapa 2: orden de trabajo, materiales y «Listo para producir» (22/11 · decisiones de Alejandro)
+1. **La orden de trabajo (OT) se emite sola al nacer el pedido** (`OT-0003` para `PED-0003`) con las actividades de la
+   cotización congelada (horas × cantidad del mueble). Sin responsable: la ve todo el taller. Tablas `orden_trabajo` y
+   `ot_actividad` (el taller marcará cada actividad «hecha»; de ahí sale el avance de A6).
+2. **Al nacer también se reserva el stock** (CU-A02: baja el disponible, no el estante) de todo lo que no es tela,
+   **incluidos hilo, grapas y pegamento**. No existe la categoría «insumo de proceso» (22/11): el inventario tiene solo
+   dos tipos, **telas** (bajo pedido) y **materiales de stock**. En el taller todo material de stock se **retira y se
+   devuelve** igual; al terminar, el sobrante vuelve al almacén y lo reservado que no se retiró se libera.
+3. **La tela que pone el taller se encarga «lo antes posible»** (fecha necesaria = hoy): aparece en Inventario › Reponer ›
+   Telas para encargar. La tela que trae el cliente no se encarga.
+4. **Materiales completos** = cada reserva tiene en el estante lo que le toca, **por orden de llegada de las reservas** (si
+   no alcanza para dos pedidos, el primero la tiene y el segundo queda «Faltante»), y toda la tela encargada **llegó**.
+5. **«Listo para producir» es automático:** mueble en el taller (si lo hay) + materiales completos. Se revisa al registrar
+   que llegó el mueble y cada vez que entra material (compra «Llegó», corrección de stock, conteo). Queda en el historial
+   como «Sistema» y se avisa al cliente. Ya no existe el botón manual «Materiales completos».
+6. **Sin pantalla A7 aparte (22/11):** sin responsable, con la fecha automática y la OT emitida sola, A7 ya no decidía nada
+   y repetía la ficha. Lo útil pasó a la **ficha del pedido (A6b) › Materiales**: «Para entrar a producción» (materiales
+   completos · mueble en el taller, «no aplica» en fabricación) y la tabla de materiales (stock reservado o tela bajo
+   pedido, con su estado y lo que falta), con enlace a Reponer. La fecha se cambia desde la ficha; la OT se ve en «Trabajo».
+7. Los pedidos que ya existían recibieron en la migración su OT, sus reservas y su tela por encargar.
+8. **Sin fecha estimada de llegada (22/11):** lo que tarda un proveedor es un **rango de referencia**, no una fecha. En
+   Reponer, Stock y Proveedores ya no se muestran «Se necesita hoy», «Llega el…» ni «A tiempo / Llega tarde». Solo se
+   sigue **Por encargar → Pedido (hace N días · suele tardar X–Y días) → Llegó**; si pasó el máximo que suele tardar, se
+   avisa «llame al proveedor». Las fechas siguen guardadas en la base (no se borran), solo no se muestran.
+
+## R. Taller · app de Producción T1–T3 (23/11 · decisiones de Alejandro)
+1. **Es una PWA, no una app de tienda.** El personal la instala desde la página pública **/equipo** (se comparte por
+   enlace o QR) con «Instalar app» (Android/Chrome) o los pasos de Safari › Compartir › Agregar a inicio (iPhone). **Una
+   sola app para todo el personal, «Garwood Equipo»** (`manifest-equipo`, abre en `/equipo/ingresar`): el rol de la cuenta
+   decide qué se ve, así que quien cambia de rol no instala otra. El cliente y el Administrador siguen en la web normal.
+2. **Qué ve el taller:** solo los pedidos **Listo para producir, En producción y En pausa** (los que esperan mueble o
+   material todavía no se trabajan). Todo el taller ve todas las órdenes (sin responsable). Nunca ve precios ni costos.
+3. **Iniciar / Pausar / Reanudar:** «Iniciar trabajo» pasa el pedido a En producción y guarda la hora (OT «En proceso»).
+   Pausar exige motivo (Falta material · Espera de tela · Otro pedido urgente · Otro, que exige escribirlo), avisa al
+   Administrador y queda en `pausa_ot` (quién, desde, hasta). El mismo taller la reanuda.
+4. **Horas reales obligatorias por actividad** (y sus materiales: R.13) al marcarla ✓ (− / + de a 0.5 h, empieza en lo planificado). Se puede
+   desmarcar para corregir. Sirven para el cotizado vs ejecutado (A11).
+5. **Materiales de stock: se registran en su actividad** (R.13, R.14; reemplaza los botones Retirar y Devolver). Más de lo
+   planificado **se permite** y avisa al Administrador (consumo adicional). Solo materiales de la orden.
+6. **La tela del pedido no se retira** (no está en el estante): se muestra «Tela del pedido · N yd» y solo admite
+   **retazo** (queda con el pedido, es del cliente) o **pérdida** con causa. Pérdida por «Tela dañada en el trabajo» encarga
+   tela nueva para hoy (compra urgente en Reponer) y avisa al Administrador. Un retazo de stock vuelve al almacén.
+7. **Terminar (T3)** exige todas las actividades ✓, el **sobrante** de cada material que tiene en la mano (0 si nada) y
+   **al menos 1 foto final**. El sobrante vuelve al almacén, lo reservado que no se retiró se libera, la OT queda
+   «Terminada» y el pedido pasa a **Terminado** (avisos al Administrador y al cliente). La evaluación (A8/A11) es después.
+8. **El cliente (W6a) ve el avance real:** qué trabajo está hecho y cuál falta, y cuándo se actualizó; sin horas.
+9. **Fuera de esta etapa:** daño oculto / V2 (botón «pronto»), A18 recepciones (el «Llegó el mueble» de la ficha sigue
+   provisional) y A11 evaluar.
+10. **Un solo ingreso para el personal (23/11):** Producción y Conductor entran por `/equipo/ingresar` y,
+    según el rol de su cuenta, cada quien llega a su zona (`/taller` o `/conductor`). Solo «Iniciar sesión» y «¿Olvidó su
+    contraseña?», **sin «Crear cuenta»** (las cuentas las crea el Administrador en Usuarios y seguridad · D.1) ni textos
+    para el cliente. La pantalla de contraseña temporal usa el mismo marco. Una cuenta de cliente no entra por ahí. G1
+    (`/acceso`) no cambia para clientes y Administrador.
+11. **Orden de las pantallas T1–T3 (23/11):** mismos flujos, otra disposición. La acción principal va siempre abajo.
+    Tocar una actividad ya hecha permite corregir sus horas o quitar el ✓ (no se borra con un toque). En T1 todas las tarjetas dicen «Abrir orden»; se
+    inicia dentro de la orden.
+12. **Sin «Orden actual» ni barra inferior (23/11):** el prototipo las tenía, pero repetían el filtro «En producción» de T1
+    (que muestra su cantidad). «Salir» va en la cabecera de T1 y pide confirmar. Puede haber varias órdenes en producción a
+    la vez: iniciar una no pausa otra.
+13. **Materiales por actividad (23/11, observación de Alejandro):** se podía terminar marcando las actividades sin registrar
+    ningún material (stock sin bajar, reservas liberadas). Ahora **tocar una actividad abre su detalle: materiales y horas**.
+    - Lo planificado sale de la cotización congelada (× la cantidad del mueble) y **ya viene puesto**. **Un solo botón, por
+      pasos:** «Retirar N materiales» (baja el estante; la hoja sigue abierta) y, cuando ya están, «Marcar como hecha» con
+      las horas. Sin materiales, va directo a las horas.
+    - **No se marca hecha con materiales sin registrar**, y T3 lo vuelve a revisar. Lo valida el backend.
+    - Más de lo planificado: se permite y avisa al Administrador. Menos: sin motivo. **0: con motivo** (No hizo falta · Se
+      reutilizó · Otro). Si no alcanza el estante, no se registra (nada a medias): se pausa por «Falta material».
+    - Del estante sale solo lo que falta (no descuenta dos veces lo ya retirado). Quitar el ✓ no devuelve nada.
+    - La **tela** no se liga a una actividad. El **orden de las actividades es libre** (confirmado el 25/11: varias
+      personas trabajan en el mismo mueble).
+    - Lo que sale en fracción (0.4 cajas) se registra como está planificado; el conteo semanal (A9) corrige el estante.
+    - Las órdenes sin terminar recibieron sus materiales en la migración; las actividades ya marcadas no se reabren, pero
+      sus materiales se piden antes de terminar.
+14. **Sin pestaña Materiales (23/11):** con R.13 repetía lo mismo. T2 queda con **Actividades** y **Datos**. «Cambiar» en la
+    actividad reemplaza Retirar más y Devolver: **subir** la cantidad retira del estante y **bajarla devuelve la diferencia**
+    (sin pasar de lo que hay en la mano: lo perdido no vuelve). «Merma o retazo» va al final de Actividades; la tela (yardas,
+    si llegó, retazos y pérdidas) y lo retirado de cada material se ven en Datos. El sobrante al terminar (T3) no cambia.
+15. **El Administrador ve lo del taller (23/11):** los avisos se guardaban, pero no tenía dónde verlos.
+    - **Notificaciones** en su menú, con las no leídas (misma pantalla W11; filtros Taller, Pagos, Solicitudes, Citas).
+    - **Toda pérdida le avisa** (pedido, material, cantidad, causa y quién); un retazo no. Sin mínimo: si son muchas, se
+      pondrá un parámetro.
+    - **Ficha del pedido (A6b) › Producción:** pérdidas y retazos, planificado vs usado, actividades con horas, pausas y
+      fotos finales. Sin costos: eso es A11. Los resúmenes de mermas de A8 y A11 quedan para la evaluación.
+
+## S. Pedidos sin fecha para terminar (25/11 · decisión de Alejandro; reemplaza P.4)
+1. **No hay fecha para terminar ni «entrega estimada».** El dueño trabaja «de 1 a 2 semanas»: una fecha exacta no la prometió
+   nadie. Se quitan «Terminar para», «Atrasado / Quedan N días», «Cambiar fecha» (y su ruta) y «Entrega estimada» de W6a.
+   Lo guardado en `pedido.fecha_compromiso` no se borra (RG-03); los pedidos nuevos no lo llenan.
+2. **Contador interno:** hace cuántos días está en su etapa («Lista hace 3 días»), vuelve a empezar al pasar a otra. En
+   producción cuenta desde «Iniciar trabajo»: una pausa no lo vuelve a cero. Lo ven el Administrador (A6, A6b) y el taller
+   (T1, T2); **el cliente no**.
+3. **Se resalta** si lleva más de `pedido.plazo_dias` (14) lista sin empezar o en producción. Solo es una señal: no bloquea,
+   no avisa al cliente y no dice «atrasado».
+4. **Orden:** taller, en producción → en pausa → por iniciar, y en cada grupo la que lleva más tiempo. En A6, dentro de cada
+   fase, la que lleva más tiempo en su etapa.
+5. **El aviso al cliente cuando su mueble está terminado es obligatorio** (`pedido_terminado`: campana y correo siempre; antes
+   podía apagarlo). La fecha de la **entrega** se coordina en Despacho.
+6. Por confirmar con el dueño y el asesor: el CU-A05 y el prototipo hablan de una «fecha objetivo».
+7. **Ficha (A6b):** «Actividad del pedido» pasa a **«Historial del pedido», plegado al final** (repetía lo de arriba, pero es
+   donde se ve quién cambió cada estado y por qué), sin el enlace a la auditoría general. En Materiales, las columnas se
+   llaman «Necesita» y «Disponible».
+8. **Materiales, sobrante y merma · versión final (26/11; reemplaza R.6, R.13 y R.14 en lo que se oponga):**
+   - **Durante el trabajo:** el tapicero solo saca material por actividad (lo planificado ya viene puesto) y marca las
+     actividades con sus horas. **«Cambiar»** solo corrige cuánto sacó (0 con motivo si no se usó). Sacar más de lo
+     planificado es **consumo adicional**: no es merma y se avisa al Administrador.
+   - **Al terminar (T3):** cada material del almacén que tiene en la mano tiene **una sola respuesta**: **Se usó todo**
+     (por defecto) · **Sobró** · **Merma**.
+     - **Sobró:** cuánto → **vuelve al estante** (devolución). No hay «entero o pedazo» ni retazos de stock.
+     - **Merma:** cuánto y por qué (Corte errado · Defecto de fábrica · Se dañó en el trabajo · Otra). **«Otra»** exige
+       escribir la razón (máx. 120; se guarda como «Otra: …»). Un solo aviso al Administrador con todas las mermas.
+     - La app muestra la cuenta: «Merma 0.25 → quedó en el mueble 3 yd». Regla: **sacó = en el mueble + sobró + merma**.
+   - **Tela del pedido:** **no se registra en el taller**. La tapicería la mide y la compra al cotizar, y es del cliente: en
+     la app del taller está en **Datos**, solo para consultar (nombre, color, yardas, si llegó). Si no alcanza, se pausa la
+     orden por **«Espera de tela»**; qué se paga y cómo se pide más tela está pendiente (sección F). Lo que sobra se
+     entrega al cliente.
+   - **Ficha › Producción:** Planificado · Retirado · Perdido · En el mueble, mermas con su causa, horas, pausas y fotos.
+   - **Datos anteriores** (pérdidas anotadas en una actividad, retazos y pérdidas de tela, retazos de stock): se conservan
+     y se siguen viendo (RG-03); la API ya no los recibe. Una pérdida anotada en una actividad impide bajar su cantidad
+     por debajo de ella.
+   - *Diferencias con la tesis y el prototipo (CU-A07, A8, A11), a **confirmar con el asesor**:* sin «merma útil → retazo
+     a costo $0» de materiales, sin retazo ni pérdida de tela y sin «tela dañada → compra urgente» desde el taller.
+   - **Fuera de esta etapa:** reportar daño oculto (foto → pausa → V2), la evaluación cotizado vs ejecutado (A8/A11) y las
+     piezas (A18 recepciones y Despacho).
+   - *Historial de esta decisión (25–26/11), ya reemplazado:* «Se perdió» en la actividad → «¿Pasó algo?» (Me sobró /
+     Necesité más / Se arruinó) → «¿Por qué sacó más?» → «¿Le sobró? ¿Sirve?» → botones opcionales con entero o pedazo y
+     tela al terminar → versión final de arriba. Migraciones: `perdida_actividad` y `merma_otra_razon`.
+
+## T. Despacho · app del conductor D1–D5 (26/11 · diseño, SOLO FRONTEND · decisiones de Alejandro)
+1. **Una sola app del equipo:** el conductor entra por `/equipo/ingresar` y llega a `/conductor` (R.10). Mismas piezas
+   táctiles que el taller (`shared/movil`). Despacho no tiene backend todavía: la salida del día sale de datos de ejemplo
+   (`features/despacho/conductor/datos.ts`) y lo registrado vive en memoria mientras la app está abierta.
+2. **D1 Hoja de ruta:** paradas en el orden planificado (A13), con tipo, franja, piezas, cobro («Cobrar $684», «Pagado»,
+   «Sin cobro») y estado (antes de salir, si el cliente confirmó; en ruta, la parada). «Fuera de esta ruta»: reprogramados
+   y pedidos sacados por piezas faltantes. **Lista o Mapa:** el mapa usa **Google Maps** como los demás módulos (pines
+   numerados; sin clave, mapa ilustrado). «Cómo llegar» abre la navegación de Google Maps del celular y «Llamar», el teléfono.
+3. **(Reemplazado por la sección V: ahora es una lista por tipo de mueble.)** Piezas: solo el número, y las cuenta el conductor (27/11, cambia el «pieza por pieza» del prototipo; no toca otros
+   flujos). Se registra **cuántas piezas** tiene el mueble (estructura, cojines, patas sueltas…), sin nombre por pieza:
+   - **Recojo (D3):** el conductor las cuenta al recoger (si ya se conocían, se comparan y la diferencia queda anotada).
+   - **D2 Validar carga:** si el pedido ya tiene número, un toque («Cargué las 9 piezas»); si nadie las contó (el cliente
+     lo llevó al taller, se lo llevó el Administrador en la visita o es un mueble nuevo), el conductor **las cuenta al
+     cargar**. Si falta alguna (**D2b**): «Buscar de nuevo» o «Sacar de la ruta» (avisa al Administrador y al cliente); no
+     hay entregas parciales. Con todo confirmado: «Iniciar salida» → paradas En ruta.
+   - **D4 Entrega:** un toque «El cliente recibió las 9 piezas»; si no coinciden, incidencia «Piezas distintas».
+   - *Pendiente:* que la recepción del taller (A18), cuando exista, también pueda anotar el número.
+4. **D4 Entrega:** 1) entregar las piezas (confirmar el número), 2) foto (mínimo 1), 3) cobro del saldo, 4) firma con el dedo.
+   **Cobro sin lector de tarjetas** (decidido): Efectivo, Cheque (foto opcional) o Zelle (foto de la captura obligatoria);
+   todos quedan **«Por confirmar»** y el Administrador los confirma en A5 al recibirlos. Con tarjeta, el cliente paga en
+   línea (W5). Incidencias: Cliente ausente o Dirección incorrecta → parada fallida, por reprogramar; Rechaza una pieza
+   (foto del daño obligatoria, abre reclamo) o Piezas distintas → entrega con observación.
+5. **D3 Recojo:** cuántas piezas recoge (si difiere de lo registrado, queda como observación) y fotos (mínimo 1, ángulos
+   sugeridos). Incidencias: Cliente ausente o Dirección incorrecta.
+6. **D5 Cierre:** realizadas, no realizadas y cobrado; lo que hay que **entregar al Administrador** (efectivo y cheques) y
+   lo que **vuelve al taller** (recojos y entregas no hechas → A18). Se cierra cuando todas las paradas tienen resultado.
+7. **Paso 1 con backend · los recojos del día (27/11):** la ruta de recojos **es la agenda del camión** (el cliente, o el
+   Administrador con él, ya eligió día y hora; un recojo por hora): `GET /api/conductor/ruta` devuelve los recojos
+   agendados para hoy, por hora. El conductor registra el recojo (`POST /api/conductor/recojos/:id`): **piezas** (≥ 1) y
+   **al menos 1 foto** (fotos del pedido tipo «recojo»), o la incidencia (Cliente ausente · Dirección incorrecta) y el
+   recojo queda **«Fallido»**. Se avisa al Administrador; al cliente, «Recogimos su mueble». **El pedido no cambia de
+   estado**: sigue «Esperando mueble» hasta que el taller lo recibe (A18, como L.3). Solo rol Conductor; sin montos.
+   - Un día con solo recojos no tiene nada que cargar: «Iniciar salida» directo. El paso de la salida (Programada → En ruta
+     → Cerrada) y la carga se recuerdan en el celular durante el día (todavía no hay salidas en el backend).
+   - Si el Administrador ya marcó «Llegó el mueble», la parada dice «El mueble ya está en el taller».
+   - Migraciones: `recojo_resultado`, `recojo_fallido` (estado «Fallido» en el CHECK) y `foto_recojo`.
+   - **Siguiente:** A18 Recepciones (el taller recibe y ve piezas y fotos del recojo) y que el Administrador pueda
+     **reprogramar un recojo fallido** (hoy queda «Fallido» con el aviso, pero no hay pantalla para darle otra fecha).
+8. **Mapa con la ruta y el camión en vivo · solo para el repartidor (28/11):** al Administrador solo le importa que se
+   recogió y se entregó, así que **no se guarda ni se envía la ubicación**.
+   - **Ruta por las calles con OSRM (OpenStreetMap, sin clave)**, dibujada sobre Google Maps: **taller → paradas en orden →
+     taller**, con distancia y tiempo total. Si OSRM no responde, se unen los puntos en línea recta y se dice que es aprox.
+     El servidor público de OSRM es de pruebas (≈1 consulta/s): para producción, uno propio u OpenRouteService.
+   - **El taller** sale del parámetro `taller.direccion`, ubicado con Nominatim (OpenStreetMap) y guardado en el celular.
+   - **El camión** se mueve con el **GPS del celular** solo mientras se ve el mapa y la salida está **En ruta**; flecha con
+     el rumbo, botón «Siguiendo / Seguir» y la **siguiente parada con distancia y hora de llegada** (se recalcula cada
+     minuto o cada 300 m). Créditos «Rutas © OpenStreetMap».
+9. **Pendiente:** backend de las entregas y de las salidas (paradas, cobros `origen = conductor`), paradas por reclamo con datos,
+   funcionamiento **sin señal** con cola de sincronización (CU-D03 a D07) y quién paga el segundo viaje si el cliente no
+   estaba (pendiente con el dueño, prototipo D3/D4).
+
+## U. A18 Taller: recepciones (27/11 · decisiones de Alejandro · reemplaza el «Llegó el mueble» provisional de P/Q)
+1. **Solo «Recibir mueble»** por ahora; «Entregar en el taller» (retiro con cobro del saldo) llega con las entregas.
+2. **Pantalla del Administrador** (`/admin/taller`, menú Despacho › Taller: recepciones). Lista: **Por recibir** (lo recogió el
+   conductor, se lo llevó el Administrador en la visita o lo trae el cliente), **Revisar con el cliente** (detenidos) y
+   **Todavía no llegan** (recojo agendado, fallido o sin agendar).
+3. **Recibir:** 1) **piezas** (sugiere las que contó el conductor; si no coinciden, lo avisa y queda en la bitácora),
+   2) **fotos** al llegar (mínimo el parámetro `recepcion.fotos_minimas` = 1, RG-04; se ven también las del recojo),
+   3) **revisión inicial** «¿El mueble está como se cotizó?» con lo cotizado a la vista.
+   - **Sí, coincide:** el sistema decide como antes: materiales completos → «Listo para producir»; si falta → «Esperando
+     material». Aviso al cliente.
+   - **No, encontré algo distinto:** se escribe qué (obligatorio). El mueble queda en el taller pero el pedido **no pasa a
+     producción** (sigue «Esperando mueble», con la fecha de recepción). Se avisa al cliente que lo llamarán. Cuando hablen,
+     **«Ya hablé con el cliente: continuar»** lo pasa a producción. La recotización por daño oculto (V2) se conecta después.
+4. El pedido guarda **cuántas piezas llegaron** (`pedido.piezas`, el número que usará la carga del conductor al entregar) y
+   la observación. El recojo «Programado» queda «Realizado».
+5. **Ficha (A6b):** el botón «Recibir el mueble» lleva a Recepciones con el pedido elegido; ya no se recibe desde la ficha.
+   **A6:** avisos «Recogido: regístrelo en Recepciones», «Recojo no realizado…» y «Recibido con una observación…».
+6. API: `GET /api/admin/recepciones`, `POST /api/admin/recepciones/:codigo` (datos + fotos), `POST …/:codigo/continuar`. Se
+   quitó `POST /api/admin/pedidos/:codigo/recibir-mueble`. Migración `recepcion`.
+7. **Pendiente:** reprogramar un recojo fallido; que la carga del conductor tome `pedido.piezas` cuando existan las entregas.
+
+## V. Piezas por tipo de mueble (28/11 · idea de Alejandro · reemplaza «solo el número» de T.3)
+1. **Plantillas › «Piezas por tipo de mueble»** (pestaña nueva de A16): el Administrador define las piezas típicas de cada
+   **tipo de mueble** (no por plantilla: las piezas son del mueble, no del servicio). Ej.: Sofá de 3 cuerpos = Estructura × 1 ·
+   Cojín de asiento × 3 · Cojín de respaldo × 3. Sin repetidas (se suman); quitar deja las anteriores inactivas (RG-03) y
+   queda en la bitácora. Un tipo sin piezas aparece como una sola pieza (el mueble).
+2. **Recojo (D3):** el conductor ve la lista sugerida (piezas del tipo × cantidad de muebles; con varios tipos, el nombre
+   lleva el tipo delante). **Marca ✓** lo que tiene, **ajusta la cantidad** y **puede agregar piezas** que no están (varía por
+   pedido). Se guarda la lista del recojo (`pedido_pieza`, momento «recojo»); el total queda en `recojo.piezas`.
+3. **Recepción (A18):** la lista llega marcada como la registró el conductor (o la típica, si el cliente trajo el mueble);
+   el taller la revisa, corrige o agrega y queda la lista de **recepción** (momento «recepcion»; `pedido.piezas` = total). Las
+   dos listas se conservan.
+4. **Carga y entrega (D2/D4 · todavía con datos de ejemplo):** se marca cada línea de la lista de recepción al subirla y al
+   entregarla con el cliente; si falta algo, «Falta alguna» (no sale) o incidencia «Piezas distintas».
+5. API: `GET/PUT /api/admin/plantillas/piezas[/:tipoMuebleId]`; el recojo y la recepción reciben `piezas` como lista
+   `[{ nombre, cantidad, agregada? }]`. Migración `piezas` (tablas `tipo_mueble_pieza` y `pedido_pieza`).
+6. **Listas iniciales (28/11):** el seed (`prisma/seed-solicitud.ts`, `PIEZAS_TIPICAS`) carga las piezas típicas de cada tipo
+   (taller residencial en EE. UU.: estructura, cojines de asiento/respaldo/decorativos, secciones y herrajes del seccional,
+   cabecera/piecera/largueros de la cama, asiento desmontable de la silla…). Solo si el tipo nunca tuvo lista: lo que el
+   Administrador cambie o vacíe en Plantillas no se vuelve a escribir. *Revisar con el dueño* que coincidan con su taller.
+
+## W. Recojo con anticipación y rediseño de la app del repartidor (28/11 · decisiones de Alejandro)
+1. **Anticipación del recojo:** cuando el cliente paga el adelanto y agenda el recojo desde su cuenta (W4), la agenda empieza
+   **desde mañana** (parámetro `recojo.dias_anticipacion_min` = 1, visible en Parámetros). Se valida también en el backend.
+   En la visita, el Administrador puede agendar desde hoy (y está «Me lo llevo ahora»).
+2. **Estado de cada parada:** **Pendiente · Hecha · No se pudo** (con ícono y texto). «En ruta» es solo de la salida
+   (Sin iniciar · En ruta · Terminada): antes, todas las paradas decían «En ruta» al iniciar.
+3. **Sin «Sin cobro»:** un recojo no muestra nada de cobro; solo las entregas dicen «Cobrar $…» o «Pagado».
+4. **«Siguiente parada» solo en rutas que planifica el Administrador** (entregas). Los recojos tienen la hora que eligió el
+   cliente: no hay «Sigue», ni «Ir a la parada», ni distancia a la siguiente; el mapa muestra solo dónde va el camión.
+5. **Avance con concordancia:** «0 de 1 recojo hecho», «1 de 3 paradas hechas».
+6. **Piezas agregadas:** el repartidor puede **quitar** las piezas que él agregó; las de la lista del tipo de mueble se desmarcan.
+7. **Rediseño de la hoja de ruta (TO BE):** tarjeta «Hoy» (cantidad, horario, avance y qué hacer primero), **línea del día
+   por hora** con un punto de estado por parada y, en cada tarjeta pendiente, **Llamar** y **Cómo llegar** directos y el botón
+   «Hacer el recojo / la entrega». Botones de 48 px o más, acciones abajo (pulgar) y estados que no dependen solo del color.
+   El recojo muestra los pasos **Piezas → Fotos → Registrar**, que se marcan al completarse.
+
+## X. El repartidor consulta otros días (28/11 · decisión de Alejandro)
+1. **Filtro en la hoja de ruta:** **Hoy · Mañana · Semana · Fecha**. «Hoy» es donde se trabaja (iniciar, registrar, cerrar el
+   día) y abre por defecto. Los demás son **solo para mirar**: recojos agrupados por día y por hora, con dirección, mueble,
+   franja y las piezas que se esperan; en los días que vienen, **Llamar** y **Cómo llegar**.
+2. **Semana de lunes a domingo**, con «Anterior / Siguiente». Como máximo **7 días** por consulta.
+3. **Hacia atrás, hasta 7 días** (parámetro `conductor.dias_historial`): se ve cómo terminó cada recojo (Hecho, No se pudo o
+   **Sin registrar**). Lo más antiguo lo consulta el Administrador.
+4. **Registrar sigue siendo solo de hoy** (se valida en el backend). Ver con anticipación la dirección y el teléfono del
+   cliente es válido: son recojos que le tocan al mismo repartidor (RG-07). Nunca montos (RG-08).
+
+## Y. Limpieza de pantallas (28/11 · decisiones de Alejandro)
+1. **Mi perfil:** sin el selector Persona / Empresa: parecía que el cliente podía cambiar su tipo. Lo cambia el taller.
+2. **A4 Cotización:** queda solo **Armar cotización**. Se quitan las pestañas «Recotización (V2) tras la revisión»,
+   «Registrar respuesta del cliente» y «Renovar vencida»: eran escenarios del prototipo, no vistas de la misma pantalla.
+   La cotización **vence sola** al pasar la vigencia del parámetro. La V2 por daño oculto queda para la etapa de daño oculto.
+3. **A4 Cotización:** sin el texto del capitoneado y los canales en «Acabado y tela», y sin la sección
+   «¿El cliente está con usted?» (la respuesta en el momento se registra en la visita, en Atender).
+4. **Detalle de la solicitud (cliente):** sin el botón «Cerrar» de abajo; se cierra con la ✕, tocando fuera o con Esc.
+5. **Mi cotización (cliente):** ve **todas** las fotos y videos que envió de cada mueble (la grande y las miniaturas) y la
+   tela como una fila con la muestra de color, el nombre y el color, en vez de un recuadro grande con el texto encima.
+
+## Z. Sin paso «Tela» cuando el servicio no la lleva (28/11 · decisión de Alejandro)
+1. Si **ningún mueble** de la solicitud necesita tela (**Solo cambio de espuma** o **Reparación de estructura**), el paso
+   «Tela» **se salta**: Mueble y fotos → Traslado → Revisar y enviar. La solicitud queda «No lleva tela» sola y el resumen
+   dice «Tela: No lleva (su servicio no la necesita)».
+2. «No lleva tela» **deja de ser una opción** del paso Tela: si el cliente quiere tela nueva, elige «Retapizado».
+3. Si vuelve atrás y cambia a un servicio que sí lleva tela, el paso vuelve con sus 4 opciones.
+4. El backend lo exige en los dos sentidos: «sin tela» solo si ningún mueble la necesita, y entonces siempre.
+
+## AA. Sin «Avisos por correo» (28/11 · decisión de Alejandro · reemplaza E.3)
+1. Se quita la tarjeta **«Avisos por correo»** de Mi perfil y la casilla **«Quiero recibir avisos de mis pedidos por correo»**
+   al crear la cuenta: como funcionalidad no va.
+2. El cliente recibe **todos** los avisos por correo (si tiene correo) y en la campana (RG-05). Ya no hay avisos que se
+   puedan apagar.
+3. La columna `acepta_avisos_correo` queda en la base sin uso (no se borra: RG-03); no hizo falta migración.
+
+## AB. A18 Recepciones: piezas del recojo y daño al recibir (28/11 · decisiones de Alejandro · ajusta U y V)
+1. **Piezas:** si el repartidor las registró al recoger, en el taller **solo se miran** (no se marcan, ni se cambian
+   cantidades, ni se agregan). El conteo válido es el que hizo frente al cliente; la recepción las copia tal cual. Si
+   no hubo lista del recojo (lo trajo el cliente, se lo llevó en la visita), el Administrador las cuenta y puede agregar.
+   El backend rechaza piezas distintas a las del recojo.
+2. **La pregunta es por el estado del mueble:** «¿El mueble está como se cotizó?» → «Sí, como se cotizó» o «No, tiene un
+   daño o algo no cotizado». No es para corregir piezas: lo distinto es un daño o algo que la cotización no consideraba
+   (estructura rota, polilla, resortes vencidos) y lleva a la **recotización (V2)**.
+3. **Fotos solo con daño:** si está como se cotizó, no se piden (ya están las del cliente y las del recojo). Con daño,
+   son obligatorias (parámetro `recepcion.fotos_minimas`) junto con qué se encontró: son la prueba para el cliente.
+4. **Detenido:** el pedido queda en el taller sin pasar a producción, para recotizar con el cliente. Mientras la V2 no
+   exista, se sigue con «Continuar» tras hablar con él. **Pendiente (etapa de daño oculto):** desde aquí se arma la V2;
+   si el cliente la acepta pasa a producción y si la rechaza se cancela con su cargo. El daño que aparece al desarmar
+   (A07, en producción) sigue el mismo camino.
+
+## AC. A13 Salidas del Administrador (29/11 · decisiones de Alejandro · SOLO DISEÑO, datos de ejemplo)
+1. **Por entregar:** solo pedidos **Terminados** cuyo cliente pagó el delivery, agrupados por ciudad, con piezas, saldo y
+   días de espera (alerta pasados `despacho.dias_aviso_terminado`). Los de retiro en el taller no aparecen.
+2. **Varios pedidos a la vez en un trayecto:** el camión es grande, no hay límite de carga; el límite es el horario.
+3. **Sin franja por pedido.** La salida tiene **día, conductor y horario del taller** (parámetros `taller.franja_manana` /
+   `taller.franja_tarde`): **Mañana (9–12) o Tarde (15–17)**; sin «Todo el día» (29/11). A todos los clientes de la salida
+   se les avisa ese rango, que es **solo de referencia** para el cliente: **no limita** cuántos pedidos van ni bloquea
+   nada (sin hora de vuelta al taller ni aviso de «no entra»). El mapa muestra el trayecto (OSRM, como el repartidor) **solo de ida**: taller → entregas en orden, sin la vuelta.
+   **El recorrido se ordena solo por cercanía** (desde el taller, siempre al más cercano) cada vez que se marca o quita un
+   pedido. Si el Administrador mueve uno con las flechas, queda en «orden manual» y puede «Volver a ordenar por cercanía».
+4. **Programar y avisar:** la salida le aparece al repartidor ese día (su hoja de ruta, en el orden planificado) y a cada
+   cliente le llega el aviso (correo + plataforma, con el día y el rango), más un **recordatorio el día anterior**. Sin
+   vista previa del aviso: una barra final con el resumen y «Programar y avisar».
+5. **Una sola vista, sin vigilar confirmaciones (29/11, reemplaza «Programadas»):** como se hace hoy, armar el trayecto y que
+   le aparezca al repartidor. No hay pestaña ni barras de confirmación ni estados en pantalla.
+   - **«No estaré» (versión simple, 29/11):** el cliente solo tiene «Confirmar» o «No estaré»; **no elige fecha** (las
+     salidas son de un solo día y cambian). Si dice «No estaré», su pedido sale de esa salida, vuelve a «Por entregar» y
+     al Administrador le llega un aviso en la campana; lo incluye en la próxima salida que arme. Sin respuesta, se
+     mantiene. Una salida, después de su día y del cierre del repartidor, queda solo como historial.
+   - **Prioridad:** todo pedido que ya estuvo en una salida y no se entregó vuelve con la marca **«Prioridad»** y su motivo
+     (Pidió otra fecha · No se pudo entregar · Salida cancelada · Quitado de una salida). Es una **marca, no un estado
+     del pedido** (sigue «Terminado» en la máquina de estados): va primero en la lista, con borde rojo, y ya viene marcado
+     para la próxima salida.
+   - **Las salidas programadas se ven en una línea** («Programadas: Jue 3 dic · mañana · 3 entregas»). Al tocar una se abre
+     un panel lateral con sus pedidos y solo dos acciones: **Quitar** un pedido o **Cancelar la salida** (con
+     confirmación). En ambos casos los pedidos vuelven a «Por entregar» y se avisa a los clientes. Una salida deja de
+     verse cuando el repartidor cierra el día (D08), o antes si se cancela o se quitan todos sus pedidos.
+   - **En ruta:** desde que el repartidor inicia el recorrido, la salida se marca «En ruta» y el panel queda **solo para
+     ver** (sin Quitar ni Cancelar: los muebles ya van en el camión). Lo que no se entregue vuelve a «Por entregar» como
+     prioridad al cerrar el día. (Si el repartidor olvida cerrar el día: no se agrega un aviso por ahora.)
+6. **Sin salidas en domingo:** el taller atiende de lunes a sábado. Si se elige un domingo, el día pasa solo al lunes y se
+   avisa («Los domingos no hay salidas: se pasó al lunes…»); el día propuesto nunca es domingo. Feriados: pendiente.
+7. **App del repartidor (D1 Mapa):** la ruta también es **solo de ida** y el mapa ocupa casi toda la pantalla (sin el filtro
+   de días ni la tarjeta «Hoy» mientras se ve el mapa). Al terminar todas las paradas aparece **«Volver al taller»**, que
+   abre la navegación de Google Maps (la vuelta no se dibuja). Reemplaza «taller → paradas → taller» de T.8.
+8. **Backend (29/11):** tablas `salida` (Programada → En ruta → Cerrada · Cancelada) y `salida_pedido` (orden del
+   recorrido; Asignado · Quitado con su motivo · Entregado · No entregado; nada se borra) y la marca `pedido.prioridad_entrega`
+   (migración `20261129100000_salidas`; un pedido va en una sola salida activa, lo garantiza un índice único parcial).
+   - `GET /api/admin/salidas`: por entregar (Terminado + delivery, sin salida activa; pueblo, piezas de A18, saldo, días
+     desde que se terminó, prioridad), salidas programadas o en ruta, conductores activos y el rango de cada horario.
+   - `POST /api/admin/salidas` (programar), `POST /:codigo/quitar` y `POST /:codigo/cancelar` (solo «Programada»).
+     Validan día (desde mañana, nunca domingo), horario, conductor y que cada pedido esté «Terminado» con delivery.
+     Avisos al cliente `entrega_programada` / `entrega_reprogramada` (obligatorios) y bitácora en todo.
+   - Repartidor: `GET /api/conductor/ruta` trae primero las **entregas** de su salida de hoy (orden planificado, saldo a
+     cobrar, piezas y lista de A18) y luego los recojos; `POST /api/conductor/salida/iniciar` la pasa a «En ruta».
+   - El pueblo se toma de la ciudad; si Google guardó ahí «Nueva Jersey 07114», se toma de la dirección («Newark»).
+9. **Pendiente:** registrar la entrega en el backend (D4: piezas, foto, cobro, firma; pedido → Entregado), el cierre del
+   día (D08: Cerrada y lo no entregado vuelve como prioridad «No se pudo entregar»), la respuesta del cliente en W7
+   («No estaré» → vuelve como prioridad «Pidió otra fecha») y el recordatorio del día anterior (tarea programada).
+
+## AD. «No estaré» del cliente y entrega sin firma (29/11 · decisiones de Alejandro)
+1. **«No estaré» (W7, en Mis pedidos):** en la ficha del pedido que tiene una entrega programada, la tarjeta «Fecha y hora de
+   la entrega» muestra el día y el horario de referencia y un solo botón **«No estaré»** (sin «Confirmar»: sin respuesta, la
+   entrega se mantiene). Pide confirmación y un motivo opcional. El pedido sale de la salida y vuelve a «Por entregar» como
+   prioridad «Pidió otra fecha»; el Administrador recibe un aviso en la campana (`despacho_no_estara`). Si era el último
+   pedido, la salida se cancela. Se puede hasta **24 h antes** del inicio del horario (parámetro `entrega.horas_confirmar`)
+   y mientras el camión no salió; después, «llame al taller». `POST /api/solicitudes/pedidos/:codigo/no-estare`.
+2. **Registrar la entrega (D4, lo hace el repartidor) — SIN FIRMA (cambia lo que dice CU-D06):** 1) piezas que recibe el
+   cliente (la lista que confirmó el taller), 2) **foto del mueble entregado** (mínimo 1: es la prueba de la entrega),
+   3) cobro del saldo si hay (Efectivo · Cheque · Zelle con foto de la captura; queda «Por confirmar» para A5, origen
+   `conductor`). El pedido pasa por la máquina de estados: al iniciar el recorrido **Terminado → En reparto**; al entregar
+   **→ Entregado** (aviso al cliente «Pedido entregado»). Con observación (piezas distintas, rechaza una pieza) se entrega
+   igual y queda anotada. **No se pudo** (cliente ausente, dirección incorrecta): **→ Terminado** y vuelve a «Por entregar»
+   como prioridad «No se pudo entregar», con aviso al cliente y al Administrador. `POST /api/conductor/entregas/:id`.
+   Migración `20261129120000_entrega` (fotos y piezas de tipo «entrega»; resultado en `salida_pedido`).
+3. **Pendiente:** comprobante final y «Cerrado» con saldo 0 (C13) y el recordatorio del día anterior (tarea programada).
+
+## AE. Sacar de la ruta y cerrar el día en el servidor (29/11 · decisión de Alejandro)
+1. **Sacar de la ruta (D2b):** si al cargar falta una pieza, el repartidor saca ese pedido (no hay entregas parciales). Ahora
+   se guarda en el servidor: la parada queda «Quitado» con motivo «Faltan piezas», el pedido vuelve a «Terminado» si ya iba
+   «En reparto» y a «Por entregar» como prioridad «No se pudo entregar»; aviso al Administrador y al cliente.
+   `POST /api/conductor/entregas/:id/sacar`.
+2. **Cerrar el día (D5/D08):** «Volví al taller: cerrar el día» exige que todas sus entregas estén registradas o sacadas. Sus
+   salidas de hoy pasan a **«Cerrada»** (con la hora) y dejan de verse en «Programadas» (A13). Al Administrador le llega el
+   resumen: entregas hechas, sin entregar y lo cobrado por medio (todo «Por confirmar» en Pagos). Bitácora.
+   `POST /api/conductor/salida/cerrar`.
+3. **Queda solo en el celular:** la marca de «cargué las piezas» de cada pedido (D2), que es una revisión del repartidor
+   antes de salir; lo que importa (sacar un pedido) ya llega al servidor.
+
+## AF. Mapa del repartidor a pantalla completa, sin Google Maps (30/11 · decisiones de Alejandro)
+1. **Sin salir de la app:** se quita «Cómo llegar» (abría Google Maps) de la hoja de ruta, del detalle de la parada, de la
+   consulta de otros días y de «Volver al taller». En su lugar, **«Ver en el mapa»** abre el mapa de la app.
+2. **Mapa a pantalla completa** (`/conductor/mapa`): arriba una **flecha ←** para volver a la hoja de ruta; abajo una tarjeta
+   con la parada elegida (cliente, dirección, hora, mueble), **Llamar** y la acción que toca (Iniciar el recorrido, Validar
+   la carga, Hacer el recojo/la entrega o Ver detalle). Con el recorrido iniciado, el camión se mueve con el GPS y dice cuánto
+   falta y a qué hora llega.
+3. **Recojo ≠ reparto:** un **recojo** es un solo viaje a una casa: el mapa dibuja solo la ruta hasta esa casa. Si el día tiene
+   varios recojos, «Mapa» los muestra como **pines sueltos** (no es un recorrido) y al elegir uno se dibuja su ruta. El
+   **reparto** (entregas) mantiene el recorrido planificado taller → parada 1 → parada 2…
+4. **Volver al taller:** el mapa muestra el taller y dónde va el camión, con «Volví al taller: cerrar el día».
+5. Lo que se pierde: la guía por voz paso a paso de Google Maps (decisión aceptada: el repartidor conoce la zona).
+
+## AG. Después de registrar una parada, de vuelta a la hoja de ruta (30/11 · decisión de Alejandro)
+Al registrar un recojo o una entrega (o que no se pudo), la app **vuelve sola a la hoja de ruta** y muestra arriba un aviso
+verde («Recojo registrado · Grace Lee · 3 piezas y 1 foto: el mueble va al taller») o ámbar si no se pudo. El aviso se
+cierra con la ✕ o solo a los 8 s y no vuelve a salir al recargar. Ya no se queda en el detalle con la pantalla vacía.
+
+## AH. Detalle de una parada hecha: lo que registró el repartidor, solo lectura (30/11 · decisión de Alejandro)
+«Ver detalle» de una parada «Hecha» muestra lo que marcó el repartidor al registrarla, sin poder cambiar nada: la hora y
+quién; cuántas piezas y fotos (y en una entrega, lo cobrado y el medio); la **lista de piezas** (las agregadas marcadas
+«agregada»); las **fotos** (al tocarlas se ven en grande); y la observación. Si no se pudo: qué pasó y su detalle. La ruta
+del repartidor ahora trae las fotos (enlace temporal) y, en las entregas, la lista y el cobro.
+Una vez «Hecha», la parada ya no muestra «Ver en el mapa», «Llamar» ni «Volver a la hoja de ruta» (se vuelve con la flecha).
+
+## AI. Fin del día del repartidor: sin botones de regreso al taller (30/11 · decisión de Alejandro)
+Se quitan «Volver al taller (ver en el mapa)» y el modo «taller» del mapa: el repartidor sabe volver. El cierre (CU-D07)
+queda **solo para el reparto**, porque su fin es entregar cuentas (lo cobrado en efectivo/cheque y lo que no se entregó):
+aparece «Volví al taller: entregar lo cobrado» recién cuando todas las entregas están registradas. Un día de **solo
+recojos** no tiene cierre: al hacer el último, el día se ve «Terminada» con la nota «deje los muebles en el taller»
+(el Administrador los recibe en Recepciones).
+
+## AJ. El repartidor ve sus entregas de otros días (30/11 · reporte de Alejandro)
+Una salida programada para mañana no se veía en la app del repartidor: «Hoy» solo muestra el día y «Mañana / Semana /
+Fecha» solo leían recojos. Ahora esas vistas traen también las **entregas de sus salidas** (Programada, En ruta o
+Cerrada; la cancelada no), primero en cada día y en el orden que planificó el Administrador, con el saldo a cobrar y
+«Piezas que lleva». Sigue siendo **solo consulta**: la entrega se registra el día de la salida, desde «Hoy».
+
+## AK. Acciones del día solo en la hoja de ruta (01/12 · decisión de Alejandro)
+Regla: lo que cambia **todo el día** (validar la carga, iniciar el recorrido, volví al taller) va **solo en la hoja de
+ruta**; el detalle de una parada y la tarjeta del mapa tienen solo lo de **esa parada** (hacer el recojo o la entrega,
+llamar, ver en el mapa, ver detalle). Antes de iniciar, el detalle es solo para mirar, sin botones abajo, con la línea
+«Primero valide la carga desde la hoja de ruta» o «Inicie el recorrido desde la hoja de ruta». Tampoco tiene «Volver a
+la hoja de ruta»: para eso está la flecha. Evita iniciar la salida sin querer al entrar solo a mirar una parada.
+El detalle de una parada «Hecha» tampoco tiene «Siguiente: parada N»: a la siguiente se va desde la hoja de ruta.
+
+## AL. El repartidor no adjunta foto del pago (01/12 · decisión de Alejandro · validar con el asesor: cambia CU-D06)
+Al registrar la entrega, el repartidor solo elige **cómo pagó** (efectivo, cheque o Zelle): sin foto del cheque ni
+captura del Zelle, y sin los textos de ayuda debajo de cada medio. Motivo: el efectivo y el cheque se entregan en mano al
+Administrador, y el Zelle lo confirma él contra el banco; la captura no prueba nada y trababa la entrega. El cobro sigue
+«Por confirmar» hasta que el Administrador lo confirma. Se mantiene la **foto del mueble entregado** (prueba de la
+entrega). No cambia el pago que **informa el cliente** desde su cuenta (ahí sigue el comprobante).
+
+## AM. Hoja de ruta por tipo y avisos del repartidor (01/12 · decisión de Alejandro)
+- **Pestañas «Entregas (n)» y «Recojos (n)»** en el lugar y con el estilo de «Lista / Mapa», **siempre visibles** (una
+  pestaña sin paradas dice «Hoy no tiene recojos/entregas»). Cada una con su flujo:
+  Entregas = validar la carga → en el orden de la ruta → al final «Volví al taller: entregar lo cobrado» (el cierre es del
+  reparto; si faltan recojos, lo dice). Recojos = por hora, cada uno con «Hacer el recojo». El mapa pasa a ser un botón «Ver en el mapa» en cada pestaña (abre el de ese tipo).
+- **Campana del repartidor** (cabecera, con el número sin leer) y su página «Avisos». Solo en la plataforma, sin correo,
+  y solo lo que le cambia el trabajo: **nueva salida asignada**, **cambios en su salida** (pedido quitado, salida
+  cancelada, «No estaré» del cliente) y **recojo nuevo** (el cliente lo agenda solo; va a todos los conductores, porque
+  el recojo no tiene conductor asignado). Al tocar un aviso se marca leído y abre ese día. No se hizo el recordatorio
+  diario (necesita tarea programada); reprogramar o cancelar un recojo todavía no existe en el sistema.
+
+## AN. La ficha del pedido refleja la entrega (01/12 · reporte de Alejandro)
+- **Traslado:** la línea de la entrega sale de su salida: «Programada / En ruta» (día y horario), «Entregada» (fecha y
+  quién la registró), «No se pudo» (vuelve a «Por entregar») o «Por reprogramar» (se sacó de la salida).
+- **Trabajo:** «Mueble en el taller» cambia a «En el camión» (en reparto) y a «Entregado el …».
+- **Pagos:** lo que cobró el repartidor («Por confirmar») ya no se muestra como «al entregar · Pendiente»; la acción pasa
+  de «Registrar pago» a «Confirmar pago». En Pedidos, el aviso dice «Pago por confirmar» en vez de «Debe $…».
+- La ficha se vuelve a cargar sola al volver a la pestaña y cada minuto.
+- La hoja de ruta del repartidor sigue mostrando el día después de cerrarlo (antes quedaba vacía): «Terminada».
+
+## AO. El pedido pasa solo a «Cerrado» (01/12 · decisión de Alejandro · parte de C13)
+Regla: **Entregado + saldo $0 + nada «Por confirmar» → Cerrado**, sin botón. Se revisa en los momentos en que puede
+cumplirse: al registrar la entrega (si ya estaba pagado), al confirmar un pago en A5, al registrar un pago manual y al
+pagar con tarjeta. Pasa por la máquina de estados (historial «Entregado y pagado en su totalidad» y bitácora) y el
+cliente recibe «Pedido completo» (tipo `pedido_cerrado`). Un pedido cerrado va al Historial, ya no recibe pagos y cuenta
+como pedido con historial para el adelanto del cliente (0 %). Los entregados de antes de esta regla se cierran al abrir
+Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente para después: el comprobante final en PDF
+(C13) y las fotos para archivar (H03).
+
+## AP. «Lo llevo y lo recojo yo»: sin turnos, en el horario de atención (02/12 · decisión de Alejandro)
+- **Sin turnos para dejar ni retirar el mueble** (son minutos y lo recibe cualquiera del taller). El horario de atención
+  es el de **Parámetros › Horario de citas** (mañana y tarde): no hay un parámetro aparte.
+- **Traslado (W2):** «Tráigalo al taller cuando acepte la cotización, en el horario de atención. Cuando esté listo, le
+  avisamos para que lo retire.» Mis pedidos muestra la dirección del taller y ese horario.
+- **Dejarlo:** igual que antes, el Administrador lo registra en Taller › Recepciones.
+- **Retirarlo:** al terminar el trabajo, el pedido pasa solo de «Terminado» a **«Listo para retiro»** y el cliente recibe
+  «Puede retirarlo en el taller (dirección) en el horario de atención: …». En la ficha, el Administrador marca
+  **«Entregado en el taller»** → «Entregado»; si paga el saldo en ese momento se registra en Pagos, y con todo pagado el
+  pedido se cierra solo (AO).
+
+## AQ. Pagos del cliente: fraccionados, con tarjeta o Zelle (02/12 · decisión de Alejandro con el Administrador · validar con el asesor: cambia CU-C12)
+- **Regla:** registra el pago quien recibe el dinero. Tarjeta en línea → confirmado al instante (pasarela). Zelle desde
+  su casa → el cliente lo informa con **captura obligatoria** → «Por confirmar» → el Administrador lo confirma o rechaza
+  al verlo en el banco. Efectivo o cheque → en persona al recibir o retirar: lo registra el Administrador (confirmado) o
+  el repartidor («Por confirmar», AL).
+- **Pagos fraccionados, sin mínimo** («son flexibles», Administrador): el cliente elige cuánto paga ahora (viene con todo
+  lo que falta; máximo, lo que debe sin contar lo «Por confirmar»), y el resto lo paga después o al recibir/retirar.
+  No se usa el 40 % como mínimo: el adelanto es la garantía antes de empezar, no una regla del saldo. Si después hay
+  pagos muy chicos con tarjeta, se agrega un mínimo fijo como parámetro.
+- **Pantalla W5:** «¿Cuánto quiere pagar ahora?» + Tarjeta o Zelle. Se quitaron «Cuenta bancaria (ACH)» (no existía),
+  «Cheque con foto» y el detalle de Efectivo; queda una línea: «También puede pagar en efectivo o cheque al retirarlo en
+  el taller / al recibirlo, al repartidor».
+- **«En curso» (W6a):** un pedido «Entregado» con saldo sigue ahí («Ya lo retiró. Le falta pagar $X» + «Pagar el saldo»,
+  o «su último pago está en revisión»); al quedar pagado se cierra solo (AO) y sale de «En curso».
+- Pendiente: el correo o teléfono real de Zelle de Garwood (hoy dice «[correo o teléfono Zelle]»).
+
+## AR. Limpieza de Mis pedidos y Pagos (02/12 · lista de Alejandro)
+- **«Solicitar cancelación»** ya no aparece desde que el trabajo terminó (Terminado, En reparto, Listo para retiro,
+  Entregado). Antes sigue igual; como la solicitud en línea (C15) no existe, dice «Avísenos en el taller: calculamos el
+  cargo con usted».
+- **Sin teléfono del taller ni «llámenos»** en ninguna pantalla ni mensaje al cliente (se quitó «Llamar al taller ·
+  (908) 555-0110»): las salidas son «envíe una nueva solicitud», «escríbalas al responder» o «puede pagarlo en el taller».
+- **Registrar pago (A5):** sin los campos «Concepto» (lo decide el sistema: adelanto o saldo) ni «Referencia».
+
+## AT. Las piezas se validan antes de salir, no en la casa del cliente (02/12 · decisión de Alejandro)
+- **Validar la carga (D2):** el repartidor marca **cada pieza de cada pedido** al subirla (la lista que confirmó el taller
+  al recibir el mueble), con el avance «Subidas 2 de 4». La ruta de entregas empieza solo con **todos los pedidos
+  cargados o sacados** («Falta alguna» → sacar de la ruta). Al iniciar, lo cargado de cada pedido queda en la bitácora
+  de la salida (`salida_iniciada` → `carga`).
+- **En la entrega (D4):** ya no se revisa pieza por pieza; la lista se ve solo como referencia y basta con un toque:
+  «El cliente recibió las N piezas». Si algo no cuadra, «Registrar incidencia». Luego la foto (prueba) y el cobro.
+- Los recojos no cambian: el camión sale vacío y las piezas se cuentan al recoger.
+
+## AU. Los recojos no dependen de la carga ni de «Iniciar» (02/12 · decisión de Alejandro)
+- El día tenía un solo estado (Sin iniciar → En ruta → Terminada) y «Hacer el recojo» esperaba «En ruta»; con entregas
+  eso obligaba a validar la carga antes de un recojo que no tiene nada que cargar. Ahora cada flujo va por su lado:
+  **entregas** = validar la carga → iniciar salida → hacer la entrega (sin cambios); **recojos** = cada uno se puede
+  hacer **siempre en su día**, sin carga ni «Iniciar» (el servidor ya lo permitía: solo exige que sea de hoy).
+- Se quita «Iniciar el recorrido» de los días de solo recojos (reemplaza lo dicho en AK) y el aviso «Para empezar,
+  valide la carga en "Entregas"» de la pestaña Recojos. En Recojos, abajo: «Ir a [cliente] · hora» al próximo pendiente.
+- El GPS del mapa («Faltan X mi») se enciende con el reparto en ruta o al abrir el viaje a un recojo.
+
+## AV. Mis pedidos · Anteriores con datos reales (05/12 · CU-H06)
+- **Qué muestra:** los pedidos del cliente **Cerrados** (entregados y pagados) y **Cancelados**
+  (`GET /api/solicitudes/pedidos/anteriores`, solo rol Cliente y solo los suyos, RG-07). Un «Entregado» con saldo sigue
+  en «En curso» (AQ) hasta cerrarse solo (AO).
+- **Tarjeta:** código · servicio, muebles, fecha de entrega (o de cancelación), telas, piezas, plazo de reclamo, estado
+  y total pagado con sus medios; fotos de antes (la de su solicitud) y después (la del mueble entregado), si existen.
+- **Panel:** qué se hizo (actividades de la cotización), tela y yardas, piezas, traslado, tiempo total, «Cómo fue su
+  pedido» (pasos del historial en palabras del cliente), pagos confirmados con su recibo, documentos (recibos y
+  comprobante final; los PDF siguen pendientes, C13) y reclamos.
+- **Reclamo:** hasta `reclamo.plazo_dias` (7) días desde la entrega; con el plazo abierto aparece «Reportar un
+  problema» (el módulo de reclamos A19 todavía no existe). Cancelado: no aplica.
+- Búsqueda, filtros (mueble, servicio y año, con opciones sacadas de sus pedidos) y orden, como en el prototipo.
+  Nunca costos, márgenes ni precio sugerido (RG-08).
+
+## AW. «Repetir trabajo» del cliente (05/12 · CU-H05 · decisión de Alejandro)
+- Desde un pedido de «Anteriores», «Repetir trabajo» abre «Nueva solicitud» (`/cliente/solicitud?repetir=PED-XXXX`)
+  **precargada** con lo vigente de ese pedido: tipo de mueble y cantidad, servicio, acabado, medidas, telas usadas (si
+  siguen activas en el catálogo → «Elegir del catálogo», sin cita; si la trajo o no llevaba, igual que antes) y traslado
+  con su dirección guardada. El cliente cambia lo que quiera. Los precios no se copian: se cotiza con los de hoy.
+- Arriba, un recuadro «Basado en su pedido PED-XXXX» con las fotos de antes y después, **solo de referencia**.
+- **Las fotos no se reutilizan:** la solicitud pide, como siempre, fotos de cómo está el mueble hoy (la cotización
+  depende del estado actual).
+
+## AX. W9 Reclamos del cliente: diseño (05/12 · rediseñado el mismo día · solo pantalla, sin backend)
+- **Una columna y una tarea a la vez** (cómodo en el celular), en tres vistas con la dirección propia:
+  1. **Lista:** «Puede reportar» (sus pedidos **reales** de Anteriores dentro del plazo de 7 días, cada uno con foto,
+     plazo y «Reportar un problema») y «Sus reclamos» (tarjetas con estado y qué sigue). Sin reclamos de ejemplo a la
+     vista: «Ver un ejemplo» los carga solo para mostrar el diseño.
+  2. **Reportar** (`?nuevo=PED-XXXX`): 1 ¿Qué pedido? (tarjetas con foto) · 2 ¿Qué pasó? (Costura o tela · Falta una
+     pieza · Daño en el traslado · Otro, botones de 52 px) · 3 Cuéntenos (obligatorio) · 4 Fotos (recomendado) ·
+     Enviar. En el celular los botones quedan fijos abajo.
+  3. **Detalle** (`?ver=REC-XXXX`): primero la **respuesta del taller** («Lo arreglamos»: qué haremos, costo, recojo y
+     devolución · o el motivo si no procede · o «Lo estamos revisando»), luego «En qué va» (línea vertical) y «Lo que
+     nos envió».
+- «Reportar un problema» en Anteriores abre directo el paso de reportar con ese pedido. Sin teléfono (AR).
+- Clases con prefijo `rcl-` (el prefijo `rc-` es de Recepciones y los estilos son globales).
+- Falta el módulo A19: guardar, revisar, reposición (OT) y parada de recojo por reclamo.
+
+## AY. A12 Historial del Administrador (05/12 · CU-H04, H07)
+- **Trabajos (datos reales):** los pedidos **Cerrados y Cancelados de todos los clientes** (`GET /api/admin/historial`,
+  solo Administrador), con el mismo contenido que ve el cliente en Anteriores más quién es el cliente (nombre, teléfono,
+  ciudad). Sin costos internos (RG-08).
+- **Búsqueda en una sola barra** (H04): cliente, teléfono (por dígitos), mueble, tela o código, sin tildes ni
+  mayúsculas; filtros por mueble, servicio, fecha (últimos 3 meses · este año · años anteriores) y estado; orden.
+- **Ficha al costado:** antes / después, cliente, tela, entrega y tiempo, piezas y traslado, total y medios, qué se
+  hizo, «Lo que pasó» (se arma solo) y pagos con recibo; «Abrir la ficha del pedido».
+- **Folders en papel (H07): solo diseño** (escanear la orden + datos mínimos + avance). Falta la tabla
+  `folder_digitalizado` y que esos trabajos aparezcan en la búsqueda como «Folder».
+
+## AZ. A17 Clientes: pantalla aparte, diseño (05/12 · CU-H01, H02 · sin backend todavía)
+- Se mantiene como pantalla propia: es la vista **por persona** (Historial es por trabajo y Pedidos por pedido en curso)
+  y cubre H01 (registrar) y H02 (actualizar o desactivar).
+- **Lista:** búsqueda por nombre, teléfono (dígitos) o correo y filtros Todos · Con saldo · Con pedidos en curso ·
+  Inactivos; cada cliente muestra cuántos pedidos tiene en curso y cuánto debe.
+- **Expediente:** cabecera (cliente desde, por dónde se registró, Editar datos / Desactivar) · cifras (en curso,
+  trabajos terminados, saldo y lo «por confirmar») · contacto y direcciones · pedidos y solicitudes como **enlaces** a sus
+  pantallas (no se copian) · adelanto sugerido de su próxima cotización · estado de cuenta (total, pagado, saldo y
+  movimientos; sin costos internos).
+- **Desactivar** pide motivo y no se permite con pedidos en curso (RG-03: nada se borra). **Registrar cliente**
+  (llamada o visita): nombres y apellidos, teléfono de EE. UU., correo y dirección opcionales; con correo le llega la
+  invitación; avisa si el teléfono o el correo ya existen. Sin selector Persona/Empresa (decisión Y).
+- **Rediseño (05/12):** la lista pasa a una **tabla a todo el ancho** con pestañas Activos · Con saldo · En curso ·
+  Inactivos (cada una con su número), búsqueda y orden (nombre, saldo, más reciente), para comparar clientes de un
+  vistazo. El expediente se abre en un **panel lateral** con pestañas Resumen · Pedidos · Pagos, así no se pierde la
+  lista. «Desactivar cliente» queda **aparte, al final** (lejos de «Editar datos») para evitar errores. «Nuevo cliente»
+  se abre en el mismo panel y avisa al escribir si el teléfono o el correo ya existen. En celular la tabla se vuelve
+  lista y el panel ocupa toda la pantalla.
+- **Backend conectado (05/12):** `GET /api/admin/clientes/todos` (tabla) y `/:id` (expediente), `POST /` (registrar),
+  `PATCH /:id` (editar), `POST /:id/desactivar` y `/:id/reactivar`. Solo el Administrador; todo queda en la bitácora.
+  - El saldo suma los pedidos no cancelados (total − pagos confirmados), igual que Pagos; sin costos internos (RG-08).
+  - **Registrar:** el mismo registro de A3; nombres y apellidos por separado; no se repite ni el teléfono ni el correo; con
+    correo se le crea la cuenta y le llega la invitación; la dirección queda como principal; «¿Cómo nos contactó?»
+    (teléfono o taller).
+  - **Editar:** nombres, apellidos y teléfono. El correo **no** se cambia aquí: con él entra a su cuenta y lo cambia el
+    cliente desde Mi perfil (E.1.4).
+  - **Desactivar:** motivo obligatorio (se guarda en la bitácora; no hace falta migración) y bloqueado con pedidos en
+    curso. Inactivo, **ya no puede entrar a su cuenta** y su sesión abierta deja de renovarse; reactivado, vuelve a entrar.
+- Pendiente: agregar correo a un cliente que se registró sin él (hoy solo desde una solicitud nueva) y editar direcciones
+  desde el expediente.
+
+## AS. Usuarios y seguridad: sin «Dispositivo» (02/12 · decisión de Alejandro)
+Se quita el campo «Dispositivo» (Computadora / Celular / Tablet) de «Crear usuario», de la edición del usuario y de la
+tabla: no cambia nada en el sistema (cada rol ya abre su vista: el taller y el repartidor en la app del personal). La
+columna `usuario.dispositivo` queda en la base, opcional, con los datos que ya tenía (sin migración).
+
 ## F. Pendientes por confirmar con el dueño (vía Alejandro)
 - Duración real de la cita para ver telas (prototipo: 30 min).
 - Límite de distancia para la visita a domicilio gratuita.
 - Tarifas reales de transporte por tamaño de carga.
-- Qué pasa si la tela que trae el cliente no alcanza (propuesta: recotización V2).
+- **Tela que se arruina o no alcanza durante el trabajo (pendiente, 26/11; ver S.8).** Por la trayectoria de la empresa es
+  raro, así que no se registra en el taller: el tapicero pausa con **«Espera de tela»** (ya existe). Falta decidir:
+  - **Quién paga.** Propuesta: la empresa, si la tela es suya y se dañó en el taller o se midió mal (el precio aceptado
+    solo cambia por daño oculto, V2); el proveedor, si vino fallada; si la tela es **del cliente** y no alcanza, el
+    cliente trae más (antes se había propuesto recotizar con V2: decidir). Si la del cliente **se daña en el taller**:
+    ¿la empresa la repone o compensa?
+  - **Pedir tela extra para un pedido.** Hoy la tela se encarga **solo al generarse el pedido**; desde que el taller ya
+    no registra la tela, el Administrador **no puede pedir más desde el sistema**. Propuesta: un botón «Pedir más tela
+    para este pedido» (tela y yardas) en la **ficha del pedido** o en **Reponer**; el encargo extra deja registrado el
+    costo del error para la evaluación (A11). Mientras tanto se resuelve por fuera del sistema, con la orden en pausa.
 - Si "¿Qué tela busca?" es obligatorio u opcional (y si "¿Qué tela trae?" es opcional).
 - Fotos y códigos reales de las telas: están en los libros del dueño; por ahora el catálogo usa datos de prueba.
 

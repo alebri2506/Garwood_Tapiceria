@@ -23,51 +23,62 @@ model Rol {
 }
 
 model Usuario {
-  id                     Int                    @id @default(autoincrement())
-  clienteId              Int?                   @unique @map("cliente_id")
-  rolId                  Int                    @map("rol_id")
+  id                     Int                     @id @default(autoincrement())
+  clienteId              Int?                    @unique @map("cliente_id")
+  rolId                  Int                     @map("rol_id")
   // No se puede cambiar: identifica a la persona en la bitácora (decisiones D.1.4).
-  nombreUsuario          String                 @unique @map("nombre_usuario") @db.VarChar(120)
+  nombreUsuario          String                  @unique @map("nombre_usuario") @db.VarChar(120)
   // Nombre visible del personal (A20). Los clientes usan el nombre de su ficha de cliente.
-  nombre                 String?                @db.VarChar(80)
+  nombre                 String?                 @db.VarChar(80)
   // Con él se entra y se recupera la contraseña (CU-S02). Obligatorio para todo el personal (decisiones D.1.2, 10/11):
   // esa regla se valida en el backend. Queda opcional en la base por las cuentas antiguas sin correo, que lo completan
   // al editarlas en A20.
-  email                  String?                @unique @db.VarChar(160)
-  contrasenaHash         String                 @map("contrasena_hash")
+  email                  String?                 @unique @db.VarChar(160)
+  contrasenaHash         String                  @map("contrasena_hash")
   // Computadora | Celular | Tablet (solo informativo, decisiones D.1.7).
-  dispositivo            String?                @db.VarChar(20)
-  activo                 Boolean                @default(true)
+  dispositivo            String?                 @db.VarChar(20)
+  activo                 Boolean                 @default(true)
   // Bloqueo por intentos fallidos (CU-S01).
-  intentosFallidos       Int                    @default(0) @map("intentos_fallidos")
-  bloqueadoHasta         DateTime?              @map("bloqueado_hasta") @db.Timestamptz
+  intentosFallidos       Int                     @default(0) @map("intentos_fallidos")
+  bloqueadoHasta         DateTime?               @map("bloqueado_hasta") @db.Timestamptz
   // Contraseña temporal dada por el Administrador: se cambia en el primer ingreso (D.1.3).
-  debeCambiarContrasena  Boolean                @default(false) @map("debe_cambiar_contrasena")
+  debeCambiarContrasena  Boolean                 @default(false) @map("debe_cambiar_contrasena")
   // Sube al desactivar, cambiar el rol o la contraseña; una sesión con un número viejo ya no se renueva (D.1.6).
-  versionSesion          Int                    @default(0) @map("version_sesion")
-  fechaCreacion          DateTime               @default(now()) @map("fecha_creacion") @db.Timestamptz
-  rol                    Rol                    @relation(fields: [rolId], references: [id])
-  cliente                Cliente?               @relation(fields: [clienteId], references: [id])
+  versionSesion          Int                     @default(0) @map("version_sesion")
+  fechaCreacion          DateTime                @default(now()) @map("fecha_creacion") @db.Timestamptz
+  rol                    Rol                     @relation(fields: [rolId], references: [id])
+  cliente                Cliente?                @relation(fields: [clienteId], references: [id])
   tokens                 TokenRecuperacion[]
   cambiosCorreo          CambioCorreo[]
   bitacora               Bitacora[]
   solicitudes            Solicitud[]
-  descartadas            Solicitud[]            @relation("SolicitudDescartadaPor")
+  descartadas            Solicitud[]             @relation("SolicitudDescartadaPor")
   notificaciones         Notificacion[]
   citas                  Cita[]
-  parametrosModificados  Parametro[]            @relation("ParametroModificadoPor")
+  parametrosModificados  Parametro[]             @relation("ParametroModificadoPor")
   cambiosParametro       ParametroHistorial[]
   movimientos            MovimientoInventario[]
-  compras                Compra[]               @relation("CompraRegistradaPor")
-  comprasRecibidas       Compra[]               @relation("CompraRecibidaPor")
+  compras                Compra[]                @relation("CompraRegistradaPor")
+  comprasRecibidas       Compra[]                @relation("CompraRecibidaPor")
   conteos                Conteo[]
   plantillas             Plantilla[]
-  cotizaciones           Cotizacion[]           @relation("CotizacionCreadaPor")
-  cotizacionesPublicadas Cotizacion[]           @relation("CotizacionPublicadaPor")
-  pagosRegistrados       Pago[]                 @relation("PagoRegistradoPor")
-  pagosRevisados         Pago[]                 @relation("PagoRevisadoPor")
-  pagosAnulados          Pago[]                 @relation("PagoAnuladoPor")
-  recojosRegistrados     Recojo[]
+  cotizaciones           Cotizacion[]            @relation("CotizacionCreadaPor")
+  cotizacionesPublicadas Cotizacion[]            @relation("CotizacionPublicadaPor")
+  pagosRegistrados       Pago[]                  @relation("PagoRegistradoPor")
+  pagosRevisados         Pago[]                  @relation("PagoRevisadoPor")
+  pagosAnulados          Pago[]                  @relation("PagoAnuladoPor")
+  cambiosEstadoPedido    HistorialEstadoPedido[]
+  actividadesHechas      OtActividad[]
+  pausasHechas           PausaOt[]               @relation("PausaPausadaPor")
+  pausasReanudadas       PausaOt[]               @relation("PausaReanudadaPor")
+  mermasRegistradas      MermaPedido[]
+  materialesRegistrados  OtActividadMaterial[]
+  fotosPedido            FotoPedido[]
+  recojosRegistrados     Recojo[]                @relation("RecojoRegistrador")
+  recojosHechos          Recojo[]                @relation("RecojoConductor")
+  piezasRegistradas      PedidoPieza[]
+  salidasCreadas         Salida[]                @relation("SalidaCreadaPor")
+  salidasConducidas      Salida[]                @relation("SalidaConductor")
 
   @@map("usuario")
 }
@@ -198,17 +209,18 @@ model ParametroHistorial {
 // Una solicitud puede traer varios muebles (diseño W2): cada uno con su servicio, fotos y telas.
 
 model TipoMueble {
-  id          Int               @id @default(autoincrement())
+  id            Int               @id @default(autoincrement())
   // Código del dibujo por partes en la web (s3 = sofá de 3 cuerpos, ar = sillón…).
-  codigo      String            @unique @db.VarChar(20)
-  nombre      String            @unique @db.VarChar(80)
-  orden       Int               @default(0)
+  codigo        String            @unique @db.VarChar(20)
+  nombre        String            @unique @db.VarChar(80)
+  orden         Int               @default(0)
   // Tamaño para el transporte (A4 · CU-C07): chica | mediana | grande. Cada tamaño tiene su tarifa en Parámetros.
-  tamanoCarga String            @default("mediana") @map("tamano_carga") @db.VarChar(10)
-  activo      Boolean           @default(true)
-  partes      TipoMuebleParte[]
-  muebles     SolicitudMueble[]
-  plantillas  Plantilla[]
+  tamanoCarga   String            @default("mediana") @map("tamano_carga") @db.VarChar(10)
+  activo        Boolean           @default(true)
+  partes        TipoMuebleParte[]
+  muebles       SolicitudMueble[]
+  plantillas    Plantilla[]
+  piezasTipicas TipoMueblePieza[]
 
   @@map("tipo_mueble")
 }
@@ -223,6 +235,40 @@ model TipoMuebleParte {
 
   @@unique([tipoMuebleId, orden])
   @@map("tipo_mueble_parte")
+}
+
+// Piezas típicas de cada tipo de mueble (decisiones V): las define el Administrador en Plantillas y el conductor las ve
+// como lista al recoger (marca, ajusta la cantidad o agrega). Las que se quitan quedan inactivas (RG-03).
+model TipoMueblePieza {
+  id           Int        @id @default(autoincrement())
+  tipoMuebleId Int        @map("tipo_mueble_id")
+  nombre       String     @db.VarChar(60)
+  cantidad     Int
+  orden        Int
+  activo       Boolean    @default(true)
+  tipoMueble   TipoMueble @relation(fields: [tipoMuebleId], references: [id])
+
+  @@index([tipoMuebleId])
+  @@map("tipo_mueble_pieza")
+}
+
+// Piezas registradas de un pedido (decisiones V): las que se llevó el conductor (momento «recojo») y las que confirmó el
+// taller al recibir (momento «recepcion»: la lista que se compara al cargar y al entregar). Se conservan las dos.
+model PedidoPieza {
+  id            Int      @id @default(autoincrement())
+  pedidoId      Int      @map("pedido_id")
+  momento       String   @db.VarChar(12) // recojo | recepcion
+  nombre        String   @db.VarChar(60)
+  cantidad      Int
+  // No estaba en la lista del tipo de mueble: la agregó quien registró.
+  agregada      Boolean  @default(false)
+  registradoPor Int      @map("registrado_por")
+  fecha         DateTime @default(now()) @db.Timestamptz
+  pedido        Pedido   @relation(fields: [pedidoId], references: [id])
+  registrador   Usuario  @relation(fields: [registradoPor], references: [id])
+
+  @@index([pedidoId, momento])
+  @@map("pedido_pieza")
 }
 
 // Inventario (A15 Stock y A15b Telas · CU-A01). Una sola unidad por material, que no cambia una vez que tiene movimientos.
@@ -265,6 +311,8 @@ model Material {
   enPlantillas   PlantillaMaterial[]
   enCotizaciones CotizacionMaterial[]
   telasCotizadas CotizacionTela[]
+  mermas         MermaPedido[]
+  usosActividad  OtActividadMaterial[]
 
   @@index([categoria, activo])
   @@map("material")
@@ -291,29 +339,174 @@ model Proveedor {
 // Es distinto de la solicitud (SOL-0000): una solicitud puede no llegar nunca a pedido. Por ahora se enlaza con su
 // solicitud de origen; la cotización congelada se agrega con el backend de Cotizaciones.
 model Pedido {
-  id              Int                    @id @default(autoincrement())
-  codigo          String                 @unique @db.VarChar(12)
-  solicitudId     Int                    @map("solicitud_id")
-  clienteId       Int                    @map("cliente_id")
+  id                   Int                     @id @default(autoincrement())
+  codigo               String                  @unique @db.VarChar(12)
+  solicitudId          Int                     @map("solicitud_id")
+  clienteId            Int                     @map("cliente_id")
   // Generado | Esperando mueble | Esperando material | Listo para producir | En producción | En pausa | Terminado |
   // En reparto | Listo para retiro | Entregado | Cerrado | Cancelado (un solo ciclo, RG-09).
-  estado          String                 @db.VarChar(30)
-  descripcion     String                 @db.VarChar(120) // "Sofá de 3 cuerpos", "12 sillas"…
-  fechaCompromiso DateTime?              @map("fecha_compromiso") @db.Date
-  fechaCreacion   DateTime               @default(now()) @map("fecha_creacion") @db.Timestamptz
+  estado               String                  @db.VarChar(30)
+  descripcion          String                  @db.VarChar(120) // "Sofá de 3 cuerpos", "12 sillas"…
+  fechaCompromiso      DateTime?               @map("fecha_compromiso") @db.Date
+  fechaCreacion        DateTime                @default(now()) @map("fecha_creacion") @db.Timestamptz
+  // Cuándo llegó el mueble del cliente al taller (recojo hecho o lo trajo él). Vacío: todavía no llega.
+  fechaRecepcion       DateTime?               @map("fecha_recepcion") @db.Timestamptz
+  // A18 Recepciones (decisiones U): cuántas piezas llegaron (solo el número · T.3) y, si al recibirlo no coincidía con lo
+  // cotizado, qué se encontró. Con observación, el pedido no pasa a producción hasta revisarlo con el cliente.
+  piezas               Int?
+  observacionRecepcion String?                 @map("observacion_recepcion") @db.VarChar(300)
+  // A13 Salidas (decisiones AC): ya estuvo en una salida y no se entregó; va primero en «Por entregar». Es una marca, no
+  // un estado (el pedido sigue «Terminado»). Pidió otra fecha | No se pudo entregar | Salida cancelada | Quitado de una salida.
+  prioridadEntrega     String?                 @map("prioridad_entrega") @db.VarChar(30)
   // La cotización aceptada que lo generó (CU-C14). Una cotización genera a lo más un pedido.
-  cotizacionId    Int?                   @unique @map("cotizacion_id")
-  cotizacion      Cotizacion?            @relation(fields: [cotizacionId], references: [id])
-  pagos           Pago[]
-  recojo          Recojo?
-  solicitud       Solicitud              @relation(fields: [solicitudId], references: [id])
-  cliente         Cliente                @relation(fields: [clienteId], references: [id])
-  reservas        ReservaMaterial[]
-  encargos        EncargoTela[]
-  movimientos     MovimientoInventario[]
+  cotizacionId         Int?                    @unique @map("cotizacion_id")
+  cotizacion           Cotizacion?             @relation(fields: [cotizacionId], references: [id])
+  pagos                Pago[]
+  recojo               Recojo?
+  piezasLista          PedidoPieza[]
+  solicitud            Solicitud               @relation(fields: [solicitudId], references: [id])
+  cliente              Cliente                 @relation(fields: [clienteId], references: [id])
+  reservas             ReservaMaterial[]
+  encargos             EncargoTela[]
+  movimientos          MovimientoInventario[]
+  historial            HistorialEstadoPedido[]
+  ordenTrabajo         OrdenTrabajo?
+  mermas               MermaPedido[]
+  fotos                FotoPedido[]
+  salidas              SalidaPedido[]
 
   @@index([estado])
   @@map("pedido")
+}
+
+// Orden de trabajo (decisiones Q): se emite sola al nacer el pedido con las actividades de la cotización congelada.
+// Sin responsable: la ve todo el taller. Emitida → En proceso ⇄ Pausada → Terminada → Cerrada · Anulada.
+model OrdenTrabajo {
+  id           Int           @id @default(autoincrement())
+  pedidoId     Int           @unique @map("pedido_id")
+  codigo       String        @unique @db.VarChar(12) // OT-0003 (mismo número que el pedido)
+  estado       String        @default("Emitida") @db.VarChar(15)
+  fechaEmision DateTime      @default(now()) @map("fecha_emision") @db.Timestamptz
+  // Cuándo empezó y terminó el taller (T2 «Iniciar trabajo» · T3 «Terminar»).
+  fechaInicio  DateTime?     @map("fecha_inicio") @db.Timestamptz
+  fechaFin     DateTime?     @map("fecha_fin") @db.Timestamptz
+  pedido       Pedido        @relation(fields: [pedidoId], references: [id])
+  actividades  OtActividad[]
+  pausas       PausaOt[]
+
+  @@map("orden_trabajo")
+}
+
+// Cada pausa de la OT (T2): motivo, quién la pausó y la reanudó, desde y hasta.
+model PausaOt {
+  id           Int          @id @default(autoincrement())
+  otId         Int          @map("ot_id")
+  motivo       String       @db.VarChar(40)
+  detalle      String?      @db.VarChar(200)
+  pausadaPor   Int          @map("pausada_por")
+  desde        DateTime     @default(now()) @db.Timestamptz
+  reanudadaPor Int?         @map("reanudada_por")
+  hasta        DateTime?    @db.Timestamptz
+  ot           OrdenTrabajo @relation(fields: [otId], references: [id])
+  pausador     Usuario      @relation("PausaPausadaPor", fields: [pausadaPor], references: [id])
+  reanudador   Usuario?     @relation("PausaReanudadaPor", fields: [reanudadaPor], references: [id])
+
+  @@index([otId])
+  @@map("pausa_ot")
+}
+
+// CU-A07: retazo útil o pérdida (con causa), de la tela del pedido o de material de stock. No es consumo adicional.
+model MermaPedido {
+  id         Int      @id @default(autoincrement())
+  pedidoId   Int      @map("pedido_id")
+  materialId Int      @map("material_id")
+  tipo       String   @db.VarChar(10) // retazo | perdida
+  causa      String?  @db.VarChar(160) // «Otra: …» lleva la razón escrita (S.8)
+  cantidad   Decimal  @db.Decimal(10, 2)
+  usuarioId  Int      @map("usuario_id")
+  fecha      DateTime @default(now()) @db.Timestamptz
+  pedido     Pedido   @relation(fields: [pedidoId], references: [id])
+  material   Material @relation(fields: [materialId], references: [id])
+  usuario    Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@index([pedidoId])
+  @@map("merma_pedido")
+}
+
+// Fotos del pedido: finales del taller (T3) y, más adelante, las de la recepción (A18).
+model FotoPedido {
+  id        Int      @id @default(autoincrement())
+  pedidoId  Int      @map("pedido_id")
+  tipo      String   @db.VarChar(12) // final | recepcion | recojo
+  ruta      String   @db.VarChar(200)
+  mime      String   @db.VarChar(60)
+  usuarioId Int      @map("usuario_id")
+  fecha     DateTime @default(now()) @db.Timestamptz
+  pedido    Pedido   @relation(fields: [pedidoId], references: [id])
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id])
+
+  @@index([pedidoId])
+  @@map("foto_pedido")
+}
+
+// Una actividad de la OT: el taller la marcará hecha (T2). Las horas planificadas ya van por la cantidad del mueble.
+model OtActividad {
+  id          Int                   @id @default(autoincrement())
+  otId        Int                   @map("ot_id")
+  orden       Int
+  mueble      String                @db.VarChar(120)
+  nombre      String                @db.VarChar(80)
+  horasPlan   Decimal               @default(0) @map("horas_plan") @db.Decimal(6, 2)
+  hecha       Boolean               @default(false)
+  fechaHecha  DateTime?             @map("fecha_hecha") @db.Timestamptz
+  hechaPor    Int?                  @map("hecha_por")
+  // Horas reales del trabajo (obligatorias al marcarla hecha · decisiones R).
+  horasReales Decimal?              @map("horas_reales") @db.Decimal(6, 2)
+  ot          OrdenTrabajo          @relation(fields: [otId], references: [id])
+  usuario     Usuario?              @relation(fields: [hechaPor], references: [id])
+  materiales  OtActividadMaterial[]
+
+  @@unique([otId, orden])
+  @@map("ot_actividad")
+}
+
+// Material de stock de cada actividad (decisiones R.13, S.8): lo planificado, lo que se retiró (null = falta; 0 = no se usó,
+// con motivo) y cuánto de eso se perdió, con su causa. El retiro del estante queda en movimiento_inventario.
+model OtActividadMaterial {
+  id            Int         @id @default(autoincrement())
+  actividadId   Int         @map("actividad_id")
+  materialId    Int         @map("material_id")
+  plan          Decimal     @db.Decimal(10, 2)
+  cantidad      Decimal?    @db.Decimal(10, 2)
+  motivo        String?     @db.VarChar(160)
+  perdida       Decimal     @default(0) @db.Decimal(10, 2)
+  causa         String?     @db.VarChar(40)
+  registradoPor Int?        @map("registrado_por")
+  fecha         DateTime?   @db.Timestamptz
+  actividad     OtActividad @relation(fields: [actividadId], references: [id])
+  material      Material    @relation(fields: [materialId], references: [id])
+  usuario       Usuario?    @relation(fields: [registradoPor], references: [id])
+
+  @@unique([actividadId, materialId], map: "ot_actividad_material_key")
+  @@index([materialId])
+  @@map("ot_actividad_material")
+}
+
+// RG-02 · cada cambio de estado del pedido: de qué a qué, quién, cuándo y por qué (máquina de estados, domain/pedido.ts).
+model HistorialEstadoPedido {
+  id             Int      @id @default(autoincrement())
+  pedidoId       Int      @map("pedido_id")
+  estadoAnterior String?  @map("estado_anterior") @db.VarChar(30)
+  estadoNuevo    String   @map("estado_nuevo") @db.VarChar(30)
+  motivo         String?  @db.VarChar(200)
+  // Vacío: lo hizo el sistema (p. ej. al nacer el pedido por la pasarela).
+  usuarioId      Int?     @map("usuario_id")
+  fecha          DateTime @default(now()) @db.Timestamptz
+  pedido         Pedido   @relation(fields: [pedidoId], references: [id])
+  usuario        Usuario? @relation(fields: [usuarioId], references: [id])
+
+  @@index([pedidoId, fecha])
+  @@map("historial_estado_pedido")
 }
 
 // CU-A02: al nacer el pedido se reservan sus materiales de stock. Reservado = cantidad − retirado (mientras esté activa).
@@ -861,13 +1054,66 @@ model Recojo {
   hora          String?    @db.VarChar(5) // inicio (09:00)
   duracionMin   Int        @map("duracion_min")
   direccionId   Int?       @map("direccion_id")
-  estado        String     @db.VarChar(15) // Programado | Realizado | Cancelado
+  estado        String     @db.VarChar(15) // Programado | Realizado | Fallido | Cancelado
   registradoPor Int        @map("registrado_por")
   fechaRegistro DateTime   @default(now()) @map("fecha_registro") @db.Timestamptz
+  // Lo que registra el conductor en la parada (D3 · decisiones T): cuántas piezas recogió o por qué no se pudo.
+  piezas        Int?
+  realizadoEn   DateTime?  @map("realizado_en") @db.Timestamptz
+  realizadoPor  Int?       @map("realizado_por")
+  incidencia    String?    @db.VarChar(30) // Cliente ausente | Dirección incorrecta
+  detalle       String?    @db.VarChar(200)
   pedido        Pedido     @relation(fields: [pedidoId], references: [id])
   direccion     Direccion? @relation(fields: [direccionId], references: [id])
-  registrador   Usuario    @relation(fields: [registradoPor], references: [id])
+  registrador   Usuario    @relation("RecojoRegistrador", fields: [registradoPor], references: [id])
+  conductor     Usuario?   @relation("RecojoConductor", fields: [realizadoPor], references: [id])
 
   @@index([fecha, estado])
   @@map("recojo")
+}
+
+// ---------------------------------------------------------------- A13 Salidas (decisiones AC)
+// Un recorrido del camión de un solo día: el Administrador junta pedidos terminados con delivery, elige el día, el
+// horario de referencia (mañana o tarde, según el horario del taller) y el conductor. Le aparece al repartidor ese día.
+// Programada → En ruta (el repartidor inicia el recorrido) → Cerrada (cierra el día) · Cancelada (antes de salir).
+model Salida {
+  id            Int            @id @default(autoincrement())
+  codigo        String         @unique @db.VarChar(12) // SAL-0001
+  fecha         DateTime       @db.Date
+  horario       String         @db.VarChar(6) // manana | tarde
+  conductorId   Int            @map("conductor_id")
+  estado        String         @default("Programada") @db.VarChar(12)
+  creadoPor     Int            @map("creado_por")
+  fechaCreacion DateTime       @default(now()) @map("fecha_creacion") @db.Timestamptz
+  iniciadaEn    DateTime?      @map("iniciada_en") @db.Timestamptz
+  cerradaEn     DateTime?      @map("cerrada_en") @db.Timestamptz
+  conductor     Usuario        @relation("SalidaConductor", fields: [conductorId], references: [id])
+  creador       Usuario        @relation("SalidaCreadaPor", fields: [creadoPor], references: [id])
+  pedidos       SalidaPedido[]
+
+  @@index([fecha, estado])
+  @@map("salida")
+}
+
+// Cada pedido de una salida, en el orden del recorrido. Nada se borra (RG-03): si sale de la salida queda «Quitado» con
+// su motivo. Asignado | Quitado | Entregado | No entregado.
+model SalidaPedido {
+  id       Int      @id @default(autoincrement())
+  salidaId Int      @map("salida_id")
+  pedidoId Int      @map("pedido_id")
+  orden    Int
+  estado   String   @default("Asignado") @db.VarChar(15)
+  motivo   String?  @db.VarChar(30)
+  fecha    DateTime @default(now()) @db.Timestamptz
+  // D4 Entrega (decisiones AD): lo registra el repartidor en la casa del cliente (sin firma: la foto es la prueba).
+  registradoEn  DateTime? @map("registrado_en") @db.Timestamptz
+  registradoPor Int?      @map("registrado_por")
+  incidencia    String?   @db.VarChar(30) // Cliente ausente | Dirección incorrecta
+  detalle       String?   @db.VarChar(200)
+  salida   Salida   @relation(fields: [salidaId], references: [id])
+  pedido   Pedido   @relation(fields: [pedidoId], references: [id])
+
+  @@index([pedidoId, estado])
+  @@index([salidaId])
+  @@map("salida_pedido")
 }

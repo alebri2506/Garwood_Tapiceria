@@ -39,7 +39,9 @@ export interface Reponer {
   telasParaEncargar: { materialId: number; nombre: string; modelo: string | null; cantidad: number; precio: number; subtotal: number; proveedor: { nombre: string; tarda: string } | null; necesitaEl: string | null; urgente: boolean; pedidos: { codigo: string; cantidad: number }[] }[];
   porProveedor: { id: number; nombre: string; canal: string; contacto: string; tarda: string; lineas: { materialId: number; nombre: string; unidad: string; precio: number; sugerido: number; calculo: string; razon: string; urgente: boolean }[] }[];
   sinProveedor: string[];
-  porLlegar: { compraId: number; codigo: string; nombre: string; proveedor: string; pedidoEl: string; llegaEl: string | null; cantidad: number; unidad: string; para: string; esTela: boolean; tiempo: 'a_tiempo' | 'tarde' | 'reposicion'; necesitaEl: string | null }[];
+  porLlegar: { compraId: number; codigo: string; nombre: string; proveedor: string; pedidoEl: string; llegaEl: string | null; cantidad: number; unidad: string; para: string; esTela: boolean; tiempo: 'a_tiempo' | 'tarde' | 'reposicion'; necesitaEl: string | null;
+    /** Días desde que se pidió; lo que suele tardar el proveedor (referencia); si ya pasó su máximo. */
+    diasPedido: number; tarda: string; demorado: boolean }[];
 }
 
 export interface Movimiento { id: number; fecha: string; tipo: 'entrada' | 'salida' | 'ajuste' | 'conteo'; motivo: string; detalle: string | null; material: string; unidad: string; pedido: string | null; quien: string; cantidad: number; saldo: number }
@@ -225,8 +227,8 @@ const simulada: InventarioApi = {
     ],
     sinProveedor: [],
     porLlegar: [
-      { compraId: 6, codigo: 'OC-0006', nombre: 'Tela Pana Gris 318 · Pattern 318 · color 2', proveedor: 'Proveedor de telas', pedidoEl: new Date(Date.now() - 3 * 864e5).toISOString(), llegaEl: dia(0), cantidad: 22, unidad: 'yd', para: 'Encargada para PED-0084 · no entra al stock', esTela: true, tiempo: 'a_tiempo', necesitaEl: dia(1) },
-      { compraId: 4, codigo: 'OC-0004', nombre: 'Plumas (relleno)', proveedor: 'Proveedor de espumas', pedidoEl: new Date(Date.now() - 2 * 864e5).toISOString(), llegaEl: dia(2), cantidad: 4, unidad: 'kg', para: 'Reposición del stock', esTela: false, tiempo: 'reposicion', necesitaEl: null },
+      { compraId: 6, codigo: 'OC-0006', nombre: 'Tela Pana Gris 318 · Pattern 318 · color 2', proveedor: 'Proveedor de telas', pedidoEl: new Date(Date.now() - 3 * 864e5).toISOString(), llegaEl: dia(0), cantidad: 22, unidad: 'yd', para: 'Encargada para PED-0084 · no entra al stock', esTela: true, tiempo: 'a_tiempo', necesitaEl: dia(1), diasPedido: 3, tarda: '5–7 días', demorado: false },
+      { compraId: 4, codigo: 'OC-0004', nombre: 'Plumas (relleno)', proveedor: 'Proveedor de espumas', pedidoEl: new Date(Date.now() - 2 * 864e5).toISOString(), llegaEl: dia(2), cantidad: 4, unidad: 'kg', para: 'Reposición del stock', esTela: false, tiempo: 'reposicion', necesitaEl: null, diasPedido: 2, tarda: '2–4 días', demorado: false },
     ],
   }),
   marcarPedido: async () => ({ codigo: 'OC-0007', llegaEl: dia(5) }),

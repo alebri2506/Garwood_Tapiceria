@@ -2,10 +2,10 @@
 // La cotización se arma con el backend de A4 (mismas reglas); aquí: el traslado, la respuesta del cliente (con el pedido
 // y el adelanto cobrado en la visita) y el recojo. Toda escritura queda en la bitácora (RG-02); nada se borra (RG-03).
 import { Prisma } from '@prisma/client';
-import { prisma, type Db } from '../../../shared/infrastructure/prisma.js';
+import { prisma } from '../../../shared/infrastructure/prisma.js';
 import { parametroNumero } from '../../../shared/infrastructure/parametros.js';
 import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
-import { avisoAlCliente, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
+import { avisoAlCliente, avisosAlConductor, enlaceDiaConductor, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import type { AlmacenArchivos } from '../../../shared/infrastructure/archivos.js';
 import type { Rutas } from '../../../shared/infrastructure/rutas.js';
@@ -16,6 +16,8 @@ import { dinero } from '../domain/cotizacion.js';
 import { SERVICIOS } from '../domain/solicitud.js';
 import type { DireccionEntrada } from '../http/solicitud.schemas.js';
 import { siguienteRecibo } from './recibos.js';
+import { crearPedido } from './nacimientoPedido.js';
+import { tipoDePedido } from '../domain/pedido.js';
 import { bloqueosEntre, choca, exigirDiaDeCita, ocupacion, reglasAgenda } from './citas.js';
 import { idDireccion, revisarDireccion } from './direcciones.js';
 import { calcular, cargarSolicitud, prepararEscritura, publicarEn, type CotizacionEntrada } from './cotizaciones.js';
@@ -30,7 +32,6 @@ const nombreCliente = (c: { tipoPersona: string; razonSocial: string | null; nom
 export const METODOS_PAGO = ['efectivo', 'tarjeta', 'zelle', 'cheque'] as const;
 export type MetodoPago = (typeof METODOS_PAGO)[number];
 export const MOTIVOS_RECHAZO = ['Precio', 'Plazo de entrega', 'Elegirá otro taller', 'Otro motivo'] as const;
-const codigoPedido = (n: number) => `PED-${String(n).padStart(4, '0')}`;
 
 /** La cita que se está atendiendo: la programada (o la recién atendida) más reciente de la solicitud. */
 async function citaDe(solicitudId: number) {
@@ -125,11 +126,7 @@ export interface RespuestaEntrada {
   motivo?: (typeof MOTIVOS_RECHAZO)[number];
 }
 
-/** El siguiente PED-0000 (los pedidos de ejemplo tienen códigos propios: se sigue desde el mayor). */
-export async function siguienteCodigoPedido(tx: Db) {
-  const [r] = await tx.$queryRaw<{ n: number | null }[]>`SELECT MAX(CAST(SUBSTRING(codigo FROM 5) AS INTEGER)) AS n FROM pedido WHERE codigo ~ '^PED-[0-9]+$'`;
-  return codigoPedido(Number(r?.n ?? 0) + 1);
-}
+export { siguienteCodigoPedido } from './nacimientoPedido.js';
 
 /**
  * Lo que decide el cliente con el administrador presente. En todos los casos la cotización se publica primero (queda
@@ -185,10 +182,10 @@ export async function responderEnAtencion(codigo: string, r: RespuestaEntrada, q
     } else {
       estado = 'Aceptada';
       await tx.cotizacion.update({ where: { id: cot.id }, data: { estado, medioRespuesta: 'En persona', fechaRespuesta: ahora } });
-      pedido = await siguienteCodigoPedido(tx);
-      const descripcion = s.muebles.map((m) => `${m.cantidad > 1 ? `${m.cantidad} × ` : ''}${m.tipoMueble.nombre}`).join(', ').slice(0, 120);
-      // CU-C14: el mueble sigue en la casa del cliente → «Esperando mueble» hasta que el taller lo recibe.
-      const nuevo = await tx.pedido.create({ data: { codigo: pedido, solicitudId: s.id, clienteId: s.clienteId, estado: 'Esperando mueble', descripcion, cotizacionId: cot.id } });
+      // CU-C14: estado inicial según el tipo (mueble del cliente o fabricación), fecha para terminar e historial.
+      const nacido = await crearPedido(tx, s, cot.id, q.usuarioId);
+      pedido = nacido.codigo;
+      const nuevo = nacido.pedido;
       if (c.adelanto > 0) {
         const pago = await tx.pago.create({ data: { cotizacionId: cot.id, pedidoId: nuevo.id, concepto: 'adelanto', monto: D(c.adelanto), metodo: r.metodo!, origen, estado: 'Confirmado', recibo: await siguienteRecibo(tx), registradoPor: q.usuarioId, revisadoPor: q.usuarioId, fechaRevision: ahora } });
         await registrarBitacora(tx, {
@@ -202,7 +199,7 @@ export async function responderEnAtencion(codigo: string, r: RespuestaEntrada, q
       });
       await registrarBitacora(tx, {
         usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pedido_generado', entidad: 'pedido', entidadId: nuevo.id,
-        valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: 'Esperando mueble', total: c.total, adelanto: c.adelanto }, ip: q.ip,
+        valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: nuevo.estado, total: c.total, adelanto: c.adelanto }, ip: q.ip,
       });
       // Constancia para el cliente de lo que aceptó (ya no se firma la orden en la tablet · decisiones L).
       avisos = await avisoAlCliente(tx, s.clienteId, {
@@ -216,7 +213,8 @@ export async function responderEnAtencion(codigo: string, r: RespuestaEntrada, q
   await enviarCorreos(correo, resultado.avisos);
   return {
     cotizacion: resultado.cotizacion, estado: resultado.estado, total: c.total, adelanto: c.adelanto, vigenciaHasta: vigencia,
-    pedido: resultado.pedido, recojoPendiente: Boolean(resultado.pedido) && s.traslado === 'delivery',
+    // Sin mueble del cliente (fabricación a medida) no hay recojo: solo la entrega al final.
+    pedido: resultado.pedido, recojoPendiente: Boolean(resultado.pedido) && s.traslado === 'delivery' && tipoDePedido(s.muebles.map((m) => m.servicio), s.traslado).conMueble,
   };
 }
 
@@ -244,16 +242,18 @@ async function reglasRecojo() {
  * `recojo.dias_anticipacion_max` días. Sin domingos, feriados ni bloqueos; sin cruzarse con citas, visitas ni otro
  * recojo (una sola agenda · un camión).
  */
-export async function disponibilidadRecojo() {
+export async function disponibilidadRecojo(opciones: { anticipacionDias?: number } = {}) {
   const { duracion, diasMax, turnos } = await reglasRecojo();
   const hoy = hoyNegocio();
   const hasta = sumarDias(hoy, diasMax);
+  // Anticipación mínima (decisiones W): el cliente que acaba de pagar agenda desde mañana, no para hoy.
+  const desde = sumarDias(hoy, opciones.anticipacionDias ?? 0);
   const ahora = enNY(new Date());
   // Una sola agenda sin cruces: otros recojos, citas en el local y visitas (con hora o por franja) ocupan la hora.
   const { franjas } = await reglasAgenda();
   const [bloqueos, ocupada] = await Promise.all([bloqueosEntre(hoy, hasta), ocupacion(hoy, hasta, {}, franjas)]);
   const dias = [];
-  for (let f = hoy; f <= hasta; f = sumarDias(f, 1)) {
+  for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
     if (leerFecha(f)!.getUTCDay() === 0) continue; // domingo
     const cerrado = diaCerrado(f, bloqueos as Bloqueo[]);
     dias.push({
@@ -267,23 +267,26 @@ export async function disponibilidadRecojo() {
       }),
     });
   }
-  return { duracionMin: duracion, dias };
+  return { duracionMin: duracion, desde, dias };
 }
 
 export type RecojoEntrada = { tipo: 'agendado'; fecha: string; hora: string } | { tipo: 'en_visita' };
 
 /** Define el recojo del pedido recién generado: agendado en una hora libre o hecho en la misma visita. */
-export async function definirRecojo(codigoPedido: string, r: RecojoEntrada, q: Quien, correo: Correo) {
-  const pedido = await prisma.pedido.findUnique({ where: { codigo: codigoPedido }, include: { solicitud: { include: { cliente: true } }, recojo: true } });
+export async function definirRecojo(codigoPedido: string, r: RecojoEntrada, q: Quien, correo: Correo, opciones: { anticipacionDias?: number } = {}) {
+  const pedido = await prisma.pedido.findUnique({ where: { codigo: codigoPedido }, include: { solicitud: { include: { cliente: true, muebles: { select: { servicio: true } } } }, recojo: true } });
   if (!pedido) throw error('No encontramos ese pedido.', 404);
   if (pedido.recojo) throw error('Este pedido ya tiene su recojo definido.', 409);
   if (pedido.solicitud.traslado !== 'delivery') throw error('El cliente lleva el mueble al taller: no hay recojo.', 409);
+  if (!tipoDePedido(pedido.solicitud.muebles.map((m) => m.servicio), pedido.solicitud.traslado).conMueble) throw error('Es una fabricación a medida: no hay mueble que recoger, solo la entrega.', 409);
   const { duracion } = await reglasRecojo();
   if (r.tipo === 'en_visita') {
     const cita = await citaDe(pedido.solicitudId);
     if (cita?.tipo !== 'domicilio') throw error('Solo en una visita a domicilio se puede llevar el mueble en el momento.', 409);
   } else {
-    const dia = (await disponibilidadRecojo()).dias.find((d) => d.fecha === r.fecha);
+    const disp = await disponibilidadRecojo(opciones);
+    if (r.fecha < disp.desde) throw error(`El recojo se agenda desde el ${disp.desde}: elija otro día.`, 400);
+    const dia = disp.dias.find((d) => d.fecha === r.fecha);
     const hora = dia?.horas.find((h) => h.inicio === r.hora);
     if (!hora) throw error('Elija un día y una hora de la agenda del recojo.', 400);
     if (hora.estado !== 'libre') throw error(hora.estado === 'ocupada' ? 'Esa hora ya está tomada por otro recojo. Elija otra.' : 'Esa hora ya no está disponible. Elija otra.', 409);
@@ -306,6 +309,12 @@ export async function definirRecojo(codigoPedido: string, r: RecojoEntrada, q: Q
           solicitudId: pedido.solicitudId, tipo: 'recojo_programado', titulo: `Recojo de su pedido ${pedido.codigo}`,
           mensaje: `Pasamos el ${dia} entre ${r.hora} y ${enHora(r.hora, duracion)}.`, enlace: '/cliente/pedidos',
         }, `Recojo de su pedido ${pedido.codigo}`, `Hola ${pedido.solicitud.cliente.nombres}: pasamos a recoger su mueble el ${dia} entre ${r.hora} y ${enHora(r.hora, duracion)}. Puede cambiarlo desde su cuenta.`);
+        // Al repartidor (decisiones AM): el cliente lo agenda solo; es la única forma de enterarse antes del día.
+        const ciudad = (await tx.direccion.findUnique({ where: { id: pedido.solicitud.direccionId ?? 0 }, select: { ciudad: true } }))?.ciudad;
+        avisos.push(...await avisosAlConductor(tx, null, {
+          tipo: 'conductor_recojo_nuevo', titulo: `Nuevo recojo · ${dia}`,
+          mensaje: `${r.hora} a ${enHora(r.hora, duracion)} · ${pedido.codigo}${ciudad ? ` · ${ciudad}` : ''}.`, enlace: enlaceDiaConductor(r.fecha),
+        }));
         await guardarAvisos(tx, avisos);
       }
     });

@@ -40,8 +40,8 @@ export function PanelAnterior({ pedido: d, cerrar }: { pedido: PedidoAnterior; c
         </div>
         <div className="hbody">
           <div className="ba">
-            <div><span className="thumb b t" aria-hidden="true" /><small>Antes · {d.antes}</small></div>
-            <div><span className="thumb c t" aria-hidden="true" /><small style={{ color: 'var(--primary)' }}>Después · entrega</small></div>
+            <div>{d.fotoAntes ? <img className="thumb t" src={d.fotoAntes} alt="Antes: foto de su solicitud" /> : <span className="thumb b t" aria-hidden="true" />}<small>Antes · {d.antes}</small></div>
+            <div>{d.fotoDespues ? <img className="thumb t" src={d.fotoDespues} alt="Después: mueble entregado" /> : <span className="thumb c t" aria-hidden="true" />}<small style={{ color: 'var(--primary)' }}>Después · entrega</small></div>
           </div>
           <section className="hsec">
             <h3>Qué hicimos</h3>
@@ -86,8 +86,8 @@ export function PanelAnterior({ pedido: d, cerrar }: { pedido: PedidoAnterior; c
           </section>
         </div>
         <div className="hft">
-          {d.reclamo.puede && <Link className="gw-btn gw-btn-secondary" to="/cliente/reclamos">Reportar un problema</Link>}
-          <Link className="gw-btn gw-btn-primary" to="/cliente/solicitud">Repetir trabajo</Link>
+          {d.reclamo.puede && <Link className="gw-btn gw-btn-secondary" to={`/cliente/reclamos?pedido=${d.codigo}`}>Reportar un problema</Link>}
+          <Link className="gw-btn gw-btn-primary" to={`/cliente/solicitud?repetir=${d.codigo}`}>Repetir trabajo</Link>
         </div>
       </aside>
     </>,

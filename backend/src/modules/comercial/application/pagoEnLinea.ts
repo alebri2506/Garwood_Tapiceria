@@ -11,21 +11,21 @@ import type { Pasarela, ResultadoPago } from '../../../shared/infrastructure/pas
 import { logger } from '../../../shared/infrastructure/logger.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { dinero } from '../domain/cotizacion.js';
-import { siguienteCodigoPedido } from './atencion.js';
+import { crearPedido } from './nacimientoPedido.js';
 import { cargar, estadoEfectivo } from './miCotizacion.js';
 import { registrarCobroDePedido } from './pagos.js';
 import { siguienteRecibo } from './recibos.js';
 
 const error = (m: string, status = 400) => new ReglaNegocioError(m, status);
 const num = (d: { toString(): string } | null | undefined) => (d == null ? 0 : Number(d.toString()));
-const sinPasarela = () => error('El pago en línea todavía no está disponible. Llámenos al taller para aceptar su cotización.', 503);
+const sinPasarela = () => error('El pago en línea todavía no está disponible. Puede pagarlo en el taller.', 503);
 
 /** «Aceptar y pagar el adelanto»: crea la sesión de pago por el adelanto de la cotización y devuelve su página. */
 export async function iniciarPagoAdelanto(usuarioId: number, codigo: string, pasarela: Pasarela | null, comentario?: string, incrustado = false) {
   if (!pasarela) throw sinPasarela();
   const { s, cot } = await cargar(usuarioId, codigo);
   const estado = estadoEfectivo(cot.estado, cot.vigenciaHasta?.toISOString().slice(0, 10) ?? null);
-  if (estado === 'Vencida') throw error('Esta cotización ya venció. Llámenos y la recalculamos con los precios de hoy.', 409);
+  if (estado === 'Vencida') throw error('Esta cotización ya venció. Si todavía quiere el trabajo, envíe una nueva solicitud.', 409);
   if (estado !== 'Pendiente de respuesta' && estado !== 'Aceptada: pendiente de adelanto') throw error('Esta cotización ya fue respondida.', 409);
   const adelanto = num(cot.adelanto);
   if (adelanto <= 0) throw error('Esta cotización no lleva adelanto: acéptela y su pedido se genera al instante.', 409);
@@ -74,10 +74,10 @@ export async function registrarPagoAprobado(p: ResultadoPago, correo: Correo) {
       let pedidoId: number | null = null;
       if (aceptable) {
         await tx.cotizacion.update({ where: { id: cot.id }, data: { estado: 'Aceptada', medioRespuesta: cot.medioRespuesta ?? 'Plataforma', fechaRespuesta: cot.fechaRespuesta ?? new Date(), comentarioRespuesta: cot.comentarioRespuesta ?? p.metadata.comentario ?? null } });
-        pedido = await siguienteCodigoPedido(tx);
-        const descripcion = s.muebles.map((m) => `${m.cantidad > 1 ? `${m.cantidad} × ` : ''}${m.tipoMueble.nombre}`).join(', ').slice(0, 120);
-        // CU-C14: el mueble sigue en la casa del cliente → «Esperando mueble» hasta que el taller lo recibe.
-        const nuevo = await tx.pedido.create({ data: { codigo: pedido, solicitudId: s.id, clienteId: s.clienteId, estado: 'Esperando mueble', descripcion, cotizacionId: cot.id } });
+        // CU-C14: estado inicial según el tipo (mueble del cliente o fabricación), fecha para terminar e historial.
+        const nacido = await crearPedido(tx, s, cot.id, usuarioId);
+        pedido = nacido.codigo;
+        const nuevo = nacido.pedido;
         pedidoId = nuevo.id;
         await registrarBitacora(tx, {
           usuarioId, modulo: 'comercial', accion: 'cotizacion_aceptada', entidad: 'cotizacion', entidadId: cot.id,
@@ -85,7 +85,7 @@ export async function registrarPagoAprobado(p: ResultadoPago, correo: Correo) {
         });
         await registrarBitacora(tx, {
           usuarioId, modulo: 'comercial', accion: 'pedido_generado', entidad: 'pedido', entidadId: nuevo.id,
-          valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: 'Esperando mueble', total: num(cot.total), adelanto: p.monto },
+          valorNuevo: { codigo: pedido, solicitud: s.codigo, cotizacion: cot.codigo, estado: nuevo.estado, total: num(cot.total), adelanto: p.monto },
         });
       }
       const pago = await tx.pago.create({

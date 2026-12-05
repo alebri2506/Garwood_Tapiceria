@@ -6,12 +6,13 @@ import { Alert } from '../../../shared/ui/Alert';
 import { WizardSteps } from '../../../shared/ui/WizardSteps';
 import { borradorW2 } from './borrador';
 import {
-  construirEnvio, estadoInicial, etiquetaMueble, hayRecojo, necesitaCita, nombreServicio, pasosDe, textoRecojo, textoTelaW2, textoTraslado,
+  construirEnvio, estadoDesde, estadoInicial, etiquetaMueble, hayRecojo, necesitaCita, nombreServicio, pasoInterno, pasosDe, pasoVecino, pasoVisible, textoRecojo, textoTelaW2, textoTraslado,
   type EstadoW2,
 } from './estadoW2';
 import { PasoMuebles, PasoTelaW2, PasoTrasladoW2, type PropsPaso } from './PasosW2';
 import { solicitudApi, type Catalogo, type DireccionGuardada, type SolicitudCreada } from './solicitudApi';
 import { pasoDeCampo, validarPaso, type Errores } from './validacion';
+import { pedidosApi, type PedidoAnteriorDto } from '../pedidos/pedidosApi';
 import './solicitud.css';
 
 /**
@@ -19,17 +20,20 @@ import './solicitud.css';
  * Con cita en el local o visita, el último paso es W3 / W3b: ahí se envía la solicitud junto con el turno.
  */
 export function SolicitudPage() {
-  const [carga, setCarga] = useState<{ c: Catalogo; guardadas: DireccionGuardada[] } | { error: string } | null>(null);
+  const [carga, setCarga] = useState<{ c: Catalogo; guardadas: DireccionGuardada[]; base: PedidoAnteriorDto | null } | { error: string } | null>(null);
   const [intento, setIntento] = useState(0);
+  // «Repetir trabajo» (decisiones AW): ?repetir=PED-0004 precarga los datos de ese pedido.
+  const [params] = useSearchParams();
+  const repetir = params.get('repetir');
 
   useEffect(() => {
     let vigente = true;
     setCarga(null);
-    Promise.all([solicitudApi.catalogo(), solicitudApi.direcciones()])
-      .then(([c, guardadas]) => vigente && setCarga({ c, guardadas }))
+    Promise.all([solicitudApi.catalogo(), solicitudApi.direcciones(), repetir ? pedidosApi.paraRepetir(repetir).catch(() => null) : Promise.resolve(null)])
+      .then(([c, guardadas, base]) => vigente && setCarga({ c, guardadas, base }))
       .catch((err) => vigente && setCarga({ error: err instanceof ApiError ? err.message : 'No pudimos cargar el formulario. Intente de nuevo.' }));
     return () => { vigente = false; };
-  }, [intento]);
+  }, [intento, repetir]);
 
   if (!carga) return <p className="muted" role="status">Cargando el formulario…</p>;
   if ('error' in carga) {
@@ -39,10 +43,10 @@ export function SolicitudPage() {
       </Alert>
     );
   }
-  return <Asistente c={carga.c} guardadas={carga.guardadas} />;
+  return <Asistente key={carga.base?.codigo ?? 'nueva'} c={carga.c} guardadas={carga.guardadas} base={carga.base} />;
 }
 
-function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada[] }) {
+function Asistente({ c, guardadas, base }: { c: Catalogo; guardadas: DireccionGuardada[]; base: PedidoAnteriorDto | null }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   // Al volver desde W3 / W3b ("Atrás" o un paso hecho) se recupera lo llenado, en el paso pedido.
@@ -51,6 +55,7 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
     const paso = Number(params.get('paso'));
     if (b && params.has('paso') && paso >= 0 && paso <= 1) return { ...b.e, paso };
     borradorW2.limpiar();
+    if (base?.repetir) return estadoDesde(c, guardadas[0]?.id ?? null, base.repetir, guardadas.map((g) => g.id));
     return estadoInicial(c, guardadas[0]?.id ?? null);
   });
   const [errores, setErrores] = useState<Errores>({});
@@ -92,7 +97,7 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
   };
 
   const continuar = () => {
-    if (mostrarErrores(validarPaso(c, e, e.paso), e.paso)) set({ paso: e.paso + 1 });
+    if (mostrarErrores(validarPaso(c, e, e.paso), e.paso)) set({ paso: pasoVecino(e, 1) });
   };
 
   /** Con cita: nada se envía todavía; lo llenado pasa a W3 / W3b, donde se elige el turno y se envía todo junto. */
@@ -116,7 +121,9 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
     } catch (err) {
       if (err instanceof ApiError && Object.keys(err.errores).length) {
         const [campo] = Object.keys(err.errores);
-        mostrarErrores(err.errores, pasoDeCampo(campo!));
+        // Sin paso «Tela», un error de tela se corrige cambiando el servicio (paso 0).
+        const paso = pasoDeCampo(campo!);
+        mostrarErrores(err.errores, paso === 1 && e.tela === 'sin' ? 0 : paso);
         setFalla(err.message);
       } else {
         setFalla(err instanceof ApiError ? err.message : 'No pudimos enviar la solicitud. Intente de nuevo.');
@@ -143,8 +150,24 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
           <h1 ref={tituloRef} tabIndex={-1}>Solicitar cotización</h1>
         </div>
       </div>
+      {/* Repetir trabajo (decisiones AW): el pedido anterior solo como referencia; las fotos se piden nuevas. */}
+      {base && !creada && (
+        <div className="card w2-repetir" role="note">
+          <div className="w2-repetir-fotos" aria-hidden="true">
+            {base.fotoAntes ? <img src={base.fotoAntes} alt="" /> : <span />}
+            {base.fotoDespues ? <img src={base.fotoDespues} alt="" /> : <span />}
+          </div>
+          <div className="stack" style={{ gap: 4 }}>
+            <b>Basado en su pedido {base.codigo} · {base.descripcion}</b>
+            <span className="muted" style={{ fontSize: 14, lineHeight: '20px' }}>
+              Ya llenamos los datos de ese pedido: revíselos y cambie lo que quiera. Suba fotos de cómo está su mueble hoy;
+              la cotización se hace con los precios de hoy.
+            </span>
+          </div>
+        </div>
+      )}
       <div className="card" style={{ padding: 20 }}>
-        <WizardSteps steps={pasos} current={Math.min(e.paso, pasos.length - 1)} onStep={creada ? undefined : (paso) => set({ paso })} />
+        <WizardSteps steps={pasos} current={Math.min(pasoVisible(e), pasos.length - 1)} onStep={creada ? undefined : (paso) => set({ paso: pasoInterno(e, paso) })} />
       </div>
 
       <div className="wcols">
@@ -172,7 +195,7 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
           {!creada && (
             <div className="between w2-pie">
               {e.paso > 0
-                ? <button type="button" className="gw-btn gw-btn-ghost" disabled={enviando} onClick={() => set({ paso: e.paso - 1 })}>Atrás</button>
+                ? <button type="button" className="gw-btn gw-btn-ghost" disabled={enviando} onClick={() => set({ paso: pasoVecino(e, -1) })}>Atrás</button>
                 : <Link className="gw-btn gw-btn-ghost" to="/cliente/pedidos/solicitudes">Atrás</Link>}
               {e.paso < ultimo && (
                 <button type="button" className="gw-btn gw-btn-primary gw-btn-lg" disabled={bloqueado} onClick={continuar}>Continuar</button>
@@ -201,11 +224,12 @@ function Asistente({ c, guardadas }: { c: Catalogo; guardadas: DireccionGuardada
             {fabricacion && <div className="kv"><span>Acabado</span><b>{c.acabados.find((a) => a.codigo === e.muebles[0]!.acabado)?.nombre}</b></div>}
             <div className="kv"><span>Fotos</span><b>{totalArchivos === 0 ? 'Ninguna aún' : `${totalArchivos} ${totalArchivos === 1 ? 'archivo' : 'archivos'}`}</b></div>
             <hr className="stitch" />
-            <div className="kv"><span>Tela</span>{alcanzado >= 1 ? <b>{textoTelaW2(c, e)}</b> : <b className="w2-pendiente">Por elegir</b>}</div>
+            {/* Sin tela (decisiones Z) ya se sabe desde el servicio: no hay nada que elegir ni cita. */}
+            <div className="kv"><span>Tela</span>{alcanzado >= 1 || e.tela === 'sin' ? <b>{textoTelaW2(c, e)}</b> : <b className="w2-pendiente">Por elegir</b>}</div>
             {/* Con cita, el traslado se define en la cita (se sabe al elegir la tela); sin cita, en el paso Traslado. */}
             <div className="kv"><span>Traslado</span>{(cita ? alcanzado >= 1 : alcanzado >= 2) ? <b>{textoTraslado(e)}</b> : <b className="w2-pendiente">Por elegir</b>}</div>
             {!cita && alcanzado >= 2 && e.traslado === 'delivery' && hayRecojo(e) && <div className="kv"><span>Recojo</span><b>{textoRecojo(c, e)}</b></div>}
-            <div className="kv"><span>Cita</span>{alcanzado >= 1
+            <div className="kv"><span>Cita</span>{alcanzado >= 1 || e.tela === 'sin'
               ? <b>{e.tela === 'domicilio' ? 'Visita a domicilio sin costo · la elige en el siguiente paso' : e.tela === 'local' ? 'En el local · la elige en el siguiente paso' : 'No necesita'}</b>
               : <b className="w2-pendiente">Por elegir</b>}</div>
           </div>

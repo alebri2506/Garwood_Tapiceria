@@ -1,47 +1,26 @@
-// Datos de ejemplo de A6 Pedidos y A6b Ficha del pedido (diseño del 11/11). Vendrán del pedido (C14, C16),
-// la orden de trabajo (A05–A08, T1–T3), los pagos (C12) y el despacho (D01–D06) cuando existan sus módulos.
+// Datos de ejemplo de A6 Pedidos y A6b Ficha del pedido: se ven solo SIN backend (VITE_API_URL vacío). Con backend, A6 y
+// A6b usan pedidosAdminApi.ts. Mismo formato que la API: el avance va por actividades (sin etapas fijas · decisiones P).
+import type { FilaPedido } from './pedidosAdminApi';
 
-/** Etapas del taller que marca el equipo desde su celular (T2). */
-export const ETAPAS_TALLER = ['Revisión', 'Desarmar', 'Cortar', 'Coser', 'Tapizar', 'Acabado'] as const;
+type Aviso = [string, 'danger' | 'warn' | 'info'];
+const P = (fase: FilaPedido['fase'], codigo: string, descripcion: string, cliente: string, estado: string, avance: [number, number, string | null],
+  desde: string, dias: number, traslado: 'Entrega' | 'Retiro', conMueble: boolean, avisos: Aviso[] = [], saldo = 0): FilaPedido => ({
+  fase, codigo, descripcion, cliente, solicitud: null, estado, tipo: { conMueble, delivery: traslado === 'Entrega' }, traslado,
+  avance: { hechas: avance[0], total: avance[1], actual: avance[2] }, etapa: { desde, dias, largo: dias > 14 && (estado === 'Listo para producir' || estado === 'En producción') }, saldo, total: 0, recojo: null,
+  avisos: avisos.map(([texto, tono]) => ({ texto, tono })),
+});
 
-/** 0 por empezar · 1 en el taller · 2 para despacho · 3 entregados con saldo. */
-export type Fase = 0 | 1 | 2 | 3;
-export type Tono = '' | 'danger' | 'warn' | 'info';
-
-export interface PedidoFila {
-  fase: Fase;
-  codigo: string;
-  mueble: string;
-  cliente: string;
-  estado: string;
-  /** "Sin empezar", "Coser · 3 de 6", "Terminado"… */
-  etapa: string;
-  avance: number;
-  /** Fecha para terminar (o en que terminó, entregó o se retira). */
-  fecha: string;
-  /** Días que quedan (negativo = vencido; null = no aplica). */
-  quedan: number | null;
-  traslado: 'Entrega' | 'Retiro';
-  aviso?: string;
-  tono?: Tono;
-  etiquetaFecha?: string;
-}
-
-const P = (fase: Fase, codigo: string, mueble: string, cliente: string, estado: string, etapa: string, avance: number, fecha: string, quedan: number | null, traslado: 'Entrega' | 'Retiro', aviso = '', tono: Tono = '', etiquetaFecha?: string): PedidoFila =>
-  ({ fase, codigo, mueble, cliente, estado, etapa, avance, fecha, quedan, traslado, aviso, tono, etiquetaFecha });
-
-export const PEDIDOS: PedidoFila[] = [
-  P(0, 'PED-0080', 'Banqueta', 'Daniel Cruz', 'Listo para producir', 'Sin empezar', 0, 'vie 9 oct', -4, 'Entrega', '', 'danger'),
-  P(0, 'PED-0082', '6 sillas de comedor', 'Priya Shah', 'Esperando material', 'Sin empezar', 0, 'vie 16 oct', 3, 'Retiro', 'Plumas 2 kg · llegan mié 14', 'warn'),
-  P(0, 'PED-0084', '12 sillas', 'Hotel Willow', 'Esperando material', 'Sin empezar', 0, 'mar 20 oct', 7, 'Entrega', 'Tela terciopelo gris · llega hoy', 'info'),
-  P(0, 'PED-0085', 'Cabecera', 'Grace Lin', 'Esperando mueble', 'Sin empezar', 0, 'sáb 24 oct', 11, 'Retiro', '', 'info'),
-  P(1, 'PED-0081', 'Sofá + 3 cojines', 'J. Ortega', 'En producción', 'Tapizar · 4 de 6', 75, 'jue 15 oct', 2, 'Entrega'),
-  P(1, 'PED-0076', 'Sofá 3 cuerpos', 'Laura Méndez', 'En producción', 'Coser · 3 de 6', 60, 'mié 21 oct', 8, 'Entrega', '', 'info'),
-  P(1, 'PED-0086', 'Butaca', 'Carla Ortiz', 'En producción', 'Tapizar · 3 de 5', 55, 'lun 19 oct', 6, 'Entrega'),
-  P(1, 'PED-0077', 'Sillón Berger', 'Robert King', 'En pausa', 'Revisión inicial', 10, 'se recalcula', null, 'Retiro', 'Daño oculto · espera respuesta a la V2', 'warn'),
-  P(2, 'PED-0079', 'Mesa de centro tapizada', 'Emily Stone', 'Terminado', 'Terminado', 100, 'lun 5 oct', null, 'Entrega', 'Sin programar salida · 8 días', 'warn', 'Terminó'),
-  P(2, 'PED-0078', 'Silla de escritorio', 'Daniel Cruz', 'Listo para retiro', 'Terminado', 100, 'hoy 15:00', null, 'Retiro', '', 'info', 'Retiro'),
-  P(3, 'PED-0072', 'Cabecera', 'Hotel Willow', 'Entregado con saldo', 'Entregado', 100, 'lun 5 oct', null, 'Entrega', 'Debe $380 · vence vie 30 oct', 'warn', 'Entregó'),
+export const PEDIDOS: FilaPedido[] = [
+  P(0, 'PED-0080', 'Banqueta', 'Daniel Cruz', 'Listo para producir', [0, 5, null], '2026-09-27', 16, 'Entrega', true, [['Lleva 16 días listo sin empezar', 'warn']]),
+  P(0, 'PED-0082', '6 × Silla de comedor', 'Priya Shah', 'Esperando material', [0, 6, null], '2026-10-10', 3, 'Retiro', true, [['Falta material para empezar', 'info']]),
+  P(0, 'PED-0084', 'Puff a juego', 'Hotel Willow', 'Esperando material', [0, 5, null], '2026-10-09', 4, 'Entrega', false, [['Fabricación a medida: falta el material', 'info']]),
+  P(0, 'PED-0085', 'Cabecera', 'Grace Lin', 'Esperando mueble', [0, 4, null], '2026-10-12', 1, 'Entrega', true, [['Falta agendar el recojo', 'warn']]),
+  P(1, 'PED-0081', 'Sofá + 3 cojines', 'J. Ortega', 'En producción', [6, 8, 'Tapizar brazos, respaldo y asiento'], '2026-10-07', 6, 'Entrega', true),
+  P(1, 'PED-0076', 'Sofá de 3 cuerpos', 'Laura Méndez', 'En producción', [3, 6, 'Coser cojines, vivos y cremalleras'], '2026-10-12', 1, 'Entrega', true),
+  P(1, 'PED-0077', 'Sillón Berger', 'Robert King', 'En pausa', [1, 6, 'Revisión del mueble al recibirlo'], '2026-10-11', 2, 'Retiro', true, [['En pausa', 'warn']]),
+  P(2, 'PED-0079', 'Mesa de centro tapizada', 'Emily Stone', 'Terminado', [5, 5, null], '2026-10-05', 8, 'Entrega', true, [['Terminado hace 8 días sin salida', 'warn']]),
+  P(2, 'PED-0078', 'Silla de escritorio', 'Daniel Cruz', 'Listo para retiro', [4, 4, null], '2026-10-13', 0, 'Retiro', true),
+  P(3, 'PED-0072', 'Cabecera', 'Hotel Willow', 'Entregado', [4, 4, null], '2026-10-05', 8, 'Entrega', true, [['Debe $380', 'warn']], 380),
 ];
 
 export const FASES = [
@@ -59,8 +38,6 @@ export const FICHA = {
   traslado: 'delivery ida y vuelta',
   saldoCliente: '$684',
   pedidosAbiertos: 1,
-  terminarPara: 'mié 21 oct',
-  plazoEstandar: 14,
   etapaCiclo: 'En producción',
   fechasCiclo: ['2 oct', '6–8 oct', '8 oct', 'desde 12 oct'],
   cancelacion: {
@@ -78,7 +55,7 @@ export const FICHA = {
   ],
   produccion: {
     tela: 'Tela del cliente · Lino Navy 204 · 14 yd', telaEstado: 'Pedida mié 7 · Llegó jue 8 ✓',
-    actividades: '3 de 6', avance: 60, horas: '5.8 h / 14 h', quedan: 8,
+    actividades: '3 de 6', avance: 60, horas: '5.8 h / 14 h',
     movimientos: [
       { cuando: 'lun 12, 08:40', texto: 'Carlos retiró 6 planchas de espuma', marca: 'plan' },
       { cuando: 'hoy 10:05', texto: 'Carlos retiró 1 plancha más', marca: 'Consumo adicional' },

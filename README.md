@@ -175,7 +175,8 @@ docker compose logs -f api
   `docker compose up -d db`.
 - **Quiero empezar de cero las pruebas de agenda y solicitudes** (solo la base local): en `backend/`,
   `npm run db:limpiar` muestra qué se borraría (no borra nada); `npm run db:limpiar -- --si` borra la agenda, las
-  solicitudes, las cotizaciones y lo que nace de ellas (pedidos, adelantos, recojos y avisos). Agregue `--inventario`
+  solicitudes, las cotizaciones y lo que nace de ellas (pedidos con su orden de trabajo, mermas, fotos y piezas, todos
+  los pagos, recojos y avisos). Agregue `--inventario`
   para limpiar también el stock. Nunca toca usuarios, clientes, parámetros, plantillas, telas ni la bitácora, y se
   niega a correr contra Supabase.
 

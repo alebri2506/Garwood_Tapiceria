@@ -34,7 +34,7 @@
 .pd-gh small { font-size: 12.5px; color: var(--ink-muted); margin-left: 6px; }
 .pd-pr { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 180px; gap: 16px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line); }
 .pd-pr:last-child { border-bottom: 0; }
-.pd-pr.pd-late { box-shadow: inset 4px 0 0 var(--error-500); }
+.pd-pr.pd-late { box-shadow: inset 4px 0 0 var(--warning-500); }
 .pd-pc { display: flex; flex-direction: column; gap: 1px; text-decoration: none; color: var(--ink); min-width: 0; }
 .pd-pc em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--primary); }
 .pd-pc b { font-size: 14.5px; }
@@ -82,3 +82,64 @@
 .pd-mov:last-child { border-bottom: 0; }
 .pd-mov > span:first-child { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 @container main (max-width: 560px) { .pd-mov { grid-template-columns: 1fr; gap: 4px; } }
+
+/* A6 · avance por actividades (decisiones P: sin etapas fijas) */
+.pd-pa { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.pd-pa > small:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pd-bar { height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--line) 85%, transparent); overflow: hidden; }
+.pd-bar i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.pd-bar.pd-pause i { background: var(--warning-500); }
+.pd-cnt { font-size: 11.5px !important; }
+.pd-det-danger { color: var(--danger-ink); font-weight: 600; }
+.pd-det-warn { color: var(--warning-ink); font-weight: 600; }
+
+/* A6b con datos reales: elegir cómo llegó el mueble, y el trabajo por mueble (telas y actividades) */
+.pd-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.pd-opt b { display: block; font-size: 14.5px; }
+.pd-opt small { color: var(--ink-muted); font-size: 12.5px; }
+.pd-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
+.pd-opt:disabled { opacity: .6; cursor: default; }
+.pd-opt .gw-icon { color: var(--primary); flex: none; margin-top: 2px; }
+.pd-mueble { display: flex; flex-direction: column; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 13.5px; }
+.pd-telas { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--ink-muted); }
+.pd-telas span { display: inline-flex; align-items: center; gap: 6px; }
+.pd-telas i { width: 11px; height: 11px; border-radius: 3px; border: 1px solid var(--line); display: block; }
+.pd-acts { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--ink-muted); }
+
+/* «Llegó el mueble»: lo que va a pasar según los materiales (lo decide el sistema). */
+.pd-dec { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--warning-soft); color: var(--ink); font-size: 13.5px; line-height: 1.45; }
+.pd-dec .gw-icon { flex: none; color: var(--warning-ink); margin-top: 1px; }
+.pd-dec.pd-dec-ok { background: var(--success-soft, #DCFCE7); }
+.pd-dec.pd-dec-ok .gw-icon { color: var(--success-ink); }
+
+/* A7 Materiales y planificación */
+.pl-fecha { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.pl-fecha b { font: 800 24px/1 var(--font-display); }
+.pl-req { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px dashed var(--line); }
+.pl-req:last-of-type { border-bottom: 0; }
+.pl-req i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; }
+.pl-req.ok i { background: var(--success-500); color: #fff; }
+.pl-req.no i { background: var(--danger-soft); color: var(--danger-ink); }
+.pl-req.na i { background: var(--surface-sunken); color: var(--ink-muted); }
+.pl-req b { display: block; font-size: 14.5px; }
+.pl-req small { color: var(--ink-muted); font-size: 13px; line-height: 1.4; }
+.pl-falta { font-size: 12px; color: var(--danger-ink); font-weight: 600; margin-top: 2px; }
+
+/* Ficha · Materiales: el resumen «Para entrar a producción» sobre la tabla */
+.pd-reqs { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; background: var(--surface-sunken); }
+/* A6b › Producción */
+.pd-sub3 { margin: 8px 0 0; font-size: 14.5px; }
+.pd-fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.pd-fotos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; display: block; background: var(--surface-sunken); }
+#produccion { scroll-margin-top: 16px; }
+.pd-acts li.hecha { color: var(--ink); }
+.pd-acts li.hecha > span[aria-hidden] { color: var(--success-ink); font-weight: 700; }
+/* A6b › Historial del pedido (plegado) */
+.pd-hist summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; list-style: none; cursor: pointer; border-radius: 10px; }
+.pd-hist summary::-webkit-details-marker { display: none; }
+.pd-hist summary:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pd-hist-n { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); font-size: 14px; font-weight: 600; white-space: nowrap; }
+.pd-hist-n svg { transition: transform .15s ease-out; }
+.pd-hist[open] .pd-hist-n svg { transform: rotate(180deg); }
+.pd-hist[open] summary { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .pd-hist-n svg { transition: none; } }

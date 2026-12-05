@@ -1,24 +1,28 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
+import { API_URL } from '../../../shared/api/http';
+import { FichaPedidoConectada } from './FichaPedidoConectada';
 import { Alert } from '../../../shared/ui/Alert';
 import { OrderTimeline } from '../../../shared/ui/OrderTimeline';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
-import { Toast } from '../../../shared/ui/Toast';
 import { FICHA, PEDIDOS } from './datos';
 import './pedidosAdmin.css';
 
 /**
  * A6b Ficha del pedido (C15, C16): cotización y versiones, pagos y saldo, avance de producción, despacho y actividad.
- * Solo diseño: los datos son de ejemplo (PED-0076); los demás pedidos toman su encabezado de la lista.
+ * Con backend se ve FichaPedidoConectada (datos reales). Sin backend, este ejemplo (PED-0076); los demás pedidos toman su
+ * encabezado de la lista. Sin V2 (daño oculto): ese flujo todavía no existe (decisiones P).
  */
 export function FichaPedidoPage() {
   const { codigo = 'PED-0076' } = useParams();
+  if (API_URL) return <FichaPedidoConectada key={codigo} codigo={codigo} />;
+  return <FichaEjemplo codigo={codigo} />;
+}
+
+function FichaEjemplo({ codigo }: { codigo: string }) {
   const fila = PEDIDOS.find((p) => p.codigo === codigo) ?? PEDIDOS.find((p) => p.codigo === 'PED-0076')!;
-  const [fecha, setFecha] = useState<'cerrada' | 'abierta' | 'guardada'>('cerrada');
-  const [nuevaFecha, setNuevaFecha] = useState('2026-10-23');
-  const [motivoFecha, setMotivoFecha] = useState('La clienta pidió entregarlo el sábado');
   const [cancelar, setCancelar] = useState<'cerrada' | 'abierta' | 'hecha'>('cerrada');
   const [acordado, setAcordado] = useState(FICHA.cancelacion.acordado);
   const [motivo, setMotivo] = useState('Cliente se muda; se acuerda cubrir con el adelanto');
@@ -29,7 +33,7 @@ export function FichaPedidoPage() {
     <>
       <TopAdmin
         crumb={<><Link to="/admin/pedidos">Comercial › Pedidos</Link> › {fila.codigo} · {FICHA.fechaHoy}</>}
-        titulo={<span className="row" style={{ flexWrap: 'wrap', gap: 10 }}>{fila.mueble} · {fila.codigo}<StatusChip status={estado} /></span>}
+        titulo={<span className="row" style={{ flexWrap: 'wrap', gap: 10 }}>{fila.descripcion} · {fila.codigo}<StatusChip status={estado} /></span>}
         debajo={
           <div className="muted pd-sub">
             <Link to="/admin/clientes">{fila.cliente}</Link> · {FICHA.telefono} · {FICHA.direccion} · {FICHA.traslado} · <b style={{ color: 'var(--ink)' }}>saldo total del cliente: {FICHA.saldoCliente}</b> ({FICHA.pedidosAbiertos} pedido abierto)
@@ -40,26 +44,9 @@ export function FichaPedidoPage() {
       <div className="pd-actbar">
         <span className="ov" style={{ marginRight: 6 }}>Acciones según el estado</span>
         <Link className="gw-btn gw-btn-secondary gw-btn-sm" to="/admin/pagos">Registrar pago</Link>
-        <Link className="gw-btn gw-btn-secondary gw-btn-sm" to="/admin/cotizaciones/cotizar?modo=v2">Crear V2 (daño oculto)</Link>
-        <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => setFecha('abierta')}>Cambiar fecha para terminar</button>
         <button type="button" className="gw-btn gw-btn-danger gw-btn-sm" disabled={cancelar === 'hecha'} onClick={() => setCancelar('abierta')}>Cancelar pedido</button>
       </div>
 
-      {fecha === 'abierta' && (
-        <section className="card stack" style={{ border: '2px solid var(--primary)', gap: 12 }} aria-labelledby="pd-fecha">
-          <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="pd-fecha" style={{ fontSize: 17 }}>Cambiar fecha para terminar</h2><span className="muted" style={{ fontSize: 13 }}>Actual: {FICHA.terminarPara} (plazo estándar de {FICHA.plazoEstandar} días)</span></div>
-          <div className="grid2" style={{ gap: 14 }}>
-            <label className="stack" style={{ gap: 4 }}><span className="gw-field-label">Nueva fecha</span><input className="gw-input" type="date" value={nuevaFecha} onChange={(e) => setNuevaFecha(e.target.value)} style={{ minHeight: 42 }} /></label>
-            <TextField label="Motivo" required value={motivoFecha} onChange={(e) => setMotivoFecha(e.target.value)} error={motivoFecha.trim() ? undefined : 'Escriba el motivo del cambio'} />
-          </div>
-          <div className="row">
-            <button type="button" className="gw-btn gw-btn-primary" disabled={!motivoFecha.trim() || !nuevaFecha} onClick={() => setFecha('guardada')}>Guardar fecha</button>
-            <button type="button" className="gw-btn gw-btn-ghost" onClick={() => setFecha('cerrada')}>Cancelar</button>
-          </div>
-          <p className="audit" style={{ margin: 0 }}>Solo para excepciones. Queda en la actividad del pedido y en la auditoría.</p>
-        </section>
-      )}
-      {fecha === 'guardada' && <Toast title="Fecha cambiada" onClose={() => setFecha('cerrada')}>{fila.codigo} debe terminar el {new Date(`${nuevaFecha}T12:00:00`).toLocaleDateString('es-US', { weekday: 'short', day: 'numeric', month: 'short' })}. Motivo registrado.</Toast>}
 
       <div className="card" style={{ padding: 20 }}>
         <OrderTimeline current={cancelar === 'hecha' ? 0 : FICHA.etapaCiclo} dates={FICHA.fechasCiclo} paused={fila.estado === 'En pausa'} />
@@ -100,7 +87,6 @@ export function FichaPedidoPage() {
           {FICHA.versiones.map((v) => (
             <div key={v.codigo} className="pd-ver"><div><b>{v.codigo}</b><div className="muted" style={{ fontSize: 13 }}>{v.detalle}</div></div><div className="row"><b className="num">{v.total}</b><StatusChip status={v.estado} /></div></div>
           ))}
-          <div className="pd-ver pd-ver-v2"><div><b>V2</b><div className="muted" style={{ fontSize: 13 }}>Se crea solo si producción reporta daño oculto</div></div><Link className="gw-btn gw-btn-ghost gw-btn-sm" to="/admin/cotizaciones/cotizar?modo=v2">Crear V2</Link></div>
           <div className="kv"><span>Precio sugerido · propuesto</span><b>{FICHA.precios.sugerido} · {FICHA.precios.propuesto}</b></div>
           <div className="kv"><span>Transporte</span><b>{FICHA.precios.transporte}</b></div>
         </section>
@@ -117,7 +103,6 @@ export function FichaPedidoPage() {
 
         <section className="card pd-sec" aria-labelledby="pd-prod">
           <div className="between"><h2 id="pd-prod" style={{ fontSize: 17 }}>Avance de producción</h2><Link to="/taller" className="pd-lnk">Ver orden</Link></div>
-          <div className="kv"><span>Terminar para</span><b>{FICHA.terminarPara} · quedan {p.quedan} días <span style={{ color: 'var(--success-ink)' }} aria-hidden="true">●</span></b></div>
           <div className="kv"><span>{p.tela}</span><b style={{ color: 'var(--success-ink)' }}>{p.telaEstado}</b></div>
           <div className="stack" style={{ gap: 6 }}>
             <div className="between" style={{ fontSize: 13 }}><span className="muted">Actividades ✓</span><b className="num">{p.actividades} · {p.avance} %</b></div>

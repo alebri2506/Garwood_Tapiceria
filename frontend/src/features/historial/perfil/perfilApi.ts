@@ -16,7 +16,6 @@ export interface Perfil {
   /** E.1.4: correo nuevo que espera confirmación desde el enlace. */
   correoPendiente: { email: string; vence: string } | null;
   direcciones: DireccionPerfil[];
-  avisos: { informativos: boolean; novedades: boolean; obligatorios: string[] };
   ultimoIngreso: string | null;
 }
 export type DatosEditables = Partial<Pick<DatosCliente, 'nombres' | 'apellidos' | 'telefono' | 'razonSocial' | 'cargo'>>;
@@ -30,7 +29,6 @@ interface PerfilApi {
   marcarPrincipal(id: number): Promise<{ direcciones: DireccionPerfil[] }>;
   quitarDireccion(id: number): Promise<{ direcciones: DireccionPerfil[] }>;
   /** E.3: los dos interruptores (solo el correo; la campana siempre muestra todo). */
-  guardarAvisos(a: { informativos?: boolean; novedades?: boolean }): Promise<{ avisos: Perfil['avisos'] }>;
   /** E.1.4: se abre desde el enlace del correo nuevo; no necesita sesión. */
   confirmarCorreo(token: string): Promise<{ mensaje: string; email: string }>;
 }
@@ -43,7 +41,6 @@ const http: PerfilApi = {
   agregarDireccion: (d) => apiFetch('/cliente/perfil/direcciones', { method: 'POST', ...json(d) }),
   marcarPrincipal: (id) => apiFetch(`/cliente/perfil/direcciones/${id}/principal`, { method: 'POST' }),
   quitarDireccion: (id) => apiFetch(`/cliente/perfil/direcciones/${id}/quitar`, { method: 'POST' }),
-  guardarAvisos: (a) => apiFetch('/cliente/perfil/avisos', { method: 'PATCH', ...json(a) }),
   confirmarCorreo: (token) => apiPost('/auth/confirmar-correo', { token }),
 };
 
@@ -56,7 +53,6 @@ const ejemplo: Perfil = {
     { id: 1, etiqueta: 'Casa', direccion: '48 Park St, Montclair, NJ 07042', referencia: null, ciudad: 'Montclair', latitud: 40.8126, longitud: -74.2124, esPrincipal: true },
     { id: 2, etiqueta: 'Oficina', direccion: '200 Bloomfield Ave, Montclair, NJ', referencia: null, ciudad: 'Montclair', latitud: 40.8076, longitud: -74.2147, esPrincipal: false },
   ],
-  avisos: { informativos: true, novedades: false, obligatorios: ['Citas y visitas', 'Recojo del mueble en su casa', 'Entrega del pedido', 'Retiro en el taller', 'Daño oculto (V2)'] },
   ultimoIngreso: new Date(Date.now() - 86_400_000).toISOString(),
 };
 let siguienteId = 3;
@@ -85,10 +81,6 @@ const simulada: PerfilApi = {
     ejemplo.direcciones = ejemplo.direcciones.filter((x) => x.id !== id);
     if (eraPrincipal && ejemplo.direcciones[0]) ejemplo.direcciones[0].esPrincipal = true;
     return { direcciones: lista() };
-  },
-  guardarAvisos: async (a) => {
-    Object.assign(ejemplo.avisos, a);
-    return { avisos: structuredClone(ejemplo.avisos) };
   },
   confirmarCorreo: async () => {
     const email = ejemplo.correoPendiente?.email ?? 'nuevo@correo.com';

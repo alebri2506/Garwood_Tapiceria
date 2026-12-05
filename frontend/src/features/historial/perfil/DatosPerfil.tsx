@@ -100,16 +100,8 @@ export function DatosPerfil({ perfil, borrador, errores, onChange, onCorreoPendi
 
   return (
     <section className="card stack" aria-labelledby="pf-datos">
-      <div className="between" style={{ flexWrap: 'wrap' }}>
-        <h2 id="pf-datos" style={{ fontSize: 18 }}>Datos</h2>
-        {/* E.1.1: se muestra, pero no se cambia desde el perfil. */}
-        <div className="pf-seg" role="group" aria-label="Tipo de cliente (no se cambia aquí)">
-          {(['persona', 'empresa'] as const).map((t) => (
-            <span key={t} className={datos.tipoPersona === t ? 'on' : undefined} aria-current={datos.tipoPersona === t || undefined}>{t === 'persona' ? 'Persona' : 'Empresa'}</span>
-          ))}
-        </div>
-      </div>
-      <p className="muted pf-nota"><Icon name="lock" size={14} /> {empresa ? 'Empresa' : 'Persona'}: si necesita cambiarlo, pídalo al taller.</p>
+      {/* Sin selector Persona/Empresa (decisiones Y): parecía que se podía cambiar el tipo de cliente. Lo cambia el taller. */}
+      <h2 id="pf-datos" style={{ fontSize: 18 }}>Datos</h2>
 
       {empresa && (
         <div className="grid2" style={{ gap: 16 }}>

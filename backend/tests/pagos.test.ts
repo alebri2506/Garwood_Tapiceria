@@ -52,8 +52,8 @@ let navyId = 0;
 let precioNavy: unknown = null;
 
 /** Una visita atendida con la cotización armada; el cliente responde con lo que se indique. */
-async function respondida(respuesta: { pagaAhora: boolean; metodo?: string }) {
-  const laura = await prisma.cliente.findUniqueOrThrow({ where: { email: 'laura.mendez@correo.com' } });
+async function respondida(respuesta: { pagaAhora: boolean; metodo?: string }, clienteId?: number) {
+  const laura = clienteId ? { id: clienteId } : await prisma.cliente.findUniqueOrThrow({ where: { email: 'laura.mendez@correo.com' } });
   const adminId = (await prisma.usuario.findUniqueOrThrow({ where: { nombreUsuario: 'admin' } })).id;
   const s3 = await prisma.tipoMueble.findUniqueOrThrow({ where: { codigo: 's3' } });
   const dir = await prisma.direccion.create({ data: { clienteId: laura.id, direccion: '48 Park St, Montclair, NJ 07042', ciudad: 'Montclair', guardada: true } });
@@ -128,6 +128,30 @@ describe('A5 · Pagos del Administrador', () => {
     expect((await api('post', `/pagos/${r.body.id}/anular`).send({ motivo: 'otra vez' })).status).toBe(409);
     expect(await prisma.bitacora.count({ where: { entidad: 'pago', entidadId: r.body.id, accion: { in: ['pago_registrado', 'pago_anulado'] } } })).toBe(2);
     expect(await prisma.notificacion.count({ where: { tipo: 'pago_anulado', enlace: `/cliente/pagos?pedido=${pedido}` } })).toBe(1);
+  });
+
+  it('entregado y pagado en su totalidad: el pedido pasa solo a «Cerrado» (decisiones AO)', async () => {
+    // Un cliente propio: un pedido «Cerrado» lo vuelve cliente con historial (adelanto 0 %) y cambiaría a Laura en las demás pruebas.
+    const otro = await prisma.cliente.upsert({
+      where: { email: 'cierre.prueba@correo.com' }, update: {},
+      create: { tipoPersona: 'persona', nombres: 'Prueba', apellidos: 'Cierre', email: 'cierre.prueba@correo.com', telefono: '+19735550199', canalRegistro: 'local' },
+    });
+    const { pedido, total, adelanto } = await respondida({ pagaAhora: true, metodo: 'efectivo' }, otro.id);
+    const saldo = r2(total - adelanto);
+    const estado = async () => (await prisma.pedido.findUniqueOrThrow({ where: { codigo: pedido! } })).estado;
+    // Se entregó con saldo: no se cierra mientras deba algo.
+    await prisma.pedido.update({ where: { codigo: pedido! }, data: { estado: 'Entregado' } });
+    expect((await api('post', '/pagos').send({ pedido, monto: r2(saldo - 10), metodo: 'efectivo' })).status).toBe(201);
+    expect(await estado()).toBe('Entregado');
+    // Con el último pago queda en $0: se cierra solo, con historial, bitácora y aviso al cliente.
+    expect((await api('post', '/pagos').send({ pedido, monto: 10, metodo: 'efectivo' })).status).toBe(201);
+    expect(await estado()).toBe('Cerrado');
+    const p = await prisma.pedido.findUniqueOrThrow({ where: { codigo: pedido! }, include: { historial: { orderBy: { id: 'desc' }, take: 1 } } });
+    expect(p.historial[0]).toMatchObject({ estadoAnterior: 'Entregado', estadoNuevo: 'Cerrado', motivo: 'Entregado y pagado en su totalidad' });
+    // Queda en la bitácora (el aviso al cliente solo llega si tiene cuenta; este cliente de prueba no tiene).
+    expect(await prisma.bitacora.count({ where: { entidad: 'pedido', entidadId: p.id, accion: 'pedido_estado', valorNuevo: { path: ['estado'], equals: 'Cerrado' } } })).toBe(1);
+    // Cerrado ya no recibe pagos.
+    expect((await api('post', '/pagos').send({ pedido, monto: 1, metodo: 'efectivo' })).status).toBe(409);
   });
 
   it('cotización que espera su adelanto: aparece en Saldos; el pago manual debe cubrir el adelanto y genera el pedido', async () => {
@@ -211,6 +235,47 @@ describe('W5 · el cliente paga su pedido', () => {
     expect((await cli('get', `/pedidos/${pedido}/pagos`)).body).toMatchObject({ saldo: 0, pagoEnLinea: false });
     expect((await cli('post', `/pedidos/${pedido}/pagos/en-linea`)).status).toBe(409);
     expect((await api('post', `/pagos/${pagos[0]!.id}/anular`).send({ motivo: 'Devolución' })).status).toBe(409);
+  });
+
+  it('paga una parte con tarjeta (decisiones AQ): el monto lo elige él, hasta lo que debe; el resto queda de saldo', async () => {
+    const { pedido, total, adelanto } = await respondida({ pagaAhora: true, metodo: 'efectivo' });
+    const saldo = r2(total - adelanto);
+    expect((await cli('post', `/pedidos/${pedido}/pagos/en-linea`).send({ monto: 0 })).status).toBe(400);
+    expect((await cli('post', `/pedidos/${pedido}/pagos/en-linea`).send({ monto: saldo + 1 })).body.errores).toHaveProperty('monto');
+    const r = await cli('post', `/pedidos/${pedido}/pagos/en-linea`).send({ monto: 100 });
+    expect(r.status).toBe(200);
+    const id = r.body.url.split('/').pop() as string;
+    expect(sesiones.get(id)).toMatchObject({ monto: 100 });
+    cobrar(id);
+    expect((await cli('post', `/pedidos/${pedido}/pagos/en-linea/confirmar`).send({ sesion: id })).body.estado).toBe('registrado');
+    expect((await cli('get', `/pedidos/${pedido}/pagos`)).body).toMatchObject({ saldo: r2(saldo - 100), disponible: r2(saldo - 100), delivery: true });
+  });
+
+  it('entregado con saldo sigue «En curso» para el cliente (decisiones AQ)', async () => {
+    const { pedido } = await respondida({ pagaAhora: true, metodo: 'efectivo' });
+    await prisma.pedido.update({ where: { codigo: pedido! }, data: { estado: 'Entregado' } });
+    const enCurso = (await cli('get', '/pedidos/en-curso')).body as { codigo: string; estado: string; cuenta: { saldo: number; porConfirmar: number } }[];
+    expect(enCurso.find((x) => x.codigo === pedido)).toMatchObject({ estado: 'Entregado', cuenta: { porConfirmar: 0 } });
+  });
+
+  it('Anteriores (W6b · decisiones AV): sus pedidos terminados, sin costos; salen de «En curso»', async () => {
+    const { pedido } = await respondida({ pagaAhora: true, metodo: 'efectivo' });
+    // Cancelado (un «Cerrado» la volvería cliente con historial y cambiaría su adelanto en otras pruebas).
+    const p = await prisma.pedido.update({ where: { codigo: pedido! }, data: { estado: 'Cancelado' } });
+    await prisma.historialEstadoPedido.create({ data: { pedidoId: p.id, estadoAnterior: 'Generado', estadoNuevo: 'Cancelado', motivo: 'Prueba' } });
+    const r = await cli('get', '/pedidos/anteriores');
+    expect(r.status).toBe(200);
+    const fila = (r.body as { codigo: string }[]).find((x) => x.codigo === pedido);
+    expect(fila).toMatchObject({ estado: 'Cancelado', reclamo: null, pagos: [expect.objectContaining({ concepto: 'adelanto', recibo: expect.stringMatching(/^REC-/) })] });
+    expect(JSON.stringify(r.body)).not.toMatch(/costo|margen|sugerido|propuesto/i); // RG-08
+    expect((await cli('get', '/pedidos/en-curso')).body.some((x: { codigo: string }) => x.codigo === pedido)).toBe(false);
+    expect((await cli('get', '/pedidos/anteriores', admin)).status).toBe(403); // RG-07: solo el cliente ve los suyos
+    // A12 Historial (decisiones AY): el Administrador ve los terminados de todos, con su cliente; el cliente no entra.
+    const h = await api('get', '/historial');
+    expect(h.status).toBe(200);
+    expect((h.body as { codigo: string; cliente: { nombre: string } }[]).find((x) => x.codigo === pedido)).toMatchObject({ estado: 'Cancelado', cliente: { nombre: 'Laura Méndez' } });
+    expect(JSON.stringify(h.body)).not.toMatch(/costo|margen|sugerido|propuesto/i);
+    expect((await api('get', '/historial', cliente)).status).toBe(403);
   });
 
   it('solo ve y paga sus pedidos (RG-07)', async () => {

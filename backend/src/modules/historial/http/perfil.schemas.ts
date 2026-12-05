@@ -32,11 +32,3 @@ export const direccionPerfilSchema = z.object({
   latitud: z.number().min(-90).max(90).optional(),
   longitud: z.number().min(-180).max(180).optional(),
 });
-
-// E.3: interruptores de avisos (solo el correo; la campana siempre muestra todo).
-export const avisosPerfilSchema = z
-  .object({
-    informativos: z.boolean({ invalid_type_error: 'Indique sí o no' }).optional(),
-    novedades: z.boolean({ invalid_type_error: 'Indique sí o no' }).optional(),
-  })
-  .refine((v) => v.informativos !== undefined || v.novedades !== undefined, 'Indique qué aviso cambia');
