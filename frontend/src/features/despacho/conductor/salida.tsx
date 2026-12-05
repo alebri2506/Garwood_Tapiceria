@@ -119,7 +119,10 @@ export function SalidaProvider({ children }: { children: ReactNode }) {
       despachar({ tipo: 'cargada', e: {
         salida: { fecha: r.fecha, vehiculo: 'Camioneta 1', paradas: r.paradas, fueraDeRuta: r.deEjemplo ? [{ codigo: 'PED-0074', cliente: 'Kevin Park', motivo: 'Reprogramó con más de 24 h de anticipación: va en la próxima salida.' }] : [] },
         // Si el servidor dice que ya salió (inició en otro celular, por ejemplo), queda «En ruta».
-        estado: rec?.estado === 'Cerrada' ? 'Cerrada' : r.enRuta ? 'En ruta' : rec?.estado ?? 'Programada', cargadas: rec?.cargadas ?? {}, sacados: rec?.sacados ?? [], resultados,
+        // Con entregas cuya salida sigue «Programada» en el servidor, manda el servidor (decisiones AT): hay que validar
+        // la carga aunque el celular recuerde un recorrido de recojos iniciado antes ese día.
+        estado: rec?.estado === 'Cerrada' || r.cerrada ? 'Cerrada' : r.enRuta ? 'En ruta'
+          : r.paradas.some((p) => p.tipo === 'Entrega' && p.estado === 'Programado') ? 'Programada' : rec?.estado ?? 'Programada', cargadas: rec?.cargadas ?? {}, sacados: rec?.sacados ?? [], resultados,
       } });
       setDeEjemplo(r.deEjemplo); setError(''); setCargando(false);
       setTaller({ direccion: r.taller.direccion, ubicacion: null });
@@ -145,7 +148,7 @@ export function SalidaProvider({ children }: { children: ReactNode }) {
     // «Iniciar el recorrido» también se avisa al servidor: la salida queda «En ruta» y A13 ya no la corrige (decisiones AC).
     const despacharCon = (a: Accion) => {
       despachar(a);
-      if (a.tipo === 'iniciar' && !deEjemplo) void conductorApi.iniciar().catch(() => undefined);
+      if (a.tipo === 'iniciar' && !deEjemplo) void conductorApi.iniciar(Object.entries(e.cargadas).map(([codigo, piezas]) => ({ codigo, piezas }))).catch(() => undefined);
     };
     return { e, despachar: despacharCon, paradas, estadoDe, siguiente: e.estado === 'En ruta' && planificada ? paradas.find((p) => !e.resultados[p.n]) : undefined, cargando, error, recargar, deEjemplo, taller };
   }, [e, cargando, error, recargar, deEjemplo, taller]);
@@ -156,6 +159,15 @@ export function useSalida() {
   const c = useContext(SalidaCtx);
   if (!c) throw new Error('useSalida fuera de SalidaProvider');
   return c;
+}
+
+/**
+ * Si la parada ya se puede hacer (decisiones AU): una entrega, con la salida en ruta (después de validar la carga);
+ * un recojo, siempre en su día: es un viaje aparte, sin carga ni «Iniciar». Nada, con el día cerrado.
+ */
+export function sePuedeHacer(e: Estado, p: Parada) {
+  if (e.estado === 'Cerrada') return false;
+  return esEntrega(p) ? e.estado === 'En ruta' : true;
 }
 
 /** Si una entrega todavía no se cargó (los recojos se cargan en la parada). */

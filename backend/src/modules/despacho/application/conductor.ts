@@ -15,7 +15,7 @@ import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { hoyNegocio, leerFecha } from '../../comercial/domain/calendario.js';
 import { parametroNumero, parametroTexto } from '../../../shared/infrastructure/parametros.js';
 import { limpiarPiezas, piezasRegistradas, piezasSugeridas, totalPiezas, type Pieza } from '../../comercial/application/piezasMueble.js';
-import { entregasDeHoy, entregasEntre, fotosDeParada, SALIDA_VISIBLE } from './salidas.js';
+import { entregasEntre, fotosDeParada, SALIDA_VISIBLE } from './salidas.js';
 
 export interface Quien { usuarioId: number; ip?: string }
 const error = (m: string, status = 400, errores?: Record<string, string>) => new ReglaNegocioError(m, status, errores);
@@ -91,7 +91,8 @@ async function paradaDe(r: RecojoConTodo, n: number, almacen: AlmacenArchivos | 
  */
 export async function rutaDelDia(ahora = new Date(), conductorId: number | null = null, almacen: AlmacenArchivos | null = null) {
   const hoy = leerFecha(hoyNegocio(ahora))!;
-  const [entregas, recojos] = await Promise.all([entregasDeHoy(conductorId, ahora, almacen), recojosEntre(hoy, hoy)]);
+  // También la salida ya cerrada: después del cierre el día se sigue viendo, terminado (no queda la hoja vacía).
+  const [entregas, recojos] = await Promise.all([entregasEntre(conductorId, hoy, hoy, SALIDA_VISIBLE, ahora, almacen), recojosEntre(hoy, hoy)]);
   const paradasEntrega = entregas.map((e, i) => paradaEntrega(e, i + 1));
   return {
     fecha: hoyNegocio(ahora),
@@ -99,6 +100,8 @@ export async function rutaDelDia(ahora = new Date(), conductorId: number | null 
     taller: { direccion: await parametroTexto(prisma, 'taller.direccion') },
     // «En ruta» si el conductor ya inició el recorrido de su salida de hoy (A13 deja de poder corregirla).
     enRuta: entregas.some((e) => e.estadoSalida === 'En ruta'),
+    // «Cerrada» si ya cerró el día (D5): sirve aunque lo haya cerrado desde otro celular.
+    cerrada: entregas.length > 0 && entregas.every((e) => e.estadoSalida === 'Cerrada'),
     paradas: [...paradasEntrega, ...await Promise.all(recojos.map((r, i) => paradaDe(r, paradasEntrega.length + i + 1, almacen)))],
   };
 }

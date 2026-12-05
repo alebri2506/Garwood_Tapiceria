@@ -32,7 +32,11 @@ export function conductorRoutes(deps: { correo: Correo; almacen: AlmacenArchivos
 
   r.get('/ruta', async (req, res) => { res.json(await rutaDelDia(new Date(), req.usuario!.id, deps.almacen)); });
   // D2 «Iniciar el recorrido»: su salida de hoy pasa a «En ruta» (decisiones AC).
-  r.post('/salida/iniciar', async (req, res) => { res.json(await iniciarRecorrido({ usuarioId: req.usuario!.id, ip: req.ip })); });
+  // D2: las piezas que cargó de cada pedido quedan en la bitácora de la salida (decisiones AT).
+  r.post('/salida/iniciar', async (req, res) => {
+    const c = z.object({ cargas: z.array(z.object({ codigo: z.string().max(20), piezas: z.number().int().min(0).max(999) })).max(50).optional() }).safeParse(req.body ?? {});
+    res.json(await iniciarRecorrido({ usuarioId: req.usuario!.id, ip: req.ip }, new Date(), c.success ? c.data.cargas ?? [] : []));
+  });
   // D5 «Volví al taller: cerrar el día» (decisiones AE): sus salidas de hoy pasan a «Cerrada» y llega el resumen.
   r.post('/salida/cerrar', async (req, res) => { res.json(await cerrarDia({ usuarioId: req.usuario!.id, ip: req.ip }, deps.correo)); });
   // D2b «Sacar de la ruta» (decisiones AE): faltan piezas al cargar; vuelve a «Por entregar» como prioridad.
@@ -47,13 +51,13 @@ export function conductorRoutes(deps: { correo: Correo; almacen: AlmacenArchivos
     if (!q.success) { res.status(400).json({ mensaje: 'Indique desde y hasta.' }); return; }
     res.json(await agendaConductor(q.data, new Date(), req.usuario!.id));
   });
-  // D4: «datos» JSON con el resultado + fotos (campo «fotos») + captura del cobro (campo «comprobante»).
+  // D4: «datos» JSON con el resultado + fotos del mueble entregado (campo «fotos»). Sin foto del pago (decisiones AL).
   r.post('/entregas/:id', subida().any(), erroresSubida, async (req: Request, res: Response) => {
     const archivos = (req.files as ArchivoSubido[] | undefined) ?? [];
     try {
       const { datos, error } = leerDatos(req.body.datos ?? '{}', entregaSchema);
       if (error) { res.status(400).json(error); return; }
-      await registrarEntrega(Number(req.params.id), datos!, archivos.filter((f) => f.fieldname === 'fotos'), archivos.find((f) => f.fieldname === 'comprobante'), { usuarioId: req.usuario!.id, ip: req.ip }, deps);
+      await registrarEntrega(Number(req.params.id), datos!, archivos.filter((f) => f.fieldname === 'fotos'), { usuarioId: req.usuario!.id, ip: req.ip }, deps);
       res.json({ ok: true });
     } finally {
       await descartarTemporales(archivos);

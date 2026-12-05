@@ -17,6 +17,9 @@ import { EnCursoPage } from '../features/comercial/pedidos/EnCursoPage';
 import { SolicitudesPage } from '../features/comercial/pedidos/SolicitudesPage';
 import { AnterioresPage } from '../features/comercial/pedidos/AnterioresPage';
 import { PendientePage } from './PendientePage';
+import { ClientesPage } from '../features/historial/clientes/ClientesPage';
+import { HistorialAdminPage } from '../features/historial/historialAdmin/HistorialAdminPage';
+import { ReclamosPage } from '../features/historial/reclamos/ReclamosPage';
 import { ConductorLayout } from '../features/despacho/conductor/ConductorLayout';
 import { RecepcionesPage } from '../features/despacho/recepciones/RecepcionesPage';
 import { RutaPage } from '../features/despacho/conductor/RutaPage';
@@ -25,6 +28,7 @@ import { ParadaPage } from '../features/despacho/conductor/ParadaPage';
 import { SalidasPage } from '../features/despacho/salidas/SalidasPage';
 import { CierrePage } from '../features/despacho/conductor/CierrePage';
 import { MapaPage } from '../features/despacho/conductor/MapaPage';
+import { AvisosPage } from '../features/despacho/conductor/AvisosPage';
 import { PedidosPage } from '../features/comercial/pedidosAdmin/PedidosPage';
 import { FichaPedidoPage } from '../features/comercial/pedidosAdmin/FichaPedidoPage';
 import { PlantillasPage } from '../features/comercial/plantillas/PlantillasPage';
@@ -50,7 +54,7 @@ import { TerminarPage } from '../features/produccion/TerminarPage';
 
 // Pantallas A del diseño que aún no se implementan (ruta del menú lateral → pantalla).
 const PANTALLAS_ADMIN: [string, string][] = [
-  ['historial', 'A12 Historial'], ['clientes', 'A17 Clientes y expediente'],
+
   ['reclamos', 'A19 Reclamos e incidencias'],
 
 ];
@@ -106,7 +110,7 @@ export const router = createBrowserRouter([
         { path: 'cotizacion', element: <MiCotizacionPage /> },
         { path: 'pagos', element: <PagosClientePage /> },
         { path: 'entrega', element: <PendientePage titulo="W7 Aviso de entrega" /> },
-        { path: 'reclamos', element: <PendientePage titulo="W9 Reclamos" /> },
+        { path: 'reclamos', element: <ReclamosPage /> },
         { path: 'notificaciones', element: <NotificacionesPage /> },
         { path: 'perfil', element: <PerfilPage /> },
       ],
@@ -145,6 +149,8 @@ export const router = createBrowserRouter([
         { path: 'taller', element: <RecepcionesPage /> },
         // A13 Salidas: solo diseño con datos de ejemplo (decisiones AC).
         { path: 'salidas', element: <SalidasPage /> },
+        { path: 'historial', element: <HistorialAdminPage /> },
+        { path: 'clientes', element: <ClientesPage /> },
         ...PANTALLAS_ADMIN.map(([path, titulo]) => ({ path, element: <PendientePage titulo={titulo} /> })),
       ],
     }],
@@ -170,6 +176,7 @@ export const router = createBrowserRouter([
       { path: 'parada/:n', element: <ParadaPage /> },
       { path: 'cierre', element: <CierrePage /> },
       { path: 'mapa', element: <MapaPage /> },
+      { path: 'avisos', element: <AvisosPage /> },
     ] }],
   },
 

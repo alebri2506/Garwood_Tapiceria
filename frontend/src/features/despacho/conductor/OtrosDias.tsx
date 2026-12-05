@@ -111,6 +111,8 @@ export function VistaOtrosDias({ vista, hoy, semana, fecha, onSemana, onFecha, o
   const [datos, setDatos] = useState<AgendaApi | null>(null);
   const [error, setError] = useState('');
   const [historial, setHistorial] = useState(7);
+  // Entregas | Recojos, igual que en «Hoy» (decisiones AM): si no elige, se abre en el tipo que tiene paradas.
+  const [elegido, setElegido] = useState<'entregas' | 'recojos' | null>(null);
   const [desde, hasta] = vista === 'manana' ? [sumarDias(hoy, 1), sumarDias(hoy, 1)] : vista === 'semana' ? [semana, sumarDias(semana, 6)] : [fecha, fecha];
   const limite = sumarDias(hoy, -historial);
   const muyAtras = hasta < limite;
@@ -124,6 +126,12 @@ export function VistaOtrosDias({ vista, hoy, semana, fecha, onSemana, onFecha, o
   useEffect(() => { if (!muyAtras) void cargar(); }, [cargar, muyAtras]);
 
   const total = datos?.dias.reduce((t, d) => t + d.paradas.length, 0) ?? 0;
+  const todas = datos?.dias.flatMap((d) => d.paradas) ?? [];
+  const nEntregas = todas.filter(esEntrega).length;
+  const nRecojos = todas.length - nEntregas;
+  const tipo = elegido ?? (nEntregas || !nRecojos ? 'entregas' : 'recojos');
+  const delTipo = (ps: ParadaApi[]) => ps.filter((p) => (tipo === 'entregas') === esEntrega(p));
+  const dias = (datos?.dias ?? []).map((d) => ({ ...d, paradas: delTipo(d.paradas) })).filter((d) => d.paradas.length > 0);
   const titulo = vista === 'manana' ? largo(desde) : vista === 'semana' ? `Semana del ${corto(desde)} al ${corto(hasta)}` : largo(fecha);
   const etiquetaDia = (f: string) => (f === hoy ? `Hoy · ${largo(f)}` : f === sumarDias(hoy, 1) ? `Mañana · ${largo(f)}` : f === sumarDias(hoy, -1) ? `Ayer · ${largo(f)}` : largo(f));
 
@@ -161,7 +169,20 @@ export function VistaOtrosDias({ vista, hoy, semana, fecha, onSemana, onFecha, o
         <p className="muted cd-vacio">{vista === 'semana' ? 'No hay entregas ni recojos esa semana.' : 'No hay entregas ni recojos ese día.'}</p>
       )}
 
-      {datos?.dias.map((d) => (
+      {datos && !error && total > 0 && (
+        <div className="mv-seg" role="group" aria-label="Qué paradas ver">
+          {(['entregas', 'recojos'] as const).map((t) => (
+            <button key={t} type="button" className={tipo === t ? 'on' : ''} aria-pressed={tipo === t} onClick={() => setElegido(t)}>
+              <Icon name={t === 'entregas' ? 'package' : 'truck'} size={18} />{t === 'entregas' ? 'Entregas' : 'Recojos'} ({t === 'entregas' ? nEntregas : nRecojos})
+            </button>
+          ))}
+        </div>
+      )}
+      {datos && !error && total > 0 && dias.length === 0 && (
+        <p className="muted cd-vacio">{`No hay ${tipo} ${vista === 'semana' ? 'esa semana' : 'ese día'}.`}</p>
+      )}
+
+      {dias.map((d) => (
         <section key={d.fecha} className="cd-dia-consulta" aria-labelledby={`cd-d-${d.fecha}`}>
           <div className="between">
             <h2 id={`cd-d-${d.fecha}`}>{etiquetaDia(d.fecha)}</h2>

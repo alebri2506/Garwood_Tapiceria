@@ -228,7 +228,8 @@ describe('App del taller (/api/taller)', () => {
     expect(await prisma.mermaPedido.count({ where: { pedido: { codigo }, materialId: mat.materialId, causa: 'Otra: Se manchó con pegamento' } })).toBe(1);
 
     const final = await prisma.pedido.findUniqueOrThrow({ where: { codigo }, include: { ordenTrabajo: true, reservas: true, fotos: true } });
-    expect(final.estado).toBe('Terminado');
+    // Sin delivery (decisiones AP): al terminar queda listo para retirar en el taller, sin turno.
+    expect(final.estado).toBe('Listo para retiro');
     expect(final.ordenTrabajo).toMatchObject({ estado: 'Terminada' });
     expect(final.ordenTrabajo!.fechaFin).toBeTruthy();
     expect(final.reservas.every((x) => !x.activa)).toBe(true);
@@ -238,7 +239,10 @@ describe('App del taller (/api/taller)', () => {
     const cfin = (await adm('get', `/produccion/${codigo}`)).body.consumo.find((x: { materialId: number }) => x.materialId === mat.materialId);
     expect(cfin.perdido).toBeCloseTo(0.1 + 0.15, 2);
     expect(cfin.enMueble).toBeCloseTo(cfin.retirado - 0.25, 2); // en el mueble = retirado − devuelto − pérdidas
-    expect(await prisma.notificacion.count({ where: { tipo: 'pedido_terminado', titulo: { contains: 'terminado' }, enlace: `/cliente/pedidos?pedido=${codigo}` } })).toBe(1);
+    // El aviso dice dónde y en qué horario retirarlo (horario de atención de Parámetros).
+    const avisoRetiro = await prisma.notificacion.findFirstOrThrow({ where: { tipo: 'pedido_terminado', enlace: `/cliente/pedidos?pedido=${codigo}` } });
+    expect(avisoRetiro.titulo).toMatch(/listo para retirar/);
+    expect(avisoRetiro.mensaje).toMatch(/Puede retirarlo en el taller \(.+\) en el horario de atención: \d{1,2}:\d{2} a \d{1,2}:\d{2}/);
     // Ficha del pedido (A6b): al terminar no se pierde el stock, la OT dice cuándo terminó y las actividades van marcadas.
     const ficha = (await adm('get', `/pedidos/${codigo}`)).body;
     expect(ficha.requisitos).toEqual([]);
@@ -256,6 +260,14 @@ describe('App del taller (/api/taller)', () => {
     expect(ficha.materiales.lineas.some((l: { origen: string }) => l.origen === 'Bajo pedido')).toBe(true);
     // Terminado ya no aparece en el taller.
     expect(((await tl('get', '/ordenes')).body as { codigo: string }[]).some((x) => x.codigo === codigo)).toBe(false);
+    // Retiro en el taller (decisiones AP): la ficha ofrece «Entregado en el taller»; al llevárselo pasa a «Entregado».
+    expect(ficha.acciones).toContainEqual(expect.objectContaining({ id: 'entregar_taller', texto: 'Entregado en el taller' }));
+    expect((await adm('post', `/pedidos/${codigo}/entregar-taller`)).status).toBe(200);
+    const retirado = await prisma.pedido.findUniqueOrThrow({ where: { codigo }, include: { historial: { orderBy: { id: 'desc' }, take: 1 } } });
+    // Queda «Entregado»: se cierra solo cuando además esté pagado en su totalidad (decisiones AO).
+    expect(retirado.estado).toBe('Entregado');
+    expect(retirado.historial[0]).toMatchObject({ estadoAnterior: 'Listo para retiro', estadoNuevo: 'Entregado', motivo: 'Retirado en el taller' });
+    expect((await adm('post', `/pedidos/${codigo}/entregar-taller`)).status).toBe(409); // una sola vez
   });
 
   it('R.13 · no se puede marcar ni terminar sin registrar los materiales', async () => {

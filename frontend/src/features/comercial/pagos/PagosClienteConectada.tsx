@@ -12,17 +12,14 @@ import { ZELLE } from './datos';
 import { conceptoNombre, cuando, dinero, pagosClienteApi, type CuentaPedido } from './pagosApi';
 import './pagos.css';
 
-type Metodo = 'tarjeta' | 'banco' | 'zelle' | 'cheque' | 'efectivo';
+// Desde su cuenta paga con tarjeta o avisa un Zelle (decisiones AQ). Efectivo y cheque se pagan en persona al recibir o
+// retirar el pedido: los registra quien recibe el dinero (Administrador o repartidor).
+type Metodo = 'tarjeta' | 'zelle';
 type Tono = 'warning' | 'success' | 'danger' | 'info' | 'progress';
 const TONO: Record<string, Tono> = { Pendiente: 'info', 'Por confirmar': 'warning', Confirmado: 'success', Rechazado: 'danger', Anulado: 'danger' };
-const EN_LINEA: { m: Metodo; l: string; s: string }[] = [
-  { m: 'tarjeta', l: 'Tarjeta de crédito o débito', s: 'Visa, Mastercard, Amex, Discover' },
-  { m: 'banco', l: 'Cuenta bancaria', s: 'Transferencia (ACH) · disponible pronto' },
-];
-const OTRAS: { m: Metodo; l: string; s: string }[] = [
-  { m: 'zelle', l: 'Zelle', s: 'Suba la captura' },
-  { m: 'cheque', l: 'Cheque', s: 'En el taller o con foto' },
-  { m: 'efectivo', l: 'Efectivo', s: 'Solo en persona' },
+const METODOS: { m: Metodo; l: string; s: string }[] = [
+  { m: 'tarjeta', l: 'Tarjeta de crédito o débito', s: 'Se confirma al instante' },
+  { m: 'zelle', l: 'Zelle', s: 'Suba la captura · el taller lo confirma' },
 ];
 const mensaje = (e: unknown) => (e instanceof ApiError ? e.message : 'Intente de nuevo en unos minutos.');
 
@@ -50,6 +47,8 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
   const [metodo, setMetodo] = useState<Metodo>('tarjeta');
   const [archivos, setArchivos] = useState<File[]>([]);
   const [referencia, setReferencia] = useState('');
+  // Cuánto paga ahora: viene con todo lo que falta y lo puede bajar (pagos fraccionados, sin mínimo · decisiones AQ).
+  const [montoTexto, setMontoTexto] = useState<string | null>(null);
   const [errorForm, setErrorForm] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ t: string; txt: string; tono?: 'success' | 'info' } | null>(null);
@@ -86,7 +85,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
       sub: `${p.enLinea ? 'Tarjeta en línea' : p.metodoNombre} · ${cuando(p.fechaRevision ?? p.fecha)}${p.recibo ? ` · ${p.recibo}` : ''}`,
       estado: p.estado, motivo: p.motivo, reemplazado: p.reemplazado,
     })),
-    ...(cuenta.disponible > 0 ? [{ id: null, concepto: cuenta.faltaAdelanto ? 'Adelanto' : 'Saldo', monto: cuenta.disponible, sub: 'Antes de la entrega o al recibir', estado: 'Pendiente' }] : []),
+    ...(cuenta.disponible > 0 ? [{ id: null, concepto: cuenta.faltaAdelanto ? 'Adelanto' : 'Saldo', monto: cuenta.disponible, sub: cuenta.delivery ? 'Aquí cuando quiera, o al recibirlo' : 'Aquí cuando quiera, o al retirarlo en el taller', estado: 'Pendiente' }] : []),
   ];
   // Al entrar: lo que falta pagar o un pago rechazado sin reemplazar.
   const porPagar = filas.findIndex((f) => f.estado === 'Pendiente' || (f.estado === 'Rechazado' && !f.reemplazado));
@@ -94,24 +93,28 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
   const actual = filas[idx];
   const rechazado = actual?.estado === 'Rechazado' && !actual.reemplazado;
   const puedePagar = Boolean(actual) && cuenta.puedePagar && (actual!.estado === 'Pendiente' || rechazado);
-  const monto = actual ? Math.min(actual.monto, cuenta.disponible) : 0;
+  const tope = actual ? Math.min(actual.monto, cuenta.disponible) : 0;
+  const monto = montoTexto == null ? tope : Math.round(Number(montoTexto.replace(/[$,\s]/g, '')) * 100) / 100;
+  const montoMal = !(monto > 0) ? 'Indique cuánto quiere pagar.' : monto > tope + 0.005 ? `No puede ser mayor que lo que debe (${dinero(tope)}).` : null;
+  const enPersona = cuenta.delivery ? 'al recibirlo, al repartidor' : 'al retirarlo en el taller';
   const proximo = cuenta.saldo <= 0 ? 'Nada por pagar' : cuenta.porConfirmar > 0 && cuenta.disponible <= 0 ? 'En revisión del taller' : `${cuenta.faltaAdelanto ? 'Adelanto' : 'Saldo'} · ${dinero(cuenta.disponible)}`;
 
   const elegir = (m: Metodo) => { setMetodo(m); setErrorForm(null); };
   const pagarConTarjeta = () => {
+    if (montoMal) { setErrorForm(montoMal); return; }
     setOcupado(true);
-    pagosClienteApi.pagarEnLinea(codigo)
+    pagosClienteApi.pagarEnLinea(codigo, monto)
       .then(({ url }) => { window.location.href = url; })
       .catch((e) => { setErrorForm(mensaje(e)); setOcupado(false); });
   };
   const informar = () => {
-    if (metodo !== 'zelle' && metodo !== 'cheque') return;
-    if (metodo === 'zelle' && archivos.length === 0) { setErrorForm('Suba la captura del envío por Zelle.'); return; }
+    if (montoMal) { setErrorForm(montoMal); return; }
+    if (archivos.length === 0) { setErrorForm('Suba la captura del envío por Zelle.'); return; }
     setOcupado(true);
-    pagosClienteApi.informar(codigo, { metodo, monto, detalle: referencia.trim() || undefined, reemplaza: rechazado ? actual!.id! : undefined }, archivos[0])
+    pagosClienteApi.informar(codigo, { metodo: 'zelle', monto, detalle: referencia.trim() || undefined, reemplaza: rechazado ? actual!.id! : undefined }, archivos[0])
       .then(async (r) => {
         setAviso({ t: 'Pago informado', txt: 'Quedó «Por confirmar». Le avisaremos cuando el taller lo revise, normalmente el mismo día.' });
-        setArchivos([]); setReferencia(''); setErrorForm(null);
+        setArchivos([]); setReferencia(''); setMontoTexto(null); setErrorForm(null);
         await recargar();
         setSel(r.id);
       })
@@ -185,11 +188,14 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
         <aside className="wr">
           {puedePagar && actual && (
             <div className="card stack w5-form">
-              <div className="between"><h2 style={{ fontSize: 18 }}>{titulo}</h2><b className="num w5-monto">{dinero(monto)}</b></div>
-              <div className="w5-sec">Pagar en línea <em>se confirma al instante</em></div>
-              <div className="w5-grid">{EN_LINEA.map((x) => metodoBoton(x, x.m === 'banco' || (x.m === 'tarjeta' && !cuenta.pagoEnLinea)))}</div>
-              <div className="w5-sec" style={{ marginTop: 4 }}>Otras formas de pago</div>
-              <div className="w5-grid w5-three">{OTRAS.map((x) => metodoBoton(x))}</div>
+              <div className="between"><h2 style={{ fontSize: 18 }}>{titulo}</h2><b className="num w5-monto">{montoMal ? '—' : dinero(monto)}</b></div>
+              <TextField label="¿Cuánto quiere pagar ahora?" inputMode="decimal" value={montoTexto ?? String(tope)}
+                onChange={(e) => { setMontoTexto(e.target.value); setErrorForm(null); }}
+                // Vacío, 0 o más de lo que debe: se dice aquí y los botones quedan bloqueados.
+                error={montoTexto != null && montoMal ? montoMal : undefined}
+                hint={`Puede pagar una parte: lo que falte lo paga después o ${enPersona}. Máximo ${dinero(tope)}.`} />
+              <div className="w5-sec">Cómo paga</div>
+              <div className="w5-grid">{METODOS.map((x) => metodoBoton(x, x.m === 'tarjeta' && !cuenta.pagoEnLinea))}</div>
 
               <div className="w5-detail">
                 {metodo === 'tarjeta' && (
@@ -199,44 +205,30 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                       {' '}GARWEB nunca ve ni guarda los datos de su tarjeta: los maneja la pasarela de pago.
                     </span></div>
                     {errorForm && <p className="gw-field-error" role="alert">{errorForm}</p>}
-                    <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || !cuenta.pagoEnLinea} onClick={pagarConTarjeta}>
-                      {ocupado ? 'Abriendo la página de pago…' : `Pagar ${dinero(cuenta.disponible)} con tarjeta`}
+                    <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || !cuenta.pagoEnLinea || Boolean(montoMal)} onClick={pagarConTarjeta}>
+                      {ocupado ? 'Abriendo la página de pago…' : `Pagar ${montoMal ? '' : `${dinero(monto)} `}con tarjeta`}
                     </button>
-                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 12.5 }}>El pago en línea no está disponible por ahora. Use Zelle, cheque o pague en el taller.</span>}
+                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 12.5 }}>El pago con tarjeta no está disponible por ahora. Use Zelle o pague {enPersona}.</span>}
                   </>
                 )}
-                {(metodo === 'zelle' || metodo === 'cheque') && (
+                {metodo === 'zelle' && (
                   <>
-                    {metodo === 'zelle' ? (
-                      <>
-                        <div className="kv"><span>Zelle</span><b>{ZELLE.destino}</b></div>
-                        <div className="kv"><span>A nombre de</span><b>{ZELLE.titular}</b></div>
-                        <div className="kv"><span>Concepto</span><b>{cuenta.pedido}</b></div>
-                      </>
-                    ) : (
-                      <>
-                        <div className="kv"><span>Páguese a</span><b>{ZELLE.titular}</b></div>
-                        <div className="kv"><span>Monto</span><b>{dinero(monto)}</b></div>
-                        <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Entréguelo en el taller o al conductor. Si lo envía, suba una foto del cheque firmado.</span>
-                      </>
-                    )}
-                    <UploadZone title={metodo === 'zelle' ? 'Suba la captura del envío' : 'Foto del cheque (opcional)'} hint="JPG, PNG o PDF de hasta 5 MB"
+                    <div className="kv"><span>Zelle</span><b>{ZELLE.destino}</b></div>
+                    <div className="kv"><span>A nombre de</span><b>{ZELLE.titular}</b></div>
+                    <div className="kv"><span>Monto</span><b>{montoMal ? '—' : dinero(monto)}</b></div>
+                    <div className="kv"><span>Concepto</span><b>{cuenta.pedido}</b></div>
+                    <UploadZone title="Suba la captura del envío" hint="JPG, PNG o PDF de hasta 5 MB"
                       accept="image/jpeg,image/png,application/pdf" files={archivos} onChange={(f) => { setArchivos(f.slice(-1)); setErrorForm(null); }} />
-                    <TextField label={metodo === 'zelle' ? 'Código de confirmación de Zelle' : 'N.º de cheque y banco'} optional maxLength={120} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
+                    <TextField label="Código de confirmación de Zelle" optional maxLength={120} value={referencia} onChange={(e) => setReferencia(e.target.value)} />
                     {errorForm && <p className="gw-field-error" role="alert">{errorForm}</p>}
-                    <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado} onClick={informar}>
-                      {ocupado ? 'Enviando…' : metodo === 'zelle' ? 'Informar pago por Zelle' : 'Informar pago con cheque'}
+                    <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || Boolean(montoMal)} onClick={informar}>
+                      {ocupado ? 'Enviando…' : 'Informar pago por Zelle'}
                     </button>
-                    <span className="muted" style={{ fontSize: 12.5 }}>El taller lo confirma, normalmente el mismo día.</span>
-                  </>
-                )}
-                {metodo === 'efectivo' && (
-                  <>
-                    <span style={{ fontSize: 13.5, lineHeight: '20px' }}>Pague en efectivo en el taller (lun a sáb) o al conductor cuando le entreguemos. Le damos un recibo y el pago queda registrado al momento.</span>
-                    <div className="kv"><span>Taller</span><b>Garwood, NJ · lun–sáb</b></div>
+                    <span className="muted" style={{ fontSize: 12.5 }}>Queda «Por confirmar» hasta que el taller lo vea en el banco, normalmente el mismo día.</span>
                   </>
                 )}
               </div>
+              <p className="muted" style={{ fontSize: 13, margin: 0 }}>También puede pagar en efectivo o cheque {enPersona}: se lo registramos en el momento, con su recibo.</p>
             </div>
           )}
 
@@ -250,7 +242,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
             <div className="card stack"><b>Esperando la confirmación del taller</b><p className="muted" style={{ fontSize: 14 }}>Le avisaremos aquí y por correo cuando lo revise.</p></div>
           )}
           {actual && !puedePagar && actual.estado === 'Anulado' && (
-            <div className="card stack"><b>Pago anulado</b><p className="muted" style={{ fontSize: 14 }}>{actual.motivo ? `Motivo: ${actual.motivo}. ` : ''}Si tiene dudas, llámenos.</p></div>
+            <div className="card stack"><b>Pago anulado</b><p className="muted" style={{ fontSize: 14 }}>{actual.motivo ? `Motivo: ${actual.motivo}.` : 'El taller anuló este pago.'}</p></div>
           )}
           {cuenta.saldo <= 0 && (
             <div className="card stack"><b>Pedido pagado por completo</b><p className="muted" style={{ fontSize: 14 }}>No tiene nada por pagar. Gracias.</p></div>

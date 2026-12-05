@@ -32,7 +32,6 @@ export function CargaPage() {
   if (e.estado !== 'Programada') return <Navigate to="/conductor" replace />;
 
   const entregas = paradas.filter(esEntrega);
-  const recojos = paradas.filter((p) => !esEntrega(p));
   const pendientes = entregas.filter((p) => porCargar(e, p));
   const iniciar = () => { despachar({ tipo: 'iniciar' }); navigate('/conductor', { replace: true }); };
 
@@ -40,20 +39,15 @@ export function CargaPage() {
     <>
       <Cabecera volver="/conductor" titulo="Validar carga" sub={`${e.salida.vehiculo} · ${entregas.length} ${entregas.length === 1 ? 'pedido' : 'pedidos'} por cargar`} />
       <div className="movil-body">
-        <p className="audit">Confirme cuántas piezas sube de cada pedido. Si a uno le falta algo, solo ese pedido se queda: los demás salen.</p>
+        <p className="audit">Marque cada pieza al subirla al camión. La ruta empieza cuando todos los pedidos están completos; si a uno le falta algo, sáquelo de la ruta y los demás salen.</p>
         {entregas.map((p) => <PedidoCarga key={p.codigo} p={p} onFalta={() => setBloqueo(p)} />)}
-        {recojos.map((p) => (
-          <div key={p.codigo} className="cd-recojo-nota">
-            <Icon name="truck" size={20} />
-            <span><b>{p.codigo} · {p.cliente}</b> · parada {p.n}: recojo. Las piezas se cuentan allá.</span>
-          </div>
-        ))}
       </div>
 
       <div className="movil-foot">
         <p className="nota">{pendientes.length > 0 ? `Falta confirmar ${pendientes.length} ${pendientes.length === 1 ? 'pedido' : 'pedidos'}.` : 'Al iniciar, la salida queda congelada y las paradas pasan a En ruta.'}</p>
         <button type="button" className="mv-btn pri" disabled={pendientes.length > 0} onClick={iniciar}>
-          <Icon name="truck" size={22} />Iniciar salida · {paradas.length} {paradas.length === 1 ? 'parada' : 'paradas'}
+          {/* Sin contar paradas (decisiones AT): la salida lleva todos los pedidos que asignó el Administrador. */}
+          <Icon name="truck" size={22} />Iniciar salida
         </button>
       </div>
 
@@ -95,6 +89,7 @@ function PedidoCarga({ p, onFalta }: { p: Parada; onFalta(): void }) {
               </div>
             ))}
           </div>
+          <div className="cd-total-piezas"><span>Subidas</span><b>{lista.reduce((s, x, i) => s + (subidas[i] ? x.cantidad : 0), 0)} de {totalLista}</b></div>
           <button type="button" className="mv-btn chico pri" disabled={!todas} onClick={() => cargar(totalLista)}><Icon name="check" size={20} />{todas ? `Cargué todo · ${cuantasPiezas(totalLista)}` : 'Marque cada pieza al subirla'}</button>
           <button type="button" className="cd-enlace" onClick={onFalta}>Falta alguna</button>
         </>

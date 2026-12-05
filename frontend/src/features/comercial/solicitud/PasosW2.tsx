@@ -413,7 +413,7 @@ export function PasoTrasladoW2(p: PropsPaso) {
       </div>
       {e.traslado === 'propio' && (
         <Alert tone="info" title={nuevo ? 'Lo recoge en el taller' : 'Usted lo trae y lo retira'} compact>
-          {nuevo ? 'Cuando esté terminado le avisamos para que elija un turno libre y lo recoja en el taller.' : 'Lo trae al taller después de aceptar la cotización: le daremos un turno libre de la agenda para dejarlo, y otro para retirarlo cuando esté listo.'}
+          {nuevo ? 'Cuando esté terminado le avisamos para que lo retire en el taller, en el horario de atención.' : 'Tráigalo al taller cuando acepte la cotización, en el horario de atención. Cuando esté listo, le avisamos para que lo retire.'}
         </Alert>
       )}
       {e.traslado === 'delivery' && (

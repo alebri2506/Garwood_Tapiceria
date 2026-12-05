@@ -924,6 +924,188 @@ Fecha» solo leían recojos. Ahora esas vistas traen también las **entregas de 
 Cerrada; la cancelada no), primero en cada día y en el orden que planificó el Administrador, con el saldo a cobrar y
 «Piezas que lleva». Sigue siendo **solo consulta**: la entrega se registra el día de la salida, desde «Hoy».
 
+## AK. Acciones del día solo en la hoja de ruta (01/12 · decisión de Alejandro)
+Regla: lo que cambia **todo el día** (validar la carga, iniciar el recorrido, volví al taller) va **solo en la hoja de
+ruta**; el detalle de una parada y la tarjeta del mapa tienen solo lo de **esa parada** (hacer el recojo o la entrega,
+llamar, ver en el mapa, ver detalle). Antes de iniciar, el detalle es solo para mirar, sin botones abajo, con la línea
+«Primero valide la carga desde la hoja de ruta» o «Inicie el recorrido desde la hoja de ruta». Tampoco tiene «Volver a
+la hoja de ruta»: para eso está la flecha. Evita iniciar la salida sin querer al entrar solo a mirar una parada.
+El detalle de una parada «Hecha» tampoco tiene «Siguiente: parada N»: a la siguiente se va desde la hoja de ruta.
+
+## AL. El repartidor no adjunta foto del pago (01/12 · decisión de Alejandro · validar con el asesor: cambia CU-D06)
+Al registrar la entrega, el repartidor solo elige **cómo pagó** (efectivo, cheque o Zelle): sin foto del cheque ni
+captura del Zelle, y sin los textos de ayuda debajo de cada medio. Motivo: el efectivo y el cheque se entregan en mano al
+Administrador, y el Zelle lo confirma él contra el banco; la captura no prueba nada y trababa la entrega. El cobro sigue
+«Por confirmar» hasta que el Administrador lo confirma. Se mantiene la **foto del mueble entregado** (prueba de la
+entrega). No cambia el pago que **informa el cliente** desde su cuenta (ahí sigue el comprobante).
+
+## AM. Hoja de ruta por tipo y avisos del repartidor (01/12 · decisión de Alejandro)
+- **Pestañas «Entregas (n)» y «Recojos (n)»** en el lugar y con el estilo de «Lista / Mapa», **siempre visibles** (una
+  pestaña sin paradas dice «Hoy no tiene recojos/entregas»). Cada una con su flujo:
+  Entregas = validar la carga → en el orden de la ruta → al final «Volví al taller: entregar lo cobrado» (el cierre es del
+  reparto; si faltan recojos, lo dice). Recojos = por hora, cada uno con «Hacer el recojo». El mapa pasa a ser un botón «Ver en el mapa» en cada pestaña (abre el de ese tipo).
+- **Campana del repartidor** (cabecera, con el número sin leer) y su página «Avisos». Solo en la plataforma, sin correo,
+  y solo lo que le cambia el trabajo: **nueva salida asignada**, **cambios en su salida** (pedido quitado, salida
+  cancelada, «No estaré» del cliente) y **recojo nuevo** (el cliente lo agenda solo; va a todos los conductores, porque
+  el recojo no tiene conductor asignado). Al tocar un aviso se marca leído y abre ese día. No se hizo el recordatorio
+  diario (necesita tarea programada); reprogramar o cancelar un recojo todavía no existe en el sistema.
+
+## AN. La ficha del pedido refleja la entrega (01/12 · reporte de Alejandro)
+- **Traslado:** la línea de la entrega sale de su salida: «Programada / En ruta» (día y horario), «Entregada» (fecha y
+  quién la registró), «No se pudo» (vuelve a «Por entregar») o «Por reprogramar» (se sacó de la salida).
+- **Trabajo:** «Mueble en el taller» cambia a «En el camión» (en reparto) y a «Entregado el …».
+- **Pagos:** lo que cobró el repartidor («Por confirmar») ya no se muestra como «al entregar · Pendiente»; la acción pasa
+  de «Registrar pago» a «Confirmar pago». En Pedidos, el aviso dice «Pago por confirmar» en vez de «Debe $…».
+- La ficha se vuelve a cargar sola al volver a la pestaña y cada minuto.
+- La hoja de ruta del repartidor sigue mostrando el día después de cerrarlo (antes quedaba vacía): «Terminada».
+
+## AO. El pedido pasa solo a «Cerrado» (01/12 · decisión de Alejandro · parte de C13)
+Regla: **Entregado + saldo $0 + nada «Por confirmar» → Cerrado**, sin botón. Se revisa en los momentos en que puede
+cumplirse: al registrar la entrega (si ya estaba pagado), al confirmar un pago en A5, al registrar un pago manual y al
+pagar con tarjeta. Pasa por la máquina de estados (historial «Entregado y pagado en su totalidad» y bitácora) y el
+cliente recibe «Pedido completo» (tipo `pedido_cerrado`). Un pedido cerrado va al Historial, ya no recibe pagos y cuenta
+como pedido con historial para el adelanto del cliente (0 %). Los entregados de antes de esta regla se cierran al abrir
+Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente para después: el comprobante final en PDF
+(C13) y las fotos para archivar (H03).
+
+## AP. «Lo llevo y lo recojo yo»: sin turnos, en el horario de atención (02/12 · decisión de Alejandro)
+- **Sin turnos para dejar ni retirar el mueble** (son minutos y lo recibe cualquiera del taller). El horario de atención
+  es el de **Parámetros › Horario de citas** (mañana y tarde): no hay un parámetro aparte.
+- **Traslado (W2):** «Tráigalo al taller cuando acepte la cotización, en el horario de atención. Cuando esté listo, le
+  avisamos para que lo retire.» Mis pedidos muestra la dirección del taller y ese horario.
+- **Dejarlo:** igual que antes, el Administrador lo registra en Taller › Recepciones.
+- **Retirarlo:** al terminar el trabajo, el pedido pasa solo de «Terminado» a **«Listo para retiro»** y el cliente recibe
+  «Puede retirarlo en el taller (dirección) en el horario de atención: …». En la ficha, el Administrador marca
+  **«Entregado en el taller»** → «Entregado»; si paga el saldo en ese momento se registra en Pagos, y con todo pagado el
+  pedido se cierra solo (AO).
+
+## AQ. Pagos del cliente: fraccionados, con tarjeta o Zelle (02/12 · decisión de Alejandro con el Administrador · validar con el asesor: cambia CU-C12)
+- **Regla:** registra el pago quien recibe el dinero. Tarjeta en línea → confirmado al instante (pasarela). Zelle desde
+  su casa → el cliente lo informa con **captura obligatoria** → «Por confirmar» → el Administrador lo confirma o rechaza
+  al verlo en el banco. Efectivo o cheque → en persona al recibir o retirar: lo registra el Administrador (confirmado) o
+  el repartidor («Por confirmar», AL).
+- **Pagos fraccionados, sin mínimo** («son flexibles», Administrador): el cliente elige cuánto paga ahora (viene con todo
+  lo que falta; máximo, lo que debe sin contar lo «Por confirmar»), y el resto lo paga después o al recibir/retirar.
+  No se usa el 40 % como mínimo: el adelanto es la garantía antes de empezar, no una regla del saldo. Si después hay
+  pagos muy chicos con tarjeta, se agrega un mínimo fijo como parámetro.
+- **Pantalla W5:** «¿Cuánto quiere pagar ahora?» + Tarjeta o Zelle. Se quitaron «Cuenta bancaria (ACH)» (no existía),
+  «Cheque con foto» y el detalle de Efectivo; queda una línea: «También puede pagar en efectivo o cheque al retirarlo en
+  el taller / al recibirlo, al repartidor».
+- **«En curso» (W6a):** un pedido «Entregado» con saldo sigue ahí («Ya lo retiró. Le falta pagar $X» + «Pagar el saldo»,
+  o «su último pago está en revisión»); al quedar pagado se cierra solo (AO) y sale de «En curso».
+- Pendiente: el correo o teléfono real de Zelle de Garwood (hoy dice «[correo o teléfono Zelle]»).
+
+## AR. Limpieza de Mis pedidos y Pagos (02/12 · lista de Alejandro)
+- **«Solicitar cancelación»** ya no aparece desde que el trabajo terminó (Terminado, En reparto, Listo para retiro,
+  Entregado). Antes sigue igual; como la solicitud en línea (C15) no existe, dice «Avísenos en el taller: calculamos el
+  cargo con usted».
+- **Sin teléfono del taller ni «llámenos»** en ninguna pantalla ni mensaje al cliente (se quitó «Llamar al taller ·
+  (908) 555-0110»): las salidas son «envíe una nueva solicitud», «escríbalas al responder» o «puede pagarlo en el taller».
+- **Registrar pago (A5):** sin los campos «Concepto» (lo decide el sistema: adelanto o saldo) ni «Referencia».
+
+## AT. Las piezas se validan antes de salir, no en la casa del cliente (02/12 · decisión de Alejandro)
+- **Validar la carga (D2):** el repartidor marca **cada pieza de cada pedido** al subirla (la lista que confirmó el taller
+  al recibir el mueble), con el avance «Subidas 2 de 4». La ruta de entregas empieza solo con **todos los pedidos
+  cargados o sacados** («Falta alguna» → sacar de la ruta). Al iniciar, lo cargado de cada pedido queda en la bitácora
+  de la salida (`salida_iniciada` → `carga`).
+- **En la entrega (D4):** ya no se revisa pieza por pieza; la lista se ve solo como referencia y basta con un toque:
+  «El cliente recibió las N piezas». Si algo no cuadra, «Registrar incidencia». Luego la foto (prueba) y el cobro.
+- Los recojos no cambian: el camión sale vacío y las piezas se cuentan al recoger.
+
+## AU. Los recojos no dependen de la carga ni de «Iniciar» (02/12 · decisión de Alejandro)
+- El día tenía un solo estado (Sin iniciar → En ruta → Terminada) y «Hacer el recojo» esperaba «En ruta»; con entregas
+  eso obligaba a validar la carga antes de un recojo que no tiene nada que cargar. Ahora cada flujo va por su lado:
+  **entregas** = validar la carga → iniciar salida → hacer la entrega (sin cambios); **recojos** = cada uno se puede
+  hacer **siempre en su día**, sin carga ni «Iniciar» (el servidor ya lo permitía: solo exige que sea de hoy).
+- Se quita «Iniciar el recorrido» de los días de solo recojos (reemplaza lo dicho en AK) y el aviso «Para empezar,
+  valide la carga en "Entregas"» de la pestaña Recojos. En Recojos, abajo: «Ir a [cliente] · hora» al próximo pendiente.
+- El GPS del mapa («Faltan X mi») se enciende con el reparto en ruta o al abrir el viaje a un recojo.
+
+## AV. Mis pedidos · Anteriores con datos reales (05/12 · CU-H06)
+- **Qué muestra:** los pedidos del cliente **Cerrados** (entregados y pagados) y **Cancelados**
+  (`GET /api/solicitudes/pedidos/anteriores`, solo rol Cliente y solo los suyos, RG-07). Un «Entregado» con saldo sigue
+  en «En curso» (AQ) hasta cerrarse solo (AO).
+- **Tarjeta:** código · servicio, muebles, fecha de entrega (o de cancelación), telas, piezas, plazo de reclamo, estado
+  y total pagado con sus medios; fotos de antes (la de su solicitud) y después (la del mueble entregado), si existen.
+- **Panel:** qué se hizo (actividades de la cotización), tela y yardas, piezas, traslado, tiempo total, «Cómo fue su
+  pedido» (pasos del historial en palabras del cliente), pagos confirmados con su recibo, documentos (recibos y
+  comprobante final; los PDF siguen pendientes, C13) y reclamos.
+- **Reclamo:** hasta `reclamo.plazo_dias` (7) días desde la entrega; con el plazo abierto aparece «Reportar un
+  problema» (el módulo de reclamos A19 todavía no existe). Cancelado: no aplica.
+- Búsqueda, filtros (mueble, servicio y año, con opciones sacadas de sus pedidos) y orden, como en el prototipo.
+  Nunca costos, márgenes ni precio sugerido (RG-08).
+
+## AW. «Repetir trabajo» del cliente (05/12 · CU-H05 · decisión de Alejandro)
+- Desde un pedido de «Anteriores», «Repetir trabajo» abre «Nueva solicitud» (`/cliente/solicitud?repetir=PED-XXXX`)
+  **precargada** con lo vigente de ese pedido: tipo de mueble y cantidad, servicio, acabado, medidas, telas usadas (si
+  siguen activas en el catálogo → «Elegir del catálogo», sin cita; si la trajo o no llevaba, igual que antes) y traslado
+  con su dirección guardada. El cliente cambia lo que quiera. Los precios no se copian: se cotiza con los de hoy.
+- Arriba, un recuadro «Basado en su pedido PED-XXXX» con las fotos de antes y después, **solo de referencia**.
+- **Las fotos no se reutilizan:** la solicitud pide, como siempre, fotos de cómo está el mueble hoy (la cotización
+  depende del estado actual).
+
+## AX. W9 Reclamos del cliente: diseño (05/12 · rediseñado el mismo día · solo pantalla, sin backend)
+- **Una columna y una tarea a la vez** (cómodo en el celular), en tres vistas con la dirección propia:
+  1. **Lista:** «Puede reportar» (sus pedidos **reales** de Anteriores dentro del plazo de 7 días, cada uno con foto,
+     plazo y «Reportar un problema») y «Sus reclamos» (tarjetas con estado y qué sigue). Sin reclamos de ejemplo a la
+     vista: «Ver un ejemplo» los carga solo para mostrar el diseño.
+  2. **Reportar** (`?nuevo=PED-XXXX`): 1 ¿Qué pedido? (tarjetas con foto) · 2 ¿Qué pasó? (Costura o tela · Falta una
+     pieza · Daño en el traslado · Otro, botones de 52 px) · 3 Cuéntenos (obligatorio) · 4 Fotos (recomendado) ·
+     Enviar. En el celular los botones quedan fijos abajo.
+  3. **Detalle** (`?ver=REC-XXXX`): primero la **respuesta del taller** («Lo arreglamos»: qué haremos, costo, recojo y
+     devolución · o el motivo si no procede · o «Lo estamos revisando»), luego «En qué va» (línea vertical) y «Lo que
+     nos envió».
+- «Reportar un problema» en Anteriores abre directo el paso de reportar con ese pedido. Sin teléfono (AR).
+- Clases con prefijo `rcl-` (el prefijo `rc-` es de Recepciones y los estilos son globales).
+- Falta el módulo A19: guardar, revisar, reposición (OT) y parada de recojo por reclamo.
+
+## AY. A12 Historial del Administrador (05/12 · CU-H04, H07)
+- **Trabajos (datos reales):** los pedidos **Cerrados y Cancelados de todos los clientes** (`GET /api/admin/historial`,
+  solo Administrador), con el mismo contenido que ve el cliente en Anteriores más quién es el cliente (nombre, teléfono,
+  ciudad). Sin costos internos (RG-08).
+- **Búsqueda en una sola barra** (H04): cliente, teléfono (por dígitos), mueble, tela o código, sin tildes ni
+  mayúsculas; filtros por mueble, servicio, fecha (últimos 3 meses · este año · años anteriores) y estado; orden.
+- **Ficha al costado:** antes / después, cliente, tela, entrega y tiempo, piezas y traslado, total y medios, qué se
+  hizo, «Lo que pasó» (se arma solo) y pagos con recibo; «Abrir la ficha del pedido».
+- **Folders en papel (H07): solo diseño** (escanear la orden + datos mínimos + avance). Falta la tabla
+  `folder_digitalizado` y que esos trabajos aparezcan en la búsqueda como «Folder».
+
+## AZ. A17 Clientes: pantalla aparte, diseño (05/12 · CU-H01, H02 · sin backend todavía)
+- Se mantiene como pantalla propia: es la vista **por persona** (Historial es por trabajo y Pedidos por pedido en curso)
+  y cubre H01 (registrar) y H02 (actualizar o desactivar).
+- **Lista:** búsqueda por nombre, teléfono (dígitos) o correo y filtros Todos · Con saldo · Con pedidos en curso ·
+  Inactivos; cada cliente muestra cuántos pedidos tiene en curso y cuánto debe.
+- **Expediente:** cabecera (cliente desde, por dónde se registró, Editar datos / Desactivar) · cifras (en curso,
+  trabajos terminados, saldo y lo «por confirmar») · contacto y direcciones · pedidos y solicitudes como **enlaces** a sus
+  pantallas (no se copian) · adelanto sugerido de su próxima cotización · estado de cuenta (total, pagado, saldo y
+  movimientos; sin costos internos).
+- **Desactivar** pide motivo y no se permite con pedidos en curso (RG-03: nada se borra). **Registrar cliente**
+  (llamada o visita): nombres y apellidos, teléfono de EE. UU., correo y dirección opcionales; con correo le llega la
+  invitación; avisa si el teléfono o el correo ya existen. Sin selector Persona/Empresa (decisión Y).
+- **Rediseño (05/12):** la lista pasa a una **tabla a todo el ancho** con pestañas Activos · Con saldo · En curso ·
+  Inactivos (cada una con su número), búsqueda y orden (nombre, saldo, más reciente), para comparar clientes de un
+  vistazo. El expediente se abre en un **panel lateral** con pestañas Resumen · Pedidos · Pagos, así no se pierde la
+  lista. «Desactivar cliente» queda **aparte, al final** (lejos de «Editar datos») para evitar errores. «Nuevo cliente»
+  se abre en el mismo panel y avisa al escribir si el teléfono o el correo ya existen. En celular la tabla se vuelve
+  lista y el panel ocupa toda la pantalla.
+- **Backend conectado (05/12):** `GET /api/admin/clientes/todos` (tabla) y `/:id` (expediente), `POST /` (registrar),
+  `PATCH /:id` (editar), `POST /:id/desactivar` y `/:id/reactivar`. Solo el Administrador; todo queda en la bitácora.
+  - El saldo suma los pedidos no cancelados (total − pagos confirmados), igual que Pagos; sin costos internos (RG-08).
+  - **Registrar:** el mismo registro de A3; nombres y apellidos por separado; no se repite ni el teléfono ni el correo; con
+    correo se le crea la cuenta y le llega la invitación; la dirección queda como principal; «¿Cómo nos contactó?»
+    (teléfono o taller).
+  - **Editar:** nombres, apellidos y teléfono. El correo **no** se cambia aquí: con él entra a su cuenta y lo cambia el
+    cliente desde Mi perfil (E.1.4).
+  - **Desactivar:** motivo obligatorio (se guarda en la bitácora; no hace falta migración) y bloqueado con pedidos en
+    curso. Inactivo, **ya no puede entrar a su cuenta** y su sesión abierta deja de renovarse; reactivado, vuelve a entrar.
+- Pendiente: agregar correo a un cliente que se registró sin él (hoy solo desde una solicitud nueva) y editar direcciones
+  desde el expediente.
+
+## AS. Usuarios y seguridad: sin «Dispositivo» (02/12 · decisión de Alejandro)
+Se quita el campo «Dispositivo» (Computadora / Celular / Tablet) de «Crear usuario», de la edición del usuario y de la
+tabla: no cambia nada en el sistema (cada rol ya abre su vista: el taller y el repartidor en la app del personal). La
+columna `usuario.dispositivo` queda en la base, opcional, con los datos que ya tenía (sin migración).
+
 ## F. Pendientes por confirmar con el dueño (vía Alejandro)
 - Duración real de la cita para ver telas (prototipo: 30 min).
 - Límite de distancia para la visita a domicilio gratuita.

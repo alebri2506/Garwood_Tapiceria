@@ -11,6 +11,7 @@ import { miSolicitud, misSolicitudes, subirFotosPendientes } from '../applicatio
 import { MOTIVOS_RECHAZO } from '../application/atencion.js';
 import { agendarMiRecojo, disponibilidadParaCliente, responderMiCotizacion, verMiCotizacion } from '../application/miCotizacion.js';
 import { confirmarPagoAdelanto, iniciarPagoAdelanto } from '../application/pagoEnLinea.js';
+import { misPedidosAnteriores } from '../application/misAnteriores.js';
 import { misPedidosEnCurso } from '../application/misPedidos.js';
 import { clienteNoEstara } from '../../despacho/application/salidas.js';
 import { METODOS_INFORMADOS, comprobanteDePago, confirmarPagoEnLinea, iniciarPagoEnLinea, informarPago, misPagos } from '../application/pagos.js';
@@ -74,6 +75,10 @@ export function solicitudRoutes(deps: Deps) {
   r.get('/pedidos/en-curso', async (req, res) => {
     res.json(await misPedidosEnCurso(req.usuario!.id, deps.almacen));
   });
+  // W6b · sus pedidos anteriores: cerrados y cancelados (CU-H06 · decisiones AV).
+  r.get('/pedidos/anteriores', async (req, res) => {
+    res.json(await misPedidosAnteriores(req.usuario!.id, deps.almacen));
+  });
 
   // W5 · Pagos del pedido: la cuenta, informar Zelle o cheque, pagar con tarjeta (Stripe) y ver su comprobante.
   // W7 «No estaré» (decisiones AD): sale de la salida y vuelve a «Por entregar» como prioridad.
@@ -100,7 +105,10 @@ export function solicitudRoutes(deps: Deps) {
     }
   });
   r.post('/pedidos/:codigo/pagos/en-linea', async (req, res) => {
-    res.json(await iniciarPagoEnLinea(req.usuario!.id, String(req.params.codigo), deps.pasarela));
+    // El monto lo elige el cliente (pagos fraccionados · decisiones AQ); sin monto, todo lo que falta.
+    const m = z.object({ monto: z.number().positive().max(1_000_000).optional() }).safeParse(req.body ?? {});
+    if (!m.success) { res.status(400).json({ mensaje: 'Indique un monto válido.', errores: { monto: 'Indique un monto válido.' } }); return; }
+    res.json(await iniciarPagoEnLinea(req.usuario!.id, String(req.params.codigo), deps.pasarela, m.data.monto));
   });
   r.post('/pedidos/:codigo/pagos/en-linea/confirmar', validar(z.object({ sesion: z.string().min(5).max(200) })), async (req, res) => {
     res.json(await confirmarPagoEnLinea(req.usuario!.id, String(req.params.codigo), req.body.sesion, deps.pasarela, deps.correo));

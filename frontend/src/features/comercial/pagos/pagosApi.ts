@@ -86,6 +86,8 @@ export interface CuentaPedido extends CuentaResumen {
   recibos: { codigo: string; concepto: string; monto: number; fecha: string }[];
   puedePagar: boolean;
   pagoEnLinea: boolean;
+  /** Con delivery paga al recibirlo (al repartidor); sin delivery, al retirarlo en el taller (decisiones AP · AQ). */
+  delivery?: boolean;
 }
 
 export const dinero = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -131,7 +133,8 @@ export const pagosClienteApi = {
     return apiFetch<{ id: number; estado: string }>(`${pedido(codigo)}/informar`, { method: 'POST', body: fd });
   },
   /** Abre la página segura de Stripe por lo que debe. */
-  pagarEnLinea: (codigo: string) => apiFetch<{ url: string }>(`${pedido(codigo)}/en-linea`, { method: 'POST' }),
+  /** El monto lo elige el cliente (pagos fraccionados · decisiones AQ); sin monto, todo lo que falta. */
+  pagarEnLinea: (codigo: string, monto?: number) => apiFetch<{ url: string }>(`${pedido(codigo)}/en-linea`, { method: 'POST', body: JSON.stringify(monto == null ? {} : { monto }) }),
   confirmarEnLinea: (codigo: string, sesion: string) =>
     apiFetch<{ estado: 'registrado' | 'pendiente'; recibo: string | null }>(`${pedido(codigo)}/en-linea/confirmar`, json({ sesion })),
 };

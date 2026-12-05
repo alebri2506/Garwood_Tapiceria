@@ -37,7 +37,7 @@ export interface ListaPedidos {
 }
 
 /** Provisional hasta A18 Taller: recepciones. «Listo para producir» es automático (decisiones Q). */
-export type AccionId = 'recibir_mueble';
+export type AccionId = 'recibir_mueble' | 'entregar_taller';
 
 /** Un material del pedido: stock reservado o tela encargada al proveedor (decisiones Q · CU-A02). */
 export interface LineaMaterial {
@@ -89,6 +89,12 @@ export interface FichaPedido {
   requisitos: Requisito[];
   pagos: { total: number; pagado: number; porConfirmar: number; saldo: number; lista: { id: number; concepto: string; monto: number; metodo: string; origen: string; estado: string; fecha: string; recibo: string | null }[] };
   recojo: { tipo: string; fecha: string | null; hora: string | null; estado: string; direccion: string | null } | null;
+  /** Su última salida (A13 · D4): programada, en ruta, entregada, no se pudo o se sacó. */
+  entrega?: {
+    salida: string; fecha: string | null; horario: string; estadoSalida: string;
+    estado: 'Asignado' | 'Quitado' | 'Entregado' | 'No entregado'; motivo: string | null; incidencia: string | null;
+    registradoEn: string | null; quien: string | null;
+  } | null;
   actividad: { fecha: string; texto: string; quien: string; tipo: 'estado' | 'pago' | 'recojo' | 'fecha' | 'cotizacion' }[];
   siguientes: string[];
   acciones: { id: AccionId; texto: string; detalle: string }[];
@@ -100,6 +106,8 @@ export const pedidosAdminApi = {
   lista: () => apiFetch<ListaPedidos>(base),
   produccion: (codigo: string) => apiFetch<Produccion>(`/admin/produccion/${encodeURIComponent(codigo)}`),
   ficha: (codigo: string) => apiFetch<FichaPedido>(`${base}/${encodeURIComponent(codigo)}`),
+  /** Retiro en el taller (decisiones AP): el cliente se llevó su pedido. */
+  entregarEnTaller: (codigo: string) => apiFetch<{ ok: true }>(`${base}/${encodeURIComponent(codigo)}/entregar-taller`, { method: 'POST' }),
   /** Provisional hasta A18: el sistema decide «Listo para producir» o «Esperando material» con los materiales. */
 };
 

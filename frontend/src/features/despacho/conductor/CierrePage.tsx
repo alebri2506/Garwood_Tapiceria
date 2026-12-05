@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { conductorApi } from './conductorApi';
 import { Icon } from '../../../shared/ui/Icon';
@@ -12,7 +12,6 @@ import { piezasDe, useSalida } from './salida';
  * (efectivo y cheques: él confirma esos cobros en A5) y lo que vuelve al taller (recojos y entregas que no se hicieron).
  */
 export function CierrePage() {
-  const navigate = useNavigate();
   const { e, despachar, paradas, estadoDe, deEjemplo } = useSalida();
   const [cerrando, setCerrando] = useState(false);
   const [falla, setFalla] = useState('');
@@ -23,7 +22,6 @@ export function CierrePage() {
   const fallidas = paradas.filter((p) => estadoDe(p) === 'No se pudo');
   const cobros = paradas.flatMap((p) => (e.resultados[p.n]?.cobro ? [{ p, ...e.resultados[p.n]!.cobro! }] : []));
   const porMedio = MEDIOS_COBRO.map((m) => ({ m, lista: cobros.filter((c) => c.medio === m) }));
-  const efectivo = porMedio.find((x) => x.m === 'Efectivo')!.lista.reduce((s, c) => s + c.monto, 0);
   const cheques = porMedio.find((x) => x.m === 'Cheque')!.lista;
   const total = cobros.reduce((s, c) => s + c.monto, 0);
   // Vuelve al taller: lo recogido y lo que no se pudo entregar.
@@ -81,7 +79,6 @@ export function CierrePage() {
 
         <section className="movil-card cd-entregar">
           <span className="cd-tipo">ENTREGAR AL ADMINISTRADOR</span>
-          <b style={{ fontSize: 18 }}>{dinero(efectivo)} en efectivo · {cheques.length} {cheques.length === 1 ? 'cheque' : 'cheques'}</b>
           {cheques.map((c) => <div key={c.p.n} className="muted">Cheque de {dinero(c.monto)} ({c.p.codigo})</div>)}
           <div className="cd-medios">
             {porMedio.map(({ m, lista }) => (
@@ -102,17 +99,13 @@ export function CierrePage() {
           </section>
         )}
       </div>
-      <div className="movil-foot">
-        {cerrada
-          ? <button type="button" className="mv-btn pri" onClick={() => navigate('/conductor')}>Volver a la hoja de ruta</button>
-          : (
-            <>
-              {falla && <div className="movil-aviso warn" role="alert">{falla}</div>}
-              <button type="button" className="mv-btn pri" disabled={pendientes.length > 0 || cerrando} onClick={() => void cerrar()}><Icon name="check" size={22} />{cerrando ? 'Cerrando…' : 'Cerrar salida y entregar'}</button>
-              <Link to="/conductor" className="mv-btn chico">Volver a la hoja de ruta</Link>
-            </>
-          )}
-      </div>
+      {/* Sin «Volver a la hoja de ruta»: para eso está la flecha de arriba (decisiones AK). */}
+      {!cerrada && (
+        <div className="movil-foot">
+          {falla && <div className="movil-aviso warn" role="alert">{falla}</div>}
+          <button type="button" className="mv-btn pri" disabled={pendientes.length > 0 || cerrando} onClick={() => void cerrar()}><Icon name="check" size={22} />{cerrando ? 'Cerrando…' : 'Cerrar salida y entregar'}</button>
+        </div>
+      )}
     </>
   );
 }

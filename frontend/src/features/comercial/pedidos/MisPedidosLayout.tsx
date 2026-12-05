@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation, useOutletContext } from 'react-router-dom
 import { useAuth } from '../../../app/auth/AuthProvider';
 import { ApiError } from '../../../shared/api/http';
 import { solicitudApi, type SolicitudCliente } from '../solicitud/solicitudApi';
-import { PEDIDOS_ANTERIORES, type PedidoEnCurso } from './datos';
+import type { PedidoAnterior, PedidoEnCurso } from './datos';
 import { pedidosApi } from './pedidosApi';
 import './pedidos.css';
 
@@ -17,6 +17,8 @@ interface MisPedidosContexto {
   recargar(): void;
   /** W6a: sus pedidos en curso (desde la API, o los de ejemplo sin API). */
   pedidos: { lista: PedidoEnCurso[]; cargando: boolean; error: string | null };
+  /** W6b (decisiones AV): sus pedidos cerrados y cancelados. */
+  anteriores: { lista: PedidoAnterior[]; cargando: boolean; error: string | null };
   /** Vuelve a pedir los pedidos en curso (p. ej. después de «No estaré»). */
   recargarPedidos(): Promise<void>;
 }
@@ -49,6 +51,12 @@ export function MisPedidosLayout() {
     .then((lista) => setPedidos({ lista, cargando: false, error: null }))
     .catch((e) => setPedidos({ lista: [], cargando: false, error: e instanceof ApiError ? e.message : 'Intente de nuevo en unos minutos.' })), []);
   useEffect(() => { void recargarPedidos(); }, [recargarPedidos]);
+  const [anteriores, setAnteriores] = useState<MisPedidosContexto['anteriores']>({ lista: [], cargando: true, error: null });
+  useEffect(() => {
+    pedidosApi.anteriores()
+      .then((lista) => setAnteriores({ lista, cargando: false, error: null }))
+      .catch((e) => setAnteriores({ lista: [], cargando: false, error: e instanceof ApiError ? e.message : 'Intente de nuevo en unos minutos.' }));
+  }, []);
 
   // En el celular las pestañas se desplazan: la activa siempre queda a la vista.
   useEffect(() => {
@@ -65,11 +73,11 @@ export function MisPedidosLayout() {
       <nav ref={pestanas} className="tabsx" aria-label="Mis pedidos">
         <NavLink to="/cliente/pedidos/solicitudes" className={pestana}>Solicitudes y cotizaciones <span>{cargando ? '…' : abiertas}</span></NavLink>
         <NavLink to="/cliente/pedidos" end className={pestana}>En curso <span>{pedidos.cargando ? '…' : pedidos.lista.length}</span></NavLink>
-        <NavLink to="/cliente/pedidos/anteriores" className={pestana}>Anteriores <span>{PEDIDOS_ANTERIORES.length}</span></NavLink>
+        <NavLink to="/cliente/pedidos/anteriores" className={pestana}>Anteriores <span>{anteriores.cargando ? '…' : anteriores.lista.length}</span></NavLink>
       </nav>
       <Outlet
         context={{
-          solicitudes, cargando, error, recargar, pedidos, recargarPedidos,
+          solicitudes, cargando, error, recargar, pedidos, recargarPedidos, anteriores,
           actualizar: (s: SolicitudCliente) => setSolicitudes((x) => x.map((y) => (y.codigo === s.codigo ? s : y))),
         } satisfies MisPedidosContexto}
       />

@@ -31,7 +31,7 @@ const muebleSchema = z.object({
   tipoMuebleId: z.number({ required_error: 'Elija el tipo de mueble' }).int().positive(),
   servicio: z.enum(CODIGOS_SERVICIO, { errorMap: () => ({ message: 'Elija el servicio' }) }),
   acabado: z.enum(CODIGOS_ACABADO).optional(),
-  cantidad: z.number().int().min(1, 'La cantidad mínima es 1').max(99, 'Para más de 99 muebles iguales, llámenos'),
+  cantidad: z.number().int().min(1, 'La cantidad mínima es 1').max(99, 'Máximo 99 muebles iguales por solicitud'),
   medidas: opcional(120, 'Las medidas son muy largas'),
   modoTela: z.enum(['una', 'partes']).optional(),
   telas: z

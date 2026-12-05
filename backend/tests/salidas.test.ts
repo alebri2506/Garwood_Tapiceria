@@ -150,9 +150,13 @@ describe('A13 Salidas (/api/admin/salidas)', () => {
     expect(entregas[0]).toMatchObject({ franja: '9:00–12:00', ciudad: 'Montclair', piezas: 7, saldo: 0, salida: codigo, estado: 'Programado' });
     expect(ruta.enRuta).toBe(false);
 
-    const ini = await request(app).post('/api/conductor/salida/iniciar').set('Authorization', `Bearer ${conductor}`);
+    // Valida la carga (decisiones AT): lo que subió de cada pedido queda en la bitácora de la salida.
+    const ini = await request(app).post('/api/conductor/salida/iniciar').set('Authorization', `Bearer ${conductor}`).send({ cargas: [{ codigo: a, piezas: 7 }, { codigo: b, piezas: 7 }] });
     expect(ini.body.salidas).toContain(codigo);
-    expect((await prisma.salida.findUniqueOrThrow({ where: { codigo } })).estado).toBe('En ruta');
+    const s = await prisma.salida.findUniqueOrThrow({ where: { codigo } });
+    expect(s.estado).toBe('En ruta');
+    const bit = await prisma.bitacora.findFirstOrThrow({ where: { accion: 'salida_iniciada', entidadId: s.id } });
+    expect((bit.valorNuevo as { carga: unknown[] }).carga).toEqual(expect.arrayContaining([{ pedido: a, piezas: 7 }, { pedido: b, piezas: 7 }]));
     expect((await request(app).get('/api/conductor/ruta').set('Authorization', `Bearer ${conductor}`)).body.enRuta).toBe(true);
     // En ruta: se ve, pero ya no se quita ni se cancela.
     expect((await adm('get', '')).body.programadas.find((x: { codigo: string }) => x.codigo === codigo).estado).toBe('En ruta');
@@ -173,8 +177,14 @@ describe('A13 Salidas (/api/admin/salidas)', () => {
     // Hoy no está en su hoja de ruta: se trabaja el día de la salida.
     const hoy = (await request(app).get('/api/conductor/ruta').set('Authorization', `Bearer ${conductor}`)).body;
     expect(hoy.paradas.map((p: { codigo: string }) => p.codigo)).not.toContain(a);
+    // Aviso al repartidor (decisiones AM): solo en su campana, con el enlace a ese día.
+    const nueva = await prisma.notificacion.findFirst({ where: { usuarioId: conductorId, tipo: 'conductor_salida_nueva', mensaje: { contains: '2 entregas' } }, orderBy: { id: 'desc' } });
+    expect(nueva).toMatchObject({ enlace: `/conductor?vista=fecha&f=${fecha}` });
+    const campana = (await request(app).get('/api/notificaciones').set('Authorization', `Bearer ${conductor}`)).body;
+    expect(campana.notificaciones.some((x: { id: number }) => x.id === nueva!.id)).toBe(true);
     // Una salida cancelada ya no se ve.
     await adm('post', `/${r.body.codigo}/cancelar`);
+    expect(await prisma.notificacion.count({ where: { usuarioId: conductorId, tipo: 'conductor_salida_cambio', titulo: { startsWith: 'Se canceló su salida' }, id: { gt: nueva!.id } } })).toBeGreaterThan(0);
     const otra = (await request(app).get(`/api/conductor/agenda?desde=${fecha}&hasta=${fecha}`).set('Authorization', `Bearer ${conductor}`)).body;
     expect(otra.dias.flatMap((x: { paradas: { codigo: string }[] }) => x.paradas).map((p: { codigo: string }) => p.codigo)).not.toContain(a);
   });
@@ -228,7 +238,8 @@ describe('D4 Registrar la entrega, sin firma (decisiones AD)', () => {
 
     expect((await entregar(id, { resultado: 'entregada', piezas: [{ nombre: 'Sofá', cantidad: 7 }] }, 0)).status).toBe(400); // la foto es la prueba
     expect((await entregar(id, { resultado: 'entregada', piezas: [] })).status).toBe(400);
-    expect((await entregar(id, { resultado: 'entregada', piezas: [{ nombre: 'Sofá', cantidad: 7 }], cobro: { metodo: 'zelle', monto: 50 } })).status).toBe(400); // Zelle: captura
+    // Zelle ya no pide la captura (decisiones AL): no se rechaza por eso, solo porque este pedido no tiene cotización.
+    expect((await entregar(id, { resultado: 'entregada', piezas: [{ nombre: 'Sofá', cantidad: 7 }], cobro: { metodo: 'zelle', monto: 50 } })).body.mensaje).not.toMatch(/captura/i);
     expect((await entregar(id, { resultado: 'entregada', piezas: [{ nombre: 'Sofá', cantidad: 7 }], cobro: { metodo: 'efectivo', monto: 50 } })).status).toBe(409); // sin cotización no hay cobro
 
     expect((await entregar(id, { resultado: 'entregada', piezas: [{ nombre: 'Sofá', cantidad: 7 }] }, 2)).status).toBe(200);
@@ -236,6 +247,9 @@ describe('D4 Registrar la entrega, sin firma (decisiones AD)', () => {
     expect(p.estado).toBe('Entregado');
     expect(p.historial.map((h) => h.estadoNuevo).slice(-2)).toEqual(['En reparto', 'Entregado']);
     expect((await prisma.salida.findUniqueOrThrow({ where: { codigo } })).estado).toBe('En ruta'); // salió sola al registrar
+    // La ficha del pedido (A6b) muestra la entrega: en qué salida, cuándo y quién la registró.
+    const ficha = (await request(app).get(`/api/admin/pedidos/${a}`).set('Authorization', `Bearer ${admin}`)).body;
+    expect(ficha.entrega).toMatchObject({ salida: codigo, estado: 'Entregado', registradoEn: hoyNegocio(), quien: 'Luis' });
     expect(await prisma.fotoPedido.count({ where: { pedidoId: p.id, tipo: 'entrega' } })).toBe(2);
     expect(await prisma.pedidoPieza.count({ where: { pedidoId: p.id, momento: 'entrega' } })).toBe(1);
     expect(await prisma.notificacion.count({ where: { tipo: 'pedido_avance', titulo: { contains: `Pedido entregado · ${a}` } } })).toBe(1);

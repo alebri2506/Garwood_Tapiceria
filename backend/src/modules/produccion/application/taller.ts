@@ -23,6 +23,7 @@ import { etapaDe } from '../../comercial/domain/etapa.js';
 import { tipoDePedido, type TipoPedido } from '../../comercial/domain/pedido.js';
 import { SERVICIOS } from '../../comercial/domain/solicitud.js';
 import { cambiarEstadoPedido } from '../../comercial/application/estadoPedido.js';
+import { tallerParaCliente } from '../../comercial/application/retiro.js';
 import { corregirStockEn } from '../../almacen/application/movimientos.js';
 import { aplicarMovimiento, r2 } from '../../almacen/domain/inventario.js';
 
@@ -433,9 +434,11 @@ export async function terminarTrabajo(codigo: string, fin: { materiales: FinMate
       });
       await avisoAdmin(tx, p.codigo, 'taller_terminado', `${p.codigo} terminado`, `El taller terminó ${p.descripcion} (${horas} h reales). Ya está para despacho.`);
       const tipo = tipoDe(p);
-      return avisoCliente(tx, p, `Su pedido ${p.codigo} está terminado`, tipo.delivery
-        ? 'Terminamos su mueble. Le avisaremos la fecha y la hora de la entrega para que la confirme.'
-        : 'Terminamos su mueble. Le avisaremos cuándo puede pasar a retirarlo al taller.', 'pedido_terminado');
+      if (tipo.delivery) return avisoCliente(tx, p, `Su pedido ${p.codigo} está terminado`, 'Terminamos su mueble. Le avisaremos la fecha y la hora de la entrega para que la confirme.', 'pedido_terminado');
+      // Sin delivery (decisiones AP): queda listo para retirar, sin turno; el aviso dice dónde y en qué horario.
+      await cambiarEstadoPedido(tx, { id: p.id, codigo: p.codigo, estado: 'Terminado', tipo }, 'Listo para retiro', 'Se retira en el taller', q);
+      const t = await tallerParaCliente(tx);
+      return avisoCliente(tx, p, `Su pedido ${p.codigo} está listo para retirar`, `Terminamos su mueble. Puede retirarlo en el taller (${t.direccion}) en el horario de atención: ${t.horario}.`, 'pedido_terminado');
     });
     await enviarCorreos(deps.correo, avisos as Aviso[]);
   } catch (e) {

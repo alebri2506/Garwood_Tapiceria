@@ -51,11 +51,11 @@ function tarjetaCotizacion(s: SolicitudCliente, c: CotizacionCliente, base: Pick
 
   if (c.estado === 'Rechazada' || s.estado === 'Rechazada') {
     return { ...base, grupo: 'cerradas', linea, estado: 'No aceptada', tono: 'neutral', pasos, actual: paso('Su respuesta'), monto,
-      aviso: { quien: 'us', icono: 'info', texto: 'No aceptó esta cotización. Si cambia de idea, envíe una nueva solicitud o llámenos.' } };
+      aviso: { quien: 'us', icono: 'info', texto: 'No aceptó esta cotización. Si cambia de idea, envíe una nueva solicitud.' } };
   }
   if (c.estado === 'Vencida') {
     return { ...base, grupo: 'cerradas', linea, estado: 'Cotización vencida', tono: 'neutral', pasos, actual: paso('Su respuesta'), monto,
-      aviso: { quien: 'us', icono: 'info', texto: 'Venció sin respuesta. Si todavía quiere el trabajo, llámenos y la recalculamos con los precios de hoy.' } };
+      aviso: { quien: 'us', icono: 'info', texto: 'Venció sin respuesta. Si todavía quiere el trabajo, envíe una nueva solicitud.' } };
   }
   if (c.estado === 'Aceptada' && c.pedido) {
     return { ...base, grupo: 'cerradas', icono: 'check', linea: `${linea} · pedido ${c.pedido}`, estado: 'Pedido generado', tono: 'success', pasos, actual: pasos.length - 1, monto,
@@ -107,7 +107,7 @@ export function tarjetaDe(s: SolicitudCliente): TarjetaSolicitud {
 
   if (s.estado === 'Descartada') {
     return { ...base, grupo: 'cerradas', linea: `${s.codigo} · ${servicio}`, estado: 'Descartada', tono: 'danger', pasos: PASOS, actual: 0,
-      aviso: { quien: 'us', icono: 'info', texto: `Cerramos esta solicitud${s.motivoDescarte ? ` (motivo: ${s.motivoDescarte.toLowerCase()})` : ''}. Si quiere retomarla, envíe una nueva o llámenos.` } };
+      aviso: { quien: 'us', icono: 'info', texto: `Cerramos esta solicitud${s.motivoDescarte ? ` (motivo: ${s.motivoDescarte.toLowerCase()})` : ''}. Si quiere retomarla, envíe una nueva.` } };
   }
   if (s.estado === 'Vencida') {
     return { ...base, grupo: 'cerradas', linea: `${s.codigo} · ${servicio}`, estado: 'Vencida', tono: 'neutral', pasos: PASOS_CITA, actual: 1,
@@ -135,7 +135,7 @@ export function tarjetaDe(s: SolicitudCliente): TarjetaSolicitud {
     if (s.inasistencias > 1) {
       return { ...base, grupo: 'accion', linea: `${s.codigo} · ${servicio} · ${casa ? 'visita a domicilio' : 'cita en el local'}`, estado: casa ? 'No lo encontramos' : 'No asistió', tono: 'warning',
         pasos: PASOS_CITA, actual: 1,
-        aviso: { quien: 'you', icono: 'alert', texto: 'Ya usó su reprogramación. Si todavía quiere el servicio, llame al taller: podemos ofrecerle un último turno.' } };
+        aviso: { quien: 'you', icono: 'alert', texto: 'Ya usó su reprogramación. Si todavía quiere el servicio, envíe una nueva solicitud.' } };
     }
     if (s.inasistencias > 0) {
       return { ...base, grupo: 'accion', linea: `${s.codigo} · ${servicio} · ${casa ? 'visita a domicilio' : 'cita en el local'}`, estado: casa ? 'No lo encontramos' : 'No asistió', tono: 'warning',

@@ -101,7 +101,9 @@ describe('App del conductor · recojos del día (/api/conductor)', () => {
     const mias = ruta.paradas.filter((p: { codigo: string }) => [tarde.codigo, temprano.codigo, otroDia.codigo].includes(p.codigo));
     expect(mias.map((p: { codigo: string }) => p.codigo)).toEqual([temprano.codigo, tarde.codigo]); // por hora; mañana no sale
     expect(mias[0]).toMatchObject({ tipo: 'Recojo', franja: '09:07–10:07', telefono: expect.stringMatching(/^\+1/), direccion: '48 Park St', ubicacion: { lat: 40.8126, lng: -74.216 }, estado: 'Programado', resultado: null });
-    expect(JSON.stringify(ruta)).not.toMatch(/precio|costo|total|saldo/i); // RG-08
+    // RG-08: un recojo no trae montos (una entrega solo el saldo que cobra · decisiones AJ).
+    expect(JSON.stringify(ruta.paradas.filter((x: { tipo: string }) => x.tipo === 'Recojo'))).not.toMatch(/precio|costo|total|saldo/i);
+    expect(JSON.stringify(ruta)).not.toMatch(/precio|costo/i);
 
     // Validaciones: al menos 1 foto y 1 pieza; solo los de hoy.
     expect((await registrar(temprano.recojoId, { resultado: 'realizado', piezas: [{ nombre: 'Sofá', cantidad: 9 }] }, 0)).status).toBe(400);

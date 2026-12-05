@@ -32,11 +32,28 @@ const CHIP: Record<FichaPedido['actividad'][number]['tipo'], string> = { estado:
 export function FichaPedidoConectada({ codigo }: { codigo: string }) {
   const [f, setF] = useState<FichaPedido | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retirando, setRetirando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [fallaRetiro, setFallaRetiro] = useState('');
 
   const cargar = useCallback(() => {
     pedidosAdminApi.ficha(codigo).then((x) => { setF(x); setError(null); }).catch((e) => setError(mensaje(e, 'No pudimos cargar el pedido.')));
   }, [codigo]);
   useEffect(cargar, [cargar]);
+  // Lo que registran el repartidor o el taller desde el celular aparece solo: al volver a esta pestaña y cada minuto.
+  useEffect(() => {
+    const visible = () => { if (document.visibilityState === 'visible') cargar(); };
+    const t = window.setInterval(visible, 60_000);
+    document.addEventListener('visibilitychange', visible);
+    return () => { window.clearInterval(t); document.removeEventListener('visibilitychange', visible); };
+  }, [cargar]);
+
+  const entregar = async () => {
+    setGuardando(true); setFallaRetiro('');
+    try { await pedidosAdminApi.entregarEnTaller(codigo); setRetirando(false); cargar(); }
+    catch (e) { setFallaRetiro(mensaje(e, 'No se pudo guardar. Intente de nuevo.')); }
+    finally { setGuardando(false); }
+  };
 
   if (error) return <Alert tone="danger" title="No pudimos abrir el pedido">{error} <Link to="/admin/pedidos">Volver a Pedidos</Link></Alert>;
   if (!f) return <p className="muted" role="status">Cargando el pedido…</p>;
@@ -45,8 +62,14 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
     ? (f.tipo.conMueble ? 'Delivery: recojo y entrega' : 'Delivery: entrega a domicilio')
     : (f.tipo.conMueble ? 'Lo trae y lo retira el cliente' : 'Lo retira el cliente en el taller');
   const accionRecibir = f.acciones.find((a) => a.id === 'recibir_mueble');
+  const accionRetiro = f.acciones.find((a) => a.id === 'entregar_taller');
   const faltan = f.materiales.lineas.filter((l) => !l.ok);
   const usado = f.materiales.lineas.some((l) => ['Usado', 'Perdido', 'No se usó'].includes(l.estado));
+  // Lo que falta cobrar sin contar lo que ya se cobró y espera confirmación (p. ej., lo que cobró el repartidor al entregar).
+  const porCobrar = Math.max(0, f.pagos.saldo - f.pagos.porConfirmar);
+  const entregado = f.estado === 'Entregado' || f.estado === 'Cerrado';
+  const en = f.entrega;
+  const HORARIO: Record<string, string> = { manana: 'mañana', tarde: 'tarde' };
 
   return (
     <>
@@ -64,7 +87,17 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
       <div className="pd-actbar">
         <span className="ov" style={{ marginRight: 6 }}>Acciones según el estado</span>
         {accionRecibir && <Link className="gw-btn gw-btn-primary gw-btn-sm" to={`/admin/taller?pedido=${f.codigo}`} title={accionRecibir.detalle}>{accionRecibir.texto}</Link>}
-        {f.pagos.saldo > 0 && <Link className="gw-btn gw-btn-secondary gw-btn-sm" to="/admin/pagos">Registrar pago</Link>}
+        {accionRetiro && !retirando && <button type="button" className="gw-btn gw-btn-primary gw-btn-sm" onClick={() => setRetirando(true)}>{accionRetiro.texto}</button>}
+        {accionRetiro && retirando && (
+          <span className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: 14 }}>¿El cliente se llevó su pedido?{porCobrar > 0 ? ` Debe ${dinero(porCobrar)}: si paga ahora, regístrelo con «Registrar pago».` : ''}</span>
+            <button type="button" className="gw-btn gw-btn-primary gw-btn-sm" disabled={guardando} onClick={() => void entregar()}>{guardando ? 'Guardando…' : 'Sí, se lo llevó'}</button>
+            <button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" onClick={() => setRetirando(false)}>Cancelar</button>
+          </span>
+        )}
+        {fallaRetiro && <span style={{ color: 'var(--danger-ink)', fontSize: 14 }}>{fallaRetiro}</span>}
+        {porCobrar > 0 && <Link className="gw-btn gw-btn-secondary gw-btn-sm" to="/admin/pagos">Registrar pago</Link>}
+        {porCobrar === 0 && f.pagos.porConfirmar > 0 && <Link className="gw-btn gw-btn-secondary gw-btn-sm" to="/admin/pagos">Confirmar pago</Link>}
       </div>
 
 
@@ -101,7 +134,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
               <StatusChip status={m.estado} />
             </div>
           ))}
-          {f.pagos.saldo > 0 && <div className="pd-mov"><span>al entregar</span><span>Saldo {dinero(f.pagos.saldo)} · se paga antes o al recibir</span><StatusChip status="Pendiente" tone="neutral" /></div>}
+          {porCobrar > 0 && <div className="pd-mov"><span>{entregado ? 'por cobrar' : 'al entregar'}</span><span>Saldo {dinero(porCobrar)} · {entregado ? 'no se cobró al entregar' : 'se paga antes o al recibir'}</span><StatusChip status="Pendiente" tone={entregado ? 'warning' : 'neutral'} /></div>}
         </section>
 
         <section className="card pd-sec" aria-labelledby="pd-prod">
@@ -109,7 +142,9 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
           {f.ot && <div className="kv"><span>Orden de trabajo</span><b>{f.ot.codigo} · {ordenTexto(f.ot)}</b></div>}
           <div className="kv"><span>Materiales</span><b>{f.materiales.completo ? <span className="pd-plz pd-ok">Completos</span> : <a href="#pd-mat" className="pd-plz pd-mid">Faltan {faltan.length} · ver abajo</a>}</b></div>
           {f.etapa && <div className="kv"><span>En esta etapa</span><b>{f.estado} · <span className={f.etapa.largo ? 'pd-plz pd-mid' : undefined}>{haceCuanto(f.etapa).toLowerCase()}</span></b></div>}
-          {f.tipo.conMueble && <div className="kv"><span>Mueble en el taller</span><b>{f.fechaRecepcion ? `Desde el ${diaCorto(f.fechaRecepcion)}` : 'Todavía no llega'}</b></div>}
+          {f.tipo.conMueble && !entregado && f.estado !== 'En reparto' && <div className="kv"><span>Mueble en el taller</span><b>{f.fechaRecepcion ? `Desde el ${diaCorto(f.fechaRecepcion)}` : 'Todavía no llega'}</b></div>}
+          {f.estado === 'En reparto' && <div className="kv"><span>Mueble</span><b>En el camión{en ? ` · ${en.salida}` : ''}</b></div>}
+          {entregado && <div className="kv"><span>Mueble</span><b>Entregado{en?.registradoEn ? ` el ${diaCorto(en.registradoEn)}` : ''}</b></div>}
           <div className="gw-progress" role="progressbar" aria-valuemin={0} aria-valuemax={f.avance.total} aria-valuenow={f.avance.hechas} aria-label="Avance del trabajo"><span className="gw-progress-fill" style={{ width: `${f.avance.total ? (f.avance.hechas / f.avance.total) * 100 : 0}%` }} /></div>
           {f.muebles.map((m, i) => (
             <div key={i} className="pd-mueble">
@@ -129,7 +164,20 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
               : <div className="pd-mov"><span>sin fecha</span><span>Recojo · falta que el cliente elija el día (o agéndelo en la atención)</span><StatusChip status="Pendiente" tone="warning" /></div>)
             : <div className="pd-mov"><span>—</span><span>El cliente trae el mueble al taller</span><StatusChip status={f.fechaRecepcion ? 'Recibido' : 'Pendiente'} tone={f.fechaRecepcion ? 'success' : 'neutral'} /></div>)}
           {!f.tipo.conMueble && <div className="pd-mov"><span>—</span><span>Fabricación a medida: no hay mueble que recoger</span><StatusChip status="No aplica" tone="neutral" /></div>}
-          <div className="pd-mov"><span>por definir</span><span>{f.tipo.delivery ? 'Entrega en una salida del camión cuando esté terminado' : 'Retiro en el taller cuando esté terminado'}</span><StatusChip status="Pendiente" tone="neutral" /></div>
+          {/* La entrega según su salida (A13 · D4); sin salida, todavía por definir. */}
+          {en && en.estado === 'Entregado' ? (
+            <div className="pd-mov"><span>{en.registradoEn ? diaCorto(en.registradoEn) : diaCorto(en.fecha!)}</span><span>Entrega · {en.salida}{en.quien ? ` · la registró ${en.quien}` : ''}</span><StatusChip status="Entregada" tone="success" /></div>
+          ) : en && en.estado === 'No entregado' ? (
+            <div className="pd-mov"><span>{diaCorto(en.fecha!)}</span><span>Entrega · {en.salida} · no se pudo{en.incidencia ? `: ${en.incidencia.toLowerCase()}` : ''}. Volvió a «Por entregar»</span><StatusChip status="No se pudo" tone="danger" /></div>
+          ) : en && en.estado === 'Asignado' ? (
+            <div className="pd-mov"><span>{diaCorto(en.fecha!)} · {HORARIO[en.horario] ?? en.horario}</span><span>Entrega en la salida {en.salida}</span><StatusChip status={en.estadoSalida === 'En ruta' ? 'En ruta' : 'Programada'} tone="info" /></div>
+          ) : en && en.estado === 'Quitado' && !entregado ? (
+            <div className="pd-mov"><span>{diaCorto(en.fecha!)}</span><span>Salió de la salida {en.salida}{en.motivo ? ` (${en.motivo.toLowerCase()})` : ''}: está en «Por entregar»</span><StatusChip status="Por reprogramar" tone="warning" /></div>
+          ) : !f.tipo.delivery && (f.estado === 'Listo para retiro' || entregado) ? (
+            <div className="pd-mov"><span>{entregado ? 'en el taller' : 'desde que terminó'}</span><span>{entregado ? 'Retirado en el taller' : 'Listo para retirar en el taller: el cliente ya tiene el aviso'}</span><StatusChip status={entregado ? 'Entregada' : 'Listo para retiro'} tone={entregado ? 'success' : 'info'} /></div>
+          ) : (
+            <div className="pd-mov"><span>por definir</span><span>{f.tipo.delivery ? 'Entrega en una salida del camión cuando esté terminado' : 'Retiro en el taller cuando esté terminado'}</span><StatusChip status="Pendiente" tone="neutral" /></div>
+          )}
         </section>
       </div>
 

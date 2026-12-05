@@ -19,6 +19,8 @@ import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { dinero } from '../domain/cotizacion.js';
 import { hoyNegocio } from '../domain/calendario.js';
 import { crearPedido } from './nacimientoPedido.js';
+import { cambiarEstadoPedido } from './estadoPedido.js';
+import { tipoDePedido } from '../domain/pedido.js';
 import { siguienteRecibo } from './recibos.js';
 
 interface Quien { usuarioId: number; ip?: string }
@@ -69,6 +71,30 @@ async function cuentaDelPedido(tx: Db, pedidoId: number) {
     include: { pagos: true, cotizacion: true, cliente: true, solicitud: { select: { id: true, codigo: true } } },
   });
   return { p, c: cuenta(num(p.cotizacion?.total), num(p.cotizacion?.adelanto), p.pagos) };
+}
+
+/**
+ * Cierre automático del pedido (decisiones AO): «Entregado» + saldo $0 + nada «Por confirmar» → «Cerrado», solo, sin
+ * botón. Se revisa al registrar o confirmar un pago y al registrar la entrega; el que llega segundo lo cierra. Pasa por
+ * la máquina de estados (historial y bitácora) y avisa al cliente. Devuelve ese aviso para guardarlo en la transacción.
+ */
+export async function cerrarSiPagado(tx: Db, pedidoId: number, q: { usuarioId: number | null; ip?: string }): Promise<Aviso[]> {
+  const ped = await tx.pedido.findUnique({ where: { id: pedidoId }, include: { solicitud: { select: { traslado: true, muebles: { select: { servicio: true } } } } } });
+  if (!ped || ped.estado !== 'Entregado' || !ped.cotizacionId) return [];
+  const { p, c } = await cuentaDelPedido(tx, pedidoId);
+  if (c.saldo > CENTAVO || c.porConfirmar > CENTAVO) return [];
+  const tipo = tipoDePedido(ped.solicitud.muebles.map((m) => m.servicio), ped.solicitud.traslado);
+  await cambiarEstadoPedido(tx, { id: p.id, codigo: p.codigo, estado: p.estado, tipo }, 'Cerrado', 'Entregado y pagado en su totalidad', q);
+  const texto = `Su pedido ${p.codigo} está completo: entregado y pagado en su totalidad. ¡Gracias por confiar en Garwood!`;
+  return avisoAlCliente(tx, p.clienteId, { solicitudId: p.solicitudId, tipo: 'pedido_cerrado', titulo: `Pedido completo · ${p.codigo}`, mensaje: texto, enlace: '/cliente/pedidos/anteriores' }, `Pedido completo · ${p.codigo}`, texto);
+}
+
+/** Revisa los pedidos «Entregado» que ya quedaron pagados (los de antes de esta regla): se cierran al abrir Pedidos. */
+export async function cerrarPedidosPagados() {
+  const entregados = await prisma.pedido.findMany({ where: { estado: 'Entregado', cotizacionId: { not: null } }, select: { id: true } });
+  for (const e of entregados) {
+    await prisma.$transaction(async (tx) => { await guardarAvisos(tx, await cerrarSiPagado(tx, e.id, { usuarioId: null })); });
+  }
 }
 
 // ---------------------------------------------------------------- Cómo se ve un pago
@@ -233,7 +259,7 @@ export async function registrarPagoManual(e: PagoManual, q: Quien, correo: Corre
         usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pago_registrado', entidad: 'pago', entidadId: pago.id,
         valorNuevo: { pedido, concepto, monto, metodo: e.metodo, origen: 'local', estado: 'Confirmado', detalle, recibo, saldoAntes: c.saldo, saldoDespues: r2(c.saldo - monto) }, ip: q.ip,
       });
-      avisos = await avisoConfirmado(tx, p.clienteId, p.solicitudId, pedido, monto, e.metodo, recibo, r2(c.saldo - monto));
+      avisos = [...await avisoConfirmado(tx, p.clienteId, p.solicitudId, pedido, monto, e.metodo, recibo, r2(c.saldo - monto)), ...await cerrarSiPagado(tx, p.id, q)];
       await guardarAvisos(tx, avisos);
       return { id: pago.id, recibo, pedido, saldo: r2(c.saldo - monto), pedidoNuevo: false, avisos };
     }
@@ -314,7 +340,7 @@ export async function confirmarPago(id: number, q: Quien, correo: Correo) {
       usuarioId: q.usuarioId, modulo: 'comercial', accion: 'pago_confirmado', entidad: 'pago', entidadId: id,
       valorAnterior: { estado: 'Por confirmar' }, valorNuevo: { estado: 'Confirmado', recibo, pedido: x.pedido.codigo, monto, saldoDespues: saldo }, ip: q.ip,
     });
-    const avisos = await avisoConfirmado(tx, x.pedido.clienteId, x.pedido.solicitudId, x.pedido.codigo, monto, x.metodo, recibo, saldo);
+    const avisos = [...await avisoConfirmado(tx, x.pedido.clienteId, x.pedido.solicitudId, x.pedido.codigo, monto, x.metodo, recibo, saldo), ...await cerrarSiPagado(tx, x.pedido.id, q)];
     await guardarAvisos(tx, avisos);
     return { id, estado: 'Confirmado', recibo, pedido: x.pedido.codigo, saldo, avisos };
   });
@@ -360,7 +386,7 @@ export async function anularPago(id: number, motivo: string, q: Quien, correo: C
     const avisos = x.pedido ? await avisoAlCliente(tx, x.pedido.clienteId, {
       solicitudId: x.pedido.solicitudId, tipo: 'pago_anulado', titulo: `Se anuló un pago del pedido ${x.pedido.codigo}`,
       mensaje: `El pago de ${dinero(num(x.monto))} (recibo ${x.recibo}) se anuló. Motivo: ${motivo}. Su saldo es ${dinero(saldo ?? 0)}.`, enlace: `/cliente/pagos?pedido=${x.pedido.codigo}`,
-    }, `Se anuló un pago del pedido ${x.pedido.codigo}`, `El pago de ${dinero(num(x.monto))} (recibo ${x.recibo}) del pedido ${x.pedido.codigo} se anuló. Motivo: ${motivo}. Su saldo ahora es ${dinero(saldo ?? 0)}. Si tiene dudas, llámenos.`) : [];
+    }, `Se anuló un pago del pedido ${x.pedido.codigo}`, `El pago de ${dinero(num(x.monto))} (recibo ${x.recibo}) del pedido ${x.pedido.codigo} se anuló. Motivo: ${motivo}. Su saldo ahora es ${dinero(saldo ?? 0)}.`) : [];
     await guardarAvisos(tx, avisos);
     return { id, estado: 'Anulado', pedido: x.pedido?.codigo ?? null, saldo, avisos };
   });
@@ -398,8 +424,10 @@ export async function misPagos(usuarioId: number, codigo: string, pasarela: Pasa
   const p = await pedidoDelCliente(usuarioId, codigo);
   const c = cuenta(num(p.cotizacion?.total), num(p.cotizacion?.adelanto), p.pagos);
   const abierto = !SIN_COBRO.includes(p.estado);
+  // Para los textos: con delivery paga al recibirlo (al repartidor); sin delivery, al retirarlo en el taller (AP · AQ).
+  const delivery = (await prisma.solicitud.findUnique({ where: { id: p.solicitudId }, select: { traslado: true } }))?.traslado === 'delivery';
   return {
-    pedido: p.codigo, titulo: p.descripcion, estadoPedido: p.estado, cotizacion: p.cotizacion?.codigo ?? null, ...c,
+    pedido: p.codigo, titulo: p.descripcion, estadoPedido: p.estado, cotizacion: p.cotizacion?.codigo ?? null, delivery, ...c,
     pagos: p.pagos.map((x) => ({
       id: x.id, concepto: x.concepto, monto: num(x.monto), metodo: x.metodo, metodoNombre: METODO[x.metodo] ?? x.metodo,
       enLinea: x.origen === 'pasarela', estado: x.estado, fecha: x.fecha.toISOString(), fechaRevision: x.fechaRevision?.toISOString() ?? null,
@@ -473,16 +501,23 @@ export async function informarPago(usuarioId: number, codigo: string, e: PagoInf
 const sinPasarela = () => error('El pago en línea todavía no está disponible. Pague por Zelle, cheque o en el taller.', 503);
 
 /** W5 · «Pagar con tarjeta»: abre Stripe Checkout por lo que debe (saldo menos lo que espera confirmación). */
-export async function iniciarPagoEnLinea(usuarioId: number, codigo: string, pasarela: Pasarela | null) {
+/**
+ * Pago con tarjeta desde la cuenta del cliente (decisiones AQ): el monto lo elige él (pagos fraccionados, sin mínimo),
+ * hasta lo que debe sin contar lo que espera confirmación. Sin monto, paga todo lo que falta.
+ */
+export async function iniciarPagoEnLinea(usuarioId: number, codigo: string, pasarela: Pasarela | null, montoElegido?: number) {
   if (!pasarela) throw sinPasarela();
   const p = await pedidoDelCliente(usuarioId, codigo);
   if (SIN_COBRO.includes(p.estado)) throw error(`Su pedido está ${p.estado.toLowerCase()}: ya no recibe pagos.`, 409);
   const c = cuenta(num(p.cotizacion?.total), num(p.cotizacion?.adelanto), p.pagos);
   if (c.disponible <= 0) throw error(c.porConfirmar > 0 ? 'Ya informó un pago que cubre lo que debe: espere a que el taller lo revise.' : 'Su pedido ya está pagado.', 409);
+  const monto = montoElegido == null ? c.disponible : r2(montoElegido);
+  if (!(monto > 0)) throw error('Indique cuánto quiere pagar.', 400, { monto: 'Indique un monto.' });
+  if (monto > c.disponible + CENTAVO) throw error(`No puede ser mayor que lo que debe (${dinero(c.disponible)}).`, 400, { monto: `Máximo ${dinero(c.disponible)}.` });
   const concepto = conceptoDe(c);
   const volver = `${env.APP_URL}/cliente/pagos?pedido=${encodeURIComponent(p.codigo)}`;
   const sesion = await pasarela.crearSesion({
-    monto: c.disponible,
+    monto,
     descripcion: `${concepto === 'adelanto' ? 'Adelanto' : 'Saldo'} del pedido ${p.codigo} · Garwood Tapicería`,
     email: p.cliente.email,
     metadata: { pedidoId: String(p.id), pedido: p.codigo, cotizacionId: String(p.cotizacionId), concepto, usuarioId: String(usuarioId) },
@@ -521,7 +556,7 @@ export async function registrarCobroDePedido(p: ResultadoPago, correo: Correo) {
         usuarioId, modulo: 'comercial', accion: 'pago_registrado', entidad: 'pago', entidadId: pago.id,
         valorNuevo: { pedido: pedido.codigo, concepto, monto: p.monto, metodo: 'tarjeta', origen: 'pasarela', estado: 'Confirmado', referencia: p.referencia, recibo, saldoDespues: saldo },
       });
-      const avisos = await avisoConfirmado(tx, pedido.clienteId, pedido.solicitudId, pedido.codigo, p.monto, 'tarjeta', recibo, saldo);
+      const avisos = [...await avisoConfirmado(tx, pedido.clienteId, pedido.solicitudId, pedido.codigo, p.monto, 'tarjeta', recibo, saldo), ...await cerrarSiPagado(tx, pedido.id, { usuarioId })];
       await guardarAvisos(tx, avisos);
       return { pedido: pedido.codigo, recibo, avisos };
     });

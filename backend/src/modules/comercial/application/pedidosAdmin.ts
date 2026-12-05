@@ -108,7 +108,13 @@ export async function listarPedidos() {
     if (estado === 'Listo para producir' && !etapa.largo) avisos.push({ texto: 'Listo para empezar en el taller', tono: 'info' });
     if (estado === 'En pausa') avisos.push({ texto: 'En pausa', tono: 'warn' });
     if (estado === 'Terminado' && etapa.dias > diasAviso) avisos.push({ texto: `Terminado hace ${etapa.dias} días sin salida`, tono: 'warn' });
-    if (fase === 3) avisos.push(c.saldo > 0 ? { texto: `Debe ${dinero(c.saldo)}`, tono: 'warn' } : { texto: 'Pagado · listo para cerrar', tono: 'info' });
+    // Lo que cobró el repartidor al entregar queda «Por confirmar»: no es deuda, falta que el Administrador lo confirme.
+    if (fase === 3) {
+      const debe = Math.max(0, c.saldo - c.porConfirmar);
+      avisos.push(debe > 0 ? { texto: `Debe ${dinero(debe)}`, tono: 'warn' }
+        : c.porConfirmar > 0 ? { texto: `Pago por confirmar · ${dinero(c.porConfirmar)}`, tono: 'info' }
+          : { texto: 'Pagado · listo para cerrar', tono: 'info' });
+    }
 
     return {
       codigo: p.codigo, descripcion: p.descripcion, cliente: nombreCliente(p.cliente), solicitud: p.solicitud.codigo,
@@ -160,7 +166,9 @@ const METODO: Record<string, string> = { efectivo: 'efectivo', cheque: 'cheque',
 
 /** Qué puede registrar el Administrador ahora (las demás transiciones llegan con el taller y el despacho). */
 function accionesDe(estado: EstadoPedido, tipo: TipoPedido, detenido = false) {
-  const a: { id: 'recibir_mueble'; texto: string; detalle: string }[] = [];
+  const a: { id: 'recibir_mueble' | 'entregar_taller'; texto: string; detalle: string }[] = [];
+  // Retiro en el taller (decisiones AP): el cliente se lo lleva; si paga el saldo en ese momento, se registra en Pagos.
+  if (estado === 'Listo para retiro') a.push({ id: 'entregar_taller', texto: 'Entregado en el taller', detalle: 'El cliente se llevó su pedido.' });
   // La llegada del mueble se registra en A18 Taller: recepciones (con piezas y fotos). «Listo para producir» es automático.
   if (estado === 'Esperando mueble' && tipo.conMueble) {
     a.push({ id: 'recibir_mueble', texto: detenido ? 'Revisar la recepción' : 'Recibir el mueble', detalle: detenido ? 'Se recibió con una observación: cuando hable con el cliente, continúe desde Recepciones.' : 'Se registra en Taller: recepciones, con las piezas y las fotos.' });
@@ -245,6 +253,14 @@ export async function fichaPedido(codigo: string) {
   ].sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   const r = p.recojo && p.recojo.estado !== 'Cancelado' ? p.recojo : null;
+  // La entrega (A13 · D4): su última salida, para que la ficha diga si está programada, en ruta, entregada o no se pudo.
+  const fila = await prisma.salidaPedido.findFirst({ where: { pedidoId: p.id }, orderBy: { id: 'desc' }, include: { salida: { select: { codigo: true, fecha: true, horario: true, estado: true } } } });
+  const registrador = fila?.registradoPor ? await prisma.usuario.findUnique({ where: { id: fila.registradoPor }, select: { nombre: true, nombreUsuario: true } }) : null;
+  const entrega = fila ? {
+    salida: fila.salida.codigo, fecha: iso(fila.salida.fecha), horario: fila.salida.horario, estadoSalida: fila.salida.estado,
+    estado: fila.estado, motivo: fila.motivo, incidencia: fila.incidencia,
+    registradoEn: fila.registradoEn ? enNY(fila.registradoEn).fecha : null, quien: registrador ? registrador.nombre ?? registrador.nombreUsuario : null,
+  } : null;
   const materiales = await materialesDelPedido(prisma, p.id);
   // Terminado el trabajo, las reservas ya se liberaron: se muestra lo que se usó.
   if (p.ordenTrabajo && ['Terminada', 'Cerrada'].includes(p.ordenTrabajo.estado)) materiales.lineas.unshift(...await stockUsado(prisma, p.id));
@@ -288,6 +304,7 @@ export async function fichaPedido(codigo: string) {
       lista: p.pagos.map((x) => ({ id: x.id, concepto: x.concepto, monto: num(x.monto), metodo: x.metodo, origen: x.origen, estado: x.estado, fecha: (x.fechaRevision ?? x.fecha).toISOString(), recibo: x.recibo })),
     },
     recojo: r ? { tipo: r.tipo, fecha: iso(r.fecha), hora: r.hora, estado: r.estado, direccion: r.direccion?.direccion ?? null } : null,
+    entrega,
     actividad,
     siguientes: siguientes(estado, tipo),
     acciones: accionesDe(estado, tipo, Boolean(p.fechaRecepcion) && estado === 'Esperando mueble'),
