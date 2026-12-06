@@ -1,4 +1,4 @@
-/* Escritorio del administrador — barra lateral y contenedor de las pantallas A (screens.css del prototipo) */
+﻿/* Escritorio del administrador — barra lateral y contenedor de las pantallas A (screens.css del prototipo) */
 .app {
   --m-panel: var(--navy-950); --m-com: var(--blue-600); --m-alm: var(--cat-teal); --m-his: var(--cat-amber); --m-des: var(--cat-rose); --m-seg: var(--cat-violet);
   --mod: var(--primary);
@@ -48,7 +48,7 @@
 
 /* Cabecera de cada pantalla A: etiqueta del módulo + título */
 .top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
-.top h1 { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; }
+.top h1 { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.02em; }
 .top .modtag { display: inline-flex; align-items: center; height: 22px; margin-right: 10px; padding: 0 9px; border-radius: 9999px; vertical-align: 1px;
   background: color-mix(in srgb, var(--mod) 13%, var(--surface)); color: color-mix(in srgb, var(--mod) 70%, var(--ink)); font-size: 12px; font-weight: 700; letter-spacing: .03em;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mod) 25%, transparent); }
@@ -92,3 +92,23 @@
 .grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 20px; }
 .grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; }
 /* Tablas (.tbl-box, table.t): en shared/styles/ui.css, también las usa el cliente. */
+
+/* ---------- Guía de diseño (docs/contexto/guia-diseno.md) · base de todas las pantallas del administrador ----------
+   Solo dentro de .main: el portal del cliente y la app del taller y del conductor no cambian. */
+.main { --radius-card: 12px; }
+/* Títulos de sección en Inter 600; Plus Jakarta queda solo para el título de la página (.top h1). */
+.main :is(h2, h3) { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
+/* Tarjetas, tablas y cifras: borde de 1 px, sin sombra (la sombra queda para lo que flota). */
+.main :is(.card, .tbl-box, .gw-con-pg, .gw-kpi, .gw-price) { box-shadow: none; border-color: var(--line); }
+.main :is(.gw-kpi, .gw-price) { border-radius: var(--radius-md); }
+.main :is(.gw-kpi-value, .gw-price-total dd, .gw-donut-val) { font-family: var(--font-sans); font-weight: 600; }
+/* Encabezados de tabla en minúscula, gris y 12 px; sin MAYÚSCULAS espaciadas. */
+.main table.t th { text-transform: none; letter-spacing: 0; font-weight: 500; }
+/* Pestaña elegida: un borde fino en lugar de sombra. */
+.main .gw-tab:is([aria-pressed="true"], [aria-checked="true"]) { box-shadow: 0 0 0 1px var(--line); }
+/* Vacíos: una línea con su ícono, alineada a la izquierda, sin caja grande centrada. */
+.main .gw-empty { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: start; text-align: left; padding: 14px 16px; border-radius: var(--radius-md); }
+.main .gw-empty-icon { grid-row: span 2; margin: 0; padding-top: 1px; }
+.main .gw-empty-icon svg { width: 20px; height: 20px; }
+.main .gw-empty-title { font: 600 15px/1.4 var(--font-sans); letter-spacing: 0; }
+.main .gw-empty p { grid-column: 2; margin: 0; max-width: 60ch; }

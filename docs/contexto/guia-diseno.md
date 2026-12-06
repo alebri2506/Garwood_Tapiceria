@@ -1,8 +1,12 @@
 # Guía de diseño de GARWEB
 
 Reglas para que las pantallas se vean sobrias y profesionales, sin perder la paleta ni el estilo del prototipo.
-**Se aplicaron primero en A1 Panel de hoy y A21 Estadísticas** (`frontend/src/features/panel/`). El resto de la app
-se irá pasando por módulo, cuando el equipo lo decida.
+**Se aplicaron primero en A1 Panel de hoy y A21 Estadísticas** (`frontend/src/features/panel/`).
+Desde el 06/12/2026 hay una **base común para todas las pantallas del administrador** al final de
+`frontend/src/app/layout/admin.css` (solo dentro de `.main`): tarjetas de 12 px sin sombra, títulos de sección en
+Inter 600, cifras en Inter 600, encabezados de tabla sin mayúsculas y vacíos en una línea. Lo que cada módulo
+define con sus propias clases se va pasando por tandas. El portal del cliente y la app del taller y del conductor
+todavía no la usan.
 
 La regla general: **cambia la presentación, no el contenido ni los flujos.** Los textos, estados y nombres siguen
 siendo los del prototipo y de `decisiones-recientes.md`.
@@ -50,7 +54,8 @@ siendo los del prototipo y de `decisiones-recientes.md`.
 ## 5. Vacíos, ayudas y carga
 - Lo vacío se dice **en una línea gris**, sin caja ni ilustración: «Sin citas hoy.», «Todo el material alcanza.».
 - Las explicaciones (qué es «Reservado», cómo se calcula el margen, qué pagos se confirman solos) van en la **ayuda**:
-  el ícono «i» junto al título (`Ayuda.tsx`, con `details`/`summary`; se abre con clic, Enter o Espacio).
+  el ícono «i» junto al título (`shared/ui/Ayuda.tsx`, con `details`/`summary`; se abre con clic, Enter o Espacio
+  y se cierra con Escape o con un clic fuera).
   No se dejan como párrafos sueltos debajo de cada bloque.
 - Cargando: una línea «Cargando…» con `role="status"`. Error: `Alert` con botón «Reintentar».
 

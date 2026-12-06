@@ -1,4 +1,4 @@
-/* A1 Panel de hoy y A21 Estadísticas. Todo cuelga de .pz para no tocar el resto de la app.
+﻿/* A1 Panel de hoy y A21 Estadísticas. Todo cuelga de .pz para no tocar el resto de la app.
    Reglas (docs/contexto/guia-diseno.md): una superficie por bloque grande, separada por líneas de 1 px;
    radio 12 px; sombra solo en lo que flota; cifras en Inter 600 tabular; títulos de sección en Inter 600 16 px. */
 
@@ -68,14 +68,6 @@ a.pz-c:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--primary)
 .pz-resumen { margin: 0; font-size: 13px; color: var(--ink-muted); }
 .pz-aviso { margin: 0; font-size: 14px; color: var(--ink-muted); }
 
-/* Ayuda: ícono «i» que abre una nota flotante (lo único del tablero con sombra). */
-.pz-ayuda { position: relative; }
-.pz-ayuda summary { list-style: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; color: var(--ink-muted); cursor: pointer; }
-.pz-ayuda summary::-webkit-details-marker { display: none; }
-.pz-ayuda summary:hover, .pz-ayuda[open] summary { color: var(--primary); background: var(--surface-sunken); }
-.pz-ayuda p { position: absolute; z-index: 5; top: calc(100% + 6px); left: -8px; width: min(320px, 78vw); margin: 0; padding: 10px 12px;
-  border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-raised); box-shadow: var(--shadow-md);
-  font-size: 13px; line-height: 1.5; color: var(--ink); }
 
 /* ---------- Filas: agenda, salidas, alertas, pagos ---------- */
 .p-tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }

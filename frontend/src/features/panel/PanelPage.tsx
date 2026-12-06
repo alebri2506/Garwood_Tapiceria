@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+﻿import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../app/layout/AdminLayout';
 import { ApiError } from '../../shared/api/http';
 import { Alert } from '../../shared/ui/Alert';
 import { Icon } from '../../shared/ui/Icon';
 import { StatusChip } from '../../shared/ui/StatusChip';
-import { Ayuda } from './Ayuda';
+import { Ayuda } from '../../shared/ui/Ayuda';
 import { panelApi, type PanelHoy } from './panelApi';
 import { vistaPanel, type Fila } from './vista';
 import './panel.css';

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+﻿import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TopAdmin } from '../../app/layout/AdminLayout';
 import { ApiError } from '../../shared/api/http';
 import { Alert } from '../../shared/ui/Alert';
 import { Icon } from '../../shared/ui/Icon';
-import { Ayuda } from './Ayuda';
+import { Ayuda } from '../../shared/ui/Ayuda';
 import { GraficoMargen } from './GraficoMargen';
 import { panelApi, type Estadisticas } from './panelApi';
 import { pct, vistaEstadisticas, type Comparacion, type Puesto } from './vista';
