@@ -19,7 +19,7 @@
 .whead h1 { font-size: 32px; line-height: 40px; font-weight: 700; letter-spacing: -0.03em; }
 .wcols { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .wcols > .wl { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
-.wcols > .wr { flex: 1 1 340px; max-width: 420px; display: flex; flex-direction: column; gap: 20px; }
+.wcols > .wr { flex: 1 1 340px; min-width: 0; max-width: 420px; display: flex; flex-direction: column; gap: 20px; }
 @media (min-width: 900px) { .wcols > .wr { position: sticky; top: 104px; } }
 
 @media (max-width: 760px) {

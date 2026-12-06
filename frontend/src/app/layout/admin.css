@@ -10,10 +10,17 @@
   background: var(--sidebar); color: var(--sidebar-ink);
   box-shadow: inset -1px 0 0 var(--on-dark-fill);
   padding: 20px 12px; display: flex; flex-direction: column; gap: 2px;
-  transition: width .2s var(--ease-out);
+  transition: width var(--dur-2) var(--ease-out);
+  /* Sin barra de desplazamiento visible: se sigue bajando con la rueda, el dedo o el teclado. */
+  scrollbar-width: none;
 }
-.side .brand { padding: 0 12px 16px; border-bottom: 1px solid var(--on-dark-line); margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
-.side .brand .bt { display: flex; flex-direction: column; min-width: 0; }
+.side::-webkit-scrollbar { display: none; }
+/* El botón queda centrado en la columna de los íconos (a 34 px del borde), igual abierto que contraído. */
+.side .brand { padding: 0 2px 16px; border-bottom: 1px solid var(--on-dark-line); margin-bottom: 4px; display: flex; align-items: center; gap: 10px; }
+/* Textos del menú: siempre en una línea y se desvanecen al contraer (los íconos no se mueven). */
+/* Al abrir, los textos aparecen con un poco de retraso, cuando ya hay espacio para ellos. */
+.side .brand .bt, .nav > span:not(.cnt), .nav-h > span, .side .me > div { transition: opacity var(--dur-1) var(--ease-out) 80ms; }
+.side .brand .bt { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; overflow: hidden; }
 .side .brand b { font-family: var(--font-display); font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--on-dark); }
 .side .brand .bt > span { font-size: 12px; line-height: 1.3; color: var(--on-dark-muted); }
 .hbg, .hbg-m { width: 40px; height: 40px; flex: none; border: 0; border-radius: 10px; display: grid; place-items: center; cursor: pointer; color: var(--on-dark); background: var(--on-dark-fill); transition: background var(--dur-1) var(--ease-out); }
@@ -21,7 +28,10 @@
 .hbg:focus-visible, .hbg-m:focus-visible, .nav:focus-visible, .me-out:focus-visible { outline: 3px solid var(--cyan-300); outline-offset: 2px; }
 .hbg-m, .nav-dim { display: none; }
 
-.nav-h { display: flex; align-items: center; gap: 8px; padding: 14px 12px 4px; font-size: 12px; font-weight: 600; color: var(--nav-panel); }
+.nav-h { position: relative; display: flex; align-items: center; gap: 8px; padding: 14px 12px 4px; font-size: 12px; font-weight: 600; color: var(--nav-panel); white-space: nowrap; }
+.nav-h > span { flex: none; }
+/* Contraído, el título se cambia por una raya de su color, centrada sobre los íconos. */
+.nav-h::before { content: ''; position: absolute; left: 11px; top: 21px; width: 22px; height: 3px; border-radius: 2px; background: currentColor; opacity: 0; transition: opacity var(--dur-1) var(--ease-out); }
 .nav-h.nh-com { color: var(--nav-com); } .nav-h.nh-alm { color: var(--nav-alm); } .nav-h.nh-his { color: var(--nav-his); } .nav-h.nh-des { color: var(--nav-des); } .nav-h.nh-seg { color: var(--nav-seg); }
 .nav { display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 12px; border-radius: 10px; color: var(--sidebar-ink); text-decoration: none; font-size: 14px; font-weight: 500; position: relative; flex: none; transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
 .nav:hover { background: var(--on-dark-fill); color: var(--on-dark); }
@@ -33,9 +43,10 @@
 .nav.on .gw-icon { color: color-mix(in srgb, var(--mod) 40%, var(--on-dark)); }
 .nav .cnt { margin-left: auto; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 9999px; background: var(--sky-400); color: var(--navy-950); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
 
-.side .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--on-dark-fill); }
+.side .me { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: var(--on-dark-fill); transition: padding var(--dur-2) var(--ease-out), background-color var(--dur-2) var(--ease-out); }
 .side .me i { width: 36px; height: 36px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; color: var(--on-dark); background: var(--blue-600); }
-.side .me > div { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+/* Ancho fijo: al contraer no se reacomoda (nombre, «Cerrar sesión» y el selector de tema no cambian de renglón). */
+.side .me > div { flex: none; width: 170px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
 .side .me b { display: block; color: var(--on-dark); font-size: 14px; }
 .side .me small { color: var(--on-dark-muted); font-size: 12px; }
 .me-out { margin-top: 4px; padding: 0; border: 0; background: none; color: var(--cyan-300); font: 600 12px/1.4 var(--font-sans); cursor: pointer; border-radius: 4px; }
@@ -58,19 +69,19 @@
 .search { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-muted); font-size: 14px; min-width: 260px; text-decoration: none; }
 .search:hover { color: var(--ink); border-color: var(--primary); }
 
-/* Escritorio: contraído = solo íconos */
+/* Escritorio: contraído = solo íconos. Solo cambia el ancho (68 px = la columna de íconos centrada) y los textos se
+   desvanecen; rellenos y alineación son los mismos, así los íconos no se mueven. El contenido acompaña solo (flex). */
 @media (min-width: 901px) {
-  .app.menu-t .side { width: 76px; padding-left: 10px; padding-right: 10px; }
-  .app.menu-t .side .brand { padding: 0 0 14px; justify-content: center; }
-  .app.menu-t .side .brand .bt { display: none; }
-  .app.menu-t .nav { justify-content: center; padding: 0; gap: 0; }
-  .app.menu-t .nav > span:not(.cnt) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .app.menu-t .nav .cnt { position: absolute; top: 2px; right: 4px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; }
-  .app.menu-t .nav.on::before { left: -10px; }
-  .app.menu-t .nav-h { font-size: 0; padding: 10px 0 4px; justify-content: center; }
-  .app.menu-t .nav-h::before { content: ''; flex: none; width: 22px; height: 3px; border-radius: 2px; background: currentColor; }
-  .app.menu-t .side .me { justify-content: center; padding: 8px 0; background: transparent; }
-  .app.menu-t .side .me > div { display: none; }
+  .app.menu-t .side { width: 68px; }
+  /* Al contraer, los textos se van primero (sin retraso) y no se encogen: el borde los recorta, sin «…» que cambien. */
+  .app.menu-t :is(.side .brand .bt, .nav > span:not(.cnt), .nav-h > span) { opacity: 0; transition-delay: 0s; }
+  .app.menu-t .nav > span:not(.cnt) { flex: none; }
+  /* La raya del título aparece cuando el texto ya se fue (al abrir se va de inmediato), para que no se vea tachado. */
+  .app.menu-t .nav-h::before { opacity: 1; transition-delay: var(--dur-1); }
+  .app.menu-t .nav .cnt { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; font-size: 11px; }
+  /* El avatar queda en la misma columna (centro a 34 px); el resto se oculta del todo al terminar, para no quedar enfocable. */
+  .app.menu-t .side .me { padding-left: 4px; padding-right: 0; background-color: transparent; }
+  .app.menu-t .side .me > div { opacity: 0; visibility: hidden; transition: opacity var(--dur-1) var(--ease-out) 0s, visibility 0s linear var(--dur-2); }
 }
 /* Tablet y celular: el menú se oculta y se abre encima */
 @media (max-width: 900px) {
@@ -82,7 +93,9 @@
   .top h1 { font-size: 24px; line-height: 32px; }
   .search { min-width: 0; flex: 1 1 240px; }
 }
-@media (prefers-reduced-motion: reduce) { .side { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .side, .side .me, .side .brand .bt, .nav > span:not(.cnt), .nav-h > span, .nav-h::before, .side .me > div { transition: none; }
+}
 
 /* Utilidades de las pantallas A (screens.css del prototipo) */
 .split { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }

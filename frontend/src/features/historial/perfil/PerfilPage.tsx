@@ -80,19 +80,14 @@ export function PerfilPage() {
           <div className="crumb">{perfil ? desde(perfil.clienteDesde) : ' '}</div>
           <h1>Mi perfil</h1>
         </div>
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="gw-btn gw-btn-ghost" onClick={cerrarSesion}>Cerrar sesión</button>
-          <button type="button" className="gw-btn gw-btn-primary" onClick={guardar} disabled={!hayCambios || guardando}>
-            {guardando ? 'Guardando…' : 'Guardar cambios'}
-          </button>
-        </div>
       </div>
 
       {aviso && <Toast title={aviso.titulo} onClose={() => setAviso(null)}>{aviso.texto}</Toast>}
       {errorGuardar && <Alert tone="danger" title="No se guardaron sus datos">{errorGuardar}</Alert>}
       {errorCarga && (
         <Alert tone="danger" title="No pudimos cargar su perfil">
-          {errorCarga} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={cargar}>Reintentar</button>
+          {errorCarga} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={cargar}>Reintentar</button>{' '}
+          <button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" onClick={cerrarSesion}>Cerrar sesión</button>
         </Alert>
       )}
       {!perfil && !errorCarga && <p className="muted" role="status">Cargando su perfil…</p>}
@@ -120,6 +115,13 @@ export function PerfilPage() {
               <SelectorTema />
               <p className="audit">«Sistema» usa el modo claro u oscuro de su celular o computadora.</p>
             </section>
+            {/* En la columna derecha (fija al bajar en escritorio): «Guardar cambios» queda a la vista mientras se edita. */}
+            <div className="stack" style={{ gap: 8 }}>
+              <button type="button" className="gw-btn gw-btn-primary" onClick={guardar} disabled={!hayCambios || guardando}>
+                {guardando ? 'Guardando…' : 'Guardar cambios'}
+              </button>
+              <button type="button" className="gw-btn gw-btn-ghost" onClick={cerrarSesion}>Cerrar sesión</button>
+            </div>
           </aside>
         </div>
       )}
