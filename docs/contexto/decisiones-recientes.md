@@ -92,7 +92,7 @@ Estas decisiones salieron de la revisión del prototipo con el asesor y el admin
 2. **Solo pantalla, con datos de ejemplo (falta el servidor):** A1 Panel, A21 Estadísticas y W6b Mis pedidos anteriores.
    *Nota:* casi todas las APIs del frontend usan datos de ejemplo cuando no hay `VITE_API_URL`. Eso no significa que les
    falte el servidor.
-3. **Todavía sin pantalla:** W1 Inicio, A12 Historial, A17 Clientes, A19 y W9 Reclamos, Términos y Privacidad.
+3. **Todavía sin pantalla:** ~~W1 Inicio~~ (hecha el 06/12, ver BA), A12 Historial, A17 Clientes, A19 y W9 Reclamos, Términos y Privacidad.
    - En el router son `PendientePage`.
    - La ruta `/cliente/entrega` (W7) sigue pendiente; el «No estaré» vive en la ficha del pedido.
 4. **Lo que falta:**
@@ -1198,6 +1198,20 @@ Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente pa
     curso. Inactivo, **ya no puede entrar a su cuenta** y su sesión abierta deja de renovarse; reactivado, vuelve a entrar.
 - Pendiente: agregar correo a un cliente que se registró sin él (hoy solo desde una solicitud nueva) y editar direcciones
   desde el expediente.
+
+## BA. W1 Inicio: página pública (06/12 · Jesús)
+- **Ruta `/`** (antes redirigía a `/acceso`): se ve sin sesión. Botones: sin sesión, «Solicitar cotización» → `/registro`
+  (al crear la cuenta abre W2), «Iniciar sesión» → `/acceso`, «Ver mis pedidos» → `/cliente/pedidos`. Con sesión de
+  cliente van directo a W2 y a Mis pedidos; el personal ve un solo botón a su zona (RG-07).
+- **Datos públicos:** `GET /api/publico/inicio`, sin sesión y solo lectura: telas **activas y en la web** (las de W2: nombre,
+  familia, código y color; nunca precio ni stock, RG-08), horario de atención (Parámetros › Horario de citas, AP; lunes a
+  sábado como la Agenda) y `taller.direccion`. El pie ya no dice «Garwood, NJ» ni «lunes a viernes 9:30–17:00».
+- **Antes y después:** dibujos de referencia, no fotos de clientes.
+- **Textos del prototipo corregidos:** adelanto sin 40 % fijo y pago con tarjeta o Zelle, fraccionado (AQ); sin
+  «reprogramar hasta 24 h» (es un parámetro y ahora es «No estaré», AD.1); «o lo retira en el taller» (AP); sin «igual a la
+  actual» en la tela (A.6) y con la visita sin costo; daño oculto sin «solo paga lo ya hecho» (la V2 aún no existe);
+  «cuenta a nombre de su empresa» (el registro sí ofrece Empresa; Y solo la quitó de Mi perfil); sin el campo de correo
+  falso en «¿Ya tiene un pedido?».
 
 ## AS. Usuarios y seguridad: sin «Dispositivo» (02/12 · decisión de Alejandro)
 Se quita el campo «Dispositivo» (Computadora / Celular / Tablet) de «Crear usuario», de la edición del usuario y de la

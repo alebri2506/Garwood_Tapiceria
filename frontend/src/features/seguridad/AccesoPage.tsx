@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../shared/ui/Icon';
 import { LoginForm } from './components/LoginForm';
 import { RegistroForm } from './components/RegistroForm';
@@ -39,10 +39,11 @@ export function AccesoPage({ modo }: { modo: Modo }) {
   return (
     <div className="acceso">
       <header className="acceso-hero">
-        <div className="acceso-brand">
+        {/* La marca vuelve a la página de inicio (W1). */}
+        <Link className="acceso-brand" to="/" aria-label="GARWEB, volver a la página de inicio">
           <b>GARWEB</b>
           <span>Tapicería de Interiores Garwood LLC</span>
-        </div>
+        </Link>
         <div className="acceso-claim">
           <h1>Sus muebles, de la cotización a la entrega.</h1>
           <p>Pida cotizaciones, apruebe el trabajo y siga su pedido. El personal del taller entra con su cuenta de trabajo.</p>

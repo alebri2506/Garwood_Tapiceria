@@ -27,7 +27,8 @@ export const router = createBrowserRouter([{
   // Si una pantalla no se pudo abrir (versión nueva publicada o sin conexión), un aviso con «Volver a cargar».
   errorElement: <ErrorRuta />,
   children: [
-    { path: '/', element: <Navigate to="/acceso" replace /> },
+    // W1 Inicio: página pública, sin guardia (se ve sin sesión; con sesión, sus botones llevan a la zona del rol).
+    { path: '/', ...pantalla(() => import('../features/inicio/InicioPage'), (m) => <m.InicioPage />) },
     // Página pública para instalar la app del equipo (se comparte por enlace o QR con el personal).
     { path: '/equipo', ...pantalla(() => import('../features/equipo/EquipoPage'), (m) => <m.EquipoPage />) },
 
