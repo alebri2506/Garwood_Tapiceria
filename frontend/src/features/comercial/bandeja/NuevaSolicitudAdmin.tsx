@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/http';
 import { MapsProvider } from '../../../shared/maps/MapsProvider';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
 import { TextField } from '../../../shared/ui/TextField';
 import { WizardSteps } from '../../../shared/ui/WizardSteps';
@@ -257,7 +258,7 @@ function Asistente({ c, onIr, onRegistrada, onCancelar }: Props & { c: Catalogo 
         </div>
         <aside className="sl-wz-sum" aria-label="Resumen de la solicitud">
           <div className="card stack" style={{ gap: 10 }}>
-            <div className="between"><span className="ov">Resumen de la solicitud</span><span className="pill">{MEDIOS.find((m) => m.id === canal)!.nombre}</span></div>
+            <div className="between"><span className="row" style={{ gap: 4 }}><span className="ov">Resumen de la solicitud</span><Ayuda tema="Resumen de la solicitud">Queda registrado que la ingresó el Administrador, por {MEDIOS.find((m) => m.id === canal)!.nombre.toLowerCase()}, con fecha y hora.</Ayuda></span><span className="pill">{MEDIOS.find((m) => m.id === canal)!.nombre}</span></div>
             <div className="kv"><span>Cliente</span><b className={cliente ? undefined : 'sl-pend'}>{resumenCliente}</b></div>
             <hr className="stitch" />
             {e.muebles.map((m, i) => <div key={m.uid} className="kv"><span>{e.muebles.length > 1 ? `Mueble ${i + 1}` : 'Mueble'}</span><b className={paso >= 1 ? undefined : 'sl-pend'}>{pend(1, `${etiquetaMueble(c, m)} · ${nombreServicio(c, m).toLowerCase()}`)}</b></div>)}
@@ -265,7 +266,6 @@ function Asistente({ c, onIr, onRegistrada, onCancelar }: Props & { c: Catalogo 
             <hr className="stitch" />
             <div className="kv"><span>Tela</span><b className={paso >= 2 ? undefined : 'sl-pend'}>{pend(2, textoTelaW2(c, e))}</b></div>
             <div className="kv"><span>Traslado</span><b className={paso >= 3 || (paso >= 2 && necesitaCita(e.tela)) ? undefined : 'sl-pend'}>{paso >= 2 && necesitaCita(e.tela) ? textoTraslado(e) : pend(3, `${textoTraslado(e)}${!necesitaCita(e.tela) && e.traslado === 'delivery' && hayRecojo(e) ? ` · ${textoRecojo(c, e)}` : ''}`)}</b></div>
-            <p className="audit">Queda registrado que la ingresó el Administrador, por {MEDIOS.find((m) => m.id === canal)!.nombre.toLowerCase()}, con fecha y hora.</p>
           </div>
         </aside>
       </div>

@@ -1,4 +1,4 @@
-﻿/* A1 Panel de hoy y A21 Estadísticas. Todo cuelga de .pz para no tocar el resto de la app.
+/* A1 Panel de hoy y A21 Estadísticas. Todo cuelga de .pz para no tocar el resto de la app.
    Reglas (docs/contexto/guia-diseno.md): una superficie por bloque grande, separada por líneas de 1 px;
    radio 12 px; sombra solo en lo que flota; cifras en Inter 600 tabular; títulos de sección en Inter 600 16 px. */
 

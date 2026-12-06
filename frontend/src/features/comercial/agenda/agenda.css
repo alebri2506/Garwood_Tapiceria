@@ -1,4 +1,4 @@
-﻿/* A2 Agenda de citas (estilos propios de la pantalla en el prototipo, con prefijo ag-) */
+/* A2 Agenda de citas (estilos propios de la pantalla en el prototipo, con prefijo ag-) */
 .ag-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .ag-wk{display:flex;align-items:center;gap:6px}
 .ag-wk button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);font:700 16px/1 var(--font-sans);cursor:pointer;display:grid;place-items:center}

@@ -1,4 +1,4 @@
-﻿/* Escritorio del administrador — barra lateral y contenedor de las pantallas A (screens.css del prototipo) */
+/* Escritorio del administrador — barra lateral y contenedor de las pantallas A (screens.css del prototipo) */
 .app {
   --m-panel: var(--navy-950); --m-com: var(--blue-600); --m-alm: var(--cat-teal); --m-his: var(--cat-amber); --m-des: var(--cat-rose); --m-seg: var(--cat-violet);
   --mod: var(--primary);

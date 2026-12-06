@@ -30,9 +30,9 @@
 /* Costos */
 .pt-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 @container main (max-width: 640px) { .pt-sum { grid-template-columns: 1fr; } }
-.pt-st { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 14px; background: var(--surface-sunken); }
+.pt-st { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-sunken); }
 .pt-st span { font-size: 13px; color: var(--ink-muted); font-weight: 600; }
-.pt-st b { font: 700 24px/1.15 var(--font-display); font-variant-numeric: tabular-nums; }
+.pt-st b { font: 600 24px/1.15 var(--font-sans); font-variant-numeric: tabular-nums; }
 .pt-st small { font-size: 13px; font-weight: 700; color: var(--success-ink); min-height: 16px; }
 .pt-st.pt-pr { background: var(--primary-soft); }
 .pt-st.pt-pr b { color: var(--primary); }
@@ -65,7 +65,7 @@
 .pt-empty { padding: 14px; border-radius: 12px; border: 1px solid var(--line); color: var(--ink-muted); font-size: 13px; text-align: center; }
 
 /* Pestañas de Plantillas y «Piezas por tipo de mueble» (decisiones V) */
-.pt-tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); align-self: flex-start; flex-wrap: wrap; }
+.pt-tabs { display: flex; gap: 6px; padding: 4px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); align-self: flex-start; flex-wrap: wrap; }
 .pt-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 10px; color: var(--ink-muted); font-weight: 600; font-size: 15px; text-decoration: none; }
 .pt-tabs a:hover { color: var(--ink); }
 .pt-tabs a.on { background: var(--primary-soft); color: var(--primary); }
@@ -80,7 +80,7 @@
 .pz-tipo small { font-size: 13px; color: var(--ink-muted); }
 .pz-tipo:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .pz-total { font-size: 14px; color: var(--ink-muted); }
-.pz-total b { font: 800 20px/1 var(--font-display); color: var(--ink); }
+.pz-total b { font: 600 20px/1 var(--font-sans); color: var(--ink); }
 .pz-vacio { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-sunken); font-size: 15px; color: var(--ink-muted); }
 .pz-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .pz-lista li { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto 36px; gap: 10px; align-items: center; }

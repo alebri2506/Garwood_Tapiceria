@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_URL, ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon } from '../../../shared/ui/Icon';
 import { PricePanel } from '../../../shared/ui/PricePanel';
@@ -264,7 +265,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
         {varios && (
           <section className="card stack" style={{ padding: 20 }} aria-labelledby="co-muebles">
             <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <h2 id="co-muebles" style={{ fontSize: 20 }}>Muebles de esta cotización · {muebles.length}</h2>
+              <span className="row" style={{ gap: 4 }}><h2 id="co-muebles" style={{ fontSize: 20 }}>Muebles de esta cotización · {muebles.length}</h2><Ayuda tema="el transporte con varios muebles">El transporte se cobra una sola vez para todos los muebles, porque se recogen y entregan en el mismo viaje.</Ayuda></span>
               <span className="muted" style={{ fontSize: 13 }}>Arme el precio de cada uno: el total se suma solo</span>
             </div>
             <div className="co-mtabs" role="group" aria-label="Mueble que está armando">
@@ -280,7 +281,6 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                 );
               })}
             </div>
-            <p className="audit" style={{ margin: 0 }}>El transporte se cobra una sola vez para todos los muebles, porque se recogen y entregan en el mismo viaje.</p>
           </section>
         )}
 
@@ -446,7 +446,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
 
           <div className="co-qgrid">
             <section className="card stack" style={{ padding: 20 }} aria-label="Transporte">
-              <div className="between"><h3 style={{ fontSize: 16 }}>Transporte</h3>{t.aplica && <span className="pill"><Icon name={manual ? 'user' : 'lock'} size={14} />{manual ? 'A mano' : 'Calculado'}</span>}</div>
+              <div className="between"><span className="row" style={{ gap: 4 }}><h3 style={{ fontSize: 16 }}>Transporte</h3>{t.aplica && !manual && <Ayuda tema="Transporte">Se calcula solo, como una app de taxi: millas por calle desde el taller + qué tan grande es la carga. Las tarifas están en <Link to="/admin/parametros">Parámetros</Link>.</Ayuda>}</span>{t.aplica && <span className="pill"><Icon name={manual ? 'user' : 'lock'} size={14} />{manual ? 'A mano' : 'Calculado'}</span>}</div>
               {!t.aplica ? (
                 t.porDefinir
                   ? <Alert tone="warning" title="Falta definir el traslado">Se define en la cita o la visita: delivery (recojo y entrega) o lo lleva el cliente.</Alert>
@@ -466,7 +466,6 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                       <div className="kv"><span>Por distancia · {t.millas} mi × 2 viajes × ${t.porMilla.toFixed(2)}</span><b>{dolares(t.distancia ?? 0)}</b></div>
                       <div className="kv"><span>Por tamaño de la carga · {t.cargaTexto}</span><b>+{dolares(t.carga)}</b></div>
                       <div className="kv"><span>Costo (un solo cobro)</span><b>{dolares(t.calculado)}</b></div>
-                      <p className="audit" style={{ margin: 0 }}>Se calcula solo, como una app de taxi: millas por calle desde el taller + qué tan grande es la carga. Las tarifas están en <Link to="/admin/parametros">Parámetros</Link>.</p>
                     </>
                   ) : (
                     <Alert tone="warning" title="No se pudo calcular la distancia">No encontramos la ruta desde el taller hasta esta dirección. Ingrese el transporte a mano.</Alert>

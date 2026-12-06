@@ -4,6 +4,7 @@ import { PiezasPorTipoMueble } from './PiezasPorTipo';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { Toast } from '../../../shared/ui/Toast';
 import { copiar, num } from './datos';
@@ -239,10 +240,9 @@ function PlantillasCotizacion() {
         </div>
         {acts.length === 0 && <div className="pt-empty">{cargando ? 'Cargando…' : 'Sin actividades todavía. Agregue la primera o copie una plantilla parecida.'}</div>}
         <div className="between" style={{ flexWrap: 'wrap', fontSize: 14 }}>
-          <span className="muted">{acts.length} actividades · total {horas(c.horas)}</span>
+          <span className="row" style={{ gap: 4 }}><span className="muted">{acts.length} actividades · total {horas(c.horas)}</span><Ayuda tema="las actividades">La tela no va en la plantilla: la elige el cliente y se agrega en la cotización. Los materiales salen del stock del Inventario; grapas, hilo y pegamento van como materiales de la actividad que los usa.</Ayuda></span>
           {editando && <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => cambiar((d) => { d.push({ nombre: 'Nueva actividad', horasPersona: 1, maquinaId: null, horasMaquina: 0, materiales: [], nueva: true }); })}>+ Agregar actividad</button>}
         </div>
-        <p className="audit" style={{ margin: 0 }}>La tela no va en la plantilla: la elige el cliente y se agrega en la cotización. Los materiales salen del stock del Inventario; grapas, hilo y pegamento van como materiales de la actividad que los usa.</p>
       </section>
     </>
   );
