@@ -6,12 +6,20 @@ import { conUnidad } from '../../shared/unidades';
 
 type Tono = 'neutral' | 'info' | 'progress' | 'warning' | 'success' | 'danger';
 
-const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-const DIAS_LARGOS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+// Nombres de días y meses con Intl (fechas guardadas como día calendario: se leen en UTC para no correrse de día).
+const nombre = (opciones: Intl.DateTimeFormatOptions) => {
+  const f = new Intl.DateTimeFormat('es', { timeZone: 'UTC', ...opciones });
+  return (d: Date) => f.format(d).replace('.', '');
+};
+const mesLargo = nombre({ month: 'long' });
+const diaLargo = nombre({ weekday: 'long' });
+const diaCorto = (d: Date) => nombre({ weekday: 'short' })(d).slice(0, 3);
+const MESES = Array.from({ length: 12 }, (_, m) => mesLargo(new Date(Date.UTC(2026, m, 15))));
 const corto = (m: number) => MESES[m]!.slice(0, 3);
 const leer = (iso: string) => { const [a, m, d] = iso.slice(0, 10).split('-').map(Number) as [number, number, number]; return new Date(Date.UTC(a, m - 1, d)); };
 const plural = (n: number, uno: string, varios: string) => (n === 1 ? uno : varios);
+/** «60 %» con espacio que no se corta: el número y el signo nunca quedan en renglones distintos. */
+export const pct = (n: number | string) => `${n} %`;
 
 export const dolares = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
 /** '16:20' → '4:20 p. m.' */
@@ -20,9 +28,9 @@ export function hora12(h: string) {
   return `${((hh + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${hh < 12 ? 'a. m.' : 'p. m.'}`;
 }
 /** '2026-10-13' → 'martes 13 de octubre' */
-export const fechaLarga = (iso: string) => { const d = leer(iso); return `${DIAS_LARGOS[d.getUTCDay()]} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`; };
+export const fechaLarga = (iso: string) => { const d = leer(iso); return `${diaLargo(d)} ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`; };
 /** '2026-10-09' → 'vie 9 oct' */
-export const fechaCorta = (iso: string) => { const d = leer(iso); return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()} ${corto(d.getUTCMonth())}`; };
+export const fechaCorta = (iso: string) => { const d = leer(iso); return `${diaCorto(d)} ${d.getUTCDate()} ${corto(d.getUTCMonth())}`; };
 /** Instante → fecha y hora de Nueva Jersey, como las registra el sistema. */
 const enNY = (iso: string) => {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
@@ -34,10 +42,14 @@ const franja = (h: string | null, fin: string | null) => (h && fin ? `${hora12(h
 // ================================================================ A1 Panel de hoy
 
 export interface Asunto { tono: 'danger' | 'warning'; icono: IconName; titulo: string; detalle: string; acciones: { texto: string; a: string; primaria?: boolean }[] }
-export interface Contador { etiqueta: string; valor: string; de?: string; avance?: number; pie: string; a: string; mal?: boolean }
+export interface Contador { etiqueta: string; valor: string; de?: string; pie: string; a: string; mal?: boolean }
 export interface Linea { hora: string; titulo: string; detalle?: string; estado?: string; hecha?: boolean; ahora?: boolean }
 export interface Fila { punto: 'ok' | 'bad' | 'warn' | 'info'; titulo: string; detalle: string; chip: { texto: string; tono: Tono }; a?: string }
 export interface MaterialFila { nombre: string; hay: string; reservado: string; llega: string; pedir: boolean; tono: 'bad' | 'warn' }
+
+/** «Lleva 18 días en producción» / «Lleva 16 días listo sin empezar»: las mismas frases de A6 Pedidos. */
+const llevaDias = (x: { estado: string; dias: number }) =>
+  x.estado === 'En producción' ? `lleva ${x.dias} días en producción` : `lleva ${x.dias} días listo sin empezar`;
 
 /** Atención ahora: lo que necesita una decisión hoy, del más urgente al menos. */
 function atencion(p: PanelHoy): Asunto[] {
@@ -68,11 +80,12 @@ function atencion(p: PanelHoy): Asunto[] {
       acciones: [{ texto: m.porLlegar > 0 ? 'Ver inventario' : 'Qué pedir', a: m.porLlegar > 0 ? '/admin/inventario' : '/admin/inventario/reponer', primaria: true }],
     });
   }
-  for (const x of p.taller.atrasados.slice(0, 3)) {
+  // Decisiones S: sin fecha prometida ni «atrasado»; solo la señal de A6 («Lleva N días en producción»).
+  for (const x of p.taller.largos.slice(0, 3)) {
     lista.push({
       tono: 'warning', icono: 'clock',
-      titulo: `${x.pedido} · ${x.mueble} va ${x.dias} ${plural(x.dias, 'día', 'días')} atrasado`,
-      detalle: `Prometido para el ${fechaCorta(x.prometido)} · ${x.estado} · avisar al cliente la nueva fecha`,
+      titulo: `${x.pedido} · ${x.mueble} · ${llevaDias(x)}`,
+      detalle: `${x.cliente} · más de ${p.taller.plazoDias} días, el plazo de Parámetros`,
       acciones: [{ texto: 'Abrir pedido', a: `/admin/pedidos/${encodeURIComponent(x.pedido)}` }],
     });
   }
@@ -84,9 +97,16 @@ function contadores(p: PanelHoy): Contador[] {
   const enCamino = entregas.total - entregas.hechas - entregas.fallidas;
   const antigua = solicitudes.masAntigua ? enNY(solicitudes.masAntigua) : null;
   return [
-    { etiqueta: 'Citas', valor: String(citas.atendidas), de: `de ${citas.total}`, avance: citas.total ? citas.atendidas / citas.total : 0, pie: `atendidas${citas.proxima ? ` · próxima ${hora12(citas.proxima)}` : ''}`, a: '/admin/agenda' },
-    { etiqueta: 'Recojos', valor: String(recojos.hechos), de: `de ${recojos.total}`, avance: recojos.total ? recojos.hechos / recojos.total : 0, pie: `hechos${recojos.vencidos ? ` · ${recojos.vencidos} sin hacer` : ''}`, a: '/admin/salidas', mal: recojos.vencidos > 0 },
-    { etiqueta: 'Entregas', valor: String(entregas.hechas), de: `de ${entregas.total}`, avance: entregas.total ? entregas.hechas / entregas.total : 0, pie: `hechas${enCamino > 0 ? ` · ${enCamino} en camino` : ''}${entregas.fallidas ? ` · ${entregas.fallidas} no se pudo` : ''}`, a: '/admin/salidas', mal: entregas.fallidas > 0 },
+    // Sin nada programado se dice en una palabra («Ninguna hoy»), sin «0 de 0».
+    citas.total
+      ? { etiqueta: 'Citas', valor: String(citas.atendidas), de: `de ${citas.total}`, pie: `atendidas${citas.proxima ? ` · próxima ${hora12(citas.proxima)}` : ''}`, a: '/admin/agenda' }
+      : { etiqueta: 'Citas', valor: '0', pie: 'Ninguna hoy', a: '/admin/agenda' },
+    recojos.total
+      ? { etiqueta: 'Recojos', valor: String(recojos.hechos), de: `de ${recojos.total}`, pie: `hechos${recojos.vencidos ? ` · ${recojos.vencidos} sin hacer` : ''}`, a: '/admin/salidas', mal: recojos.vencidos > 0 }
+      : { etiqueta: 'Recojos', valor: '0', pie: 'Ninguno hoy', a: '/admin/salidas' },
+    entregas.total
+      ? { etiqueta: 'Entregas', valor: String(entregas.hechas), de: `de ${entregas.total}`, pie: `hechas${enCamino > 0 ? ` · ${enCamino} en camino` : ''}${entregas.fallidas ? ` · ${entregas.fallidas} no se pudo` : ''}`, a: '/admin/salidas', mal: entregas.fallidas > 0 }
+      : { etiqueta: 'Entregas', valor: '0', pie: 'Ninguna hoy', a: '/admin/salidas' },
     { etiqueta: 'Cobrado hoy', valor: dolares(cobrado.monto), pie: `${cobrado.pagos} ${plural(cobrado.pagos, 'pago', 'pagos')}${cobrado.pasarela ? ` · ${dolares(cobrado.pasarela)} confirmados solos por la pasarela` : ''}`, a: '/admin/pagos' },
     {
       etiqueta: 'Solicitudes', valor: String(solicitudes.nuevasHoy), de: 'nuevas hoy',
@@ -135,14 +155,14 @@ function salidas(p: PanelHoy): { resumen: string[]; filas: Fila[] } {
   return { resumen, filas: [...entregas, ...recojos] };
 }
 
-function taller(p: PanelHoy): { trio: { enTrabajo: number; terminados: number; enRiesgo: number }; alertas: Fila[] } {
+function taller(p: PanelHoy): { trio: { enTrabajo: number; terminados: number; paraRevisar: number }; alertas: Fila[] } {
   const t = p.taller;
   const alertas: Fila[] = [
-    ...t.atrasados.map((x): Fila => ({ punto: 'bad', titulo: `${x.pedido} · ${x.mueble}`, detalle: `Prometido ${fechaCorta(x.prometido)} · ${x.estado}`, chip: { texto: `Atrasado ${x.dias} ${plural(x.dias, 'día', 'días')}`, tono: 'danger' }, a: `/admin/pedidos/${encodeURIComponent(x.pedido)}` })),
+    ...t.largos.map((x): Fila => ({ punto: 'warn', titulo: `${x.pedido} · ${x.mueble}`, detalle: `${x.estado} · más de ${t.plazoDias} días`, chip: { texto: `${x.dias} días`, tono: 'warning' }, a: `/admin/pedidos/${encodeURIComponent(x.pedido)}` })),
     ...t.esperandoMaterial.map((x): Fila => ({ punto: 'warn', titulo: `${x.pedido} · ${x.mueble}`, detalle: x.materiales.length ? `No puede empezar: falta ${x.materiales.join(', ')}` : 'No puede empezar: falta material', chip: { texto: 'Espera material', tono: 'warning' }, a: `/admin/pedidos/${encodeURIComponent(x.pedido)}` })),
     ...t.sinSalida.map((x): Fila => ({ punto: 'warn', titulo: `${x.pedido} · ${x.mueble}`, detalle: `Terminado hace ${x.dias} ${plural(x.dias, 'día', 'días')} · sin salida asignada`, chip: { texto: 'Asignar salida', tono: 'warning' }, a: '/admin/salidas' })),
   ];
-  return { trio: { enTrabajo: t.enTrabajo, terminados: t.terminadosHoy, enRiesgo: t.atrasados.length + t.esperandoMaterial.length }, alertas: alertas.slice(0, 5) };
+  return { trio: { enTrabajo: t.enTrabajo, terminados: t.terminadosHoy, paraRevisar: t.largos.length + t.esperandoMaterial.length }, alertas: alertas.slice(0, 5) };
 }
 
 function material(p: PanelHoy): MaterialFila[] {
@@ -212,9 +232,10 @@ function metricas(e: Estadisticas): Metrica[] {
   });
   return [
     { etiqueta: 'Cobrado', valor: dolares(a.cobrado), ...cmp((r) => r.cobrado, dolares), pie: ['Adelantos ', dolares(a.adelantos), ' · saldos ', dolares(a.saldos)] },
-    { etiqueta: 'Ventas cerradas', valor: String(a.ventas), ...cmp((r) => r.ventas, String), pie: a.aceptacion != null ? ['Cotizaciones aceptadas · ', `${a.aceptacion} %`, ' de las enviadas'] : ['Cotizaciones aceptadas'] },
+    { etiqueta: 'Ventas cerradas', valor: String(a.ventas), ...cmp((r) => r.ventas, String), pie: a.aceptacion != null ? ['Cotizaciones aceptadas · ', pct(a.aceptacion), ' de las enviadas'] : ['Cotizaciones aceptadas'] },
     { etiqueta: 'Venta promedio por pedido', valor: dolares(a.ventaPromedio), ...cmp((r) => r.ventaPromedio, dolares), pie: ['Lo que paga en promedio un cliente por pedido'] },
-    { etiqueta: 'Margen bruto', valor: dolares(a.margen), acento: true, ...cmp((r) => r.margen, dolares), pie: [`Cobrado de ${a.entregados} ${plural(a.entregados, 'pedido cerrado', 'pedidos cerrados')} − materiales − transporte`] },
+    // Se resalta solo si hay margen: un $0 en color llama la atención sobre nada.
+    { etiqueta: 'Margen bruto', valor: dolares(a.margen), acento: a.margen > 0, ...cmp((r) => r.margen, dolares), pie: [`Cobrado de ${a.entregados} ${plural(a.entregados, 'pedido cerrado', 'pedidos cerrados')} − materiales − transporte`] },
   ];
 }
 
@@ -232,7 +253,7 @@ function serieDia(e: Estadisticas): Serie {
   const ultimo = e.serieDia.length - 1;
   const puntos = e.serieDia.map((d, i) => {
     const f = leer(d.fecha);
-    const dia = `${DIAS[f.getUTCDay()]} ${f.getUTCDate()}`;
+    const dia = `${diaCorto(f)} ${f.getUTCDate()}`;
     return {
       v: d.margen,
       x: i === ultimo ? 'Hoy' : dia,
@@ -269,10 +290,13 @@ export function vistaEstadisticas(e: Estadisticas) {
 
   return {
     periodo: {
-      titulo: `¿Cómo va ${mes}?`,
+      titulo: `${capital(mes)} ${hoy.getUTCFullYear()}`,
       detalle: `Del 1 al ${hoy.getUTCDate()} de ${mes}, comparado con los mismos días de ${mesAntes} y de ${mes} del año pasado.`,
       antes: rango(mesAnterior.desde, mesAnterior.hasta),
       anioPasado: rango(anioPasado.desde, anioPasado.hasta, true),
+      // Sin datos de un periodo se dice una sola vez para toda la página, no en cada cifra.
+      sinMes: !e.resumen.mesAnterior,
+      sinAnio: !e.resumen.anioPasado,
       mesAntesCorto: corto(leer(mesAnterior.hasta).getUTCMonth()),
     },
     actualDesde: actual.desde,
@@ -286,7 +310,7 @@ export function vistaEstadisticas(e: Estadisticas) {
       {
         a: '/admin/pedidos', icono: 'package' as IconName, titulo: 'Material usado vs. cotizado',
         texto: desvio == null ? 'Sin pedidos cerrados en el mes' : desvio > 0 ? 'Se gastó más de lo previsto' : 'Se gastó lo previsto o menos',
-        valor: desvio == null ? '—' : `${desvio > 0 ? '+' : ''}${desvio.toLocaleString('en-US')} %`,
+        valor: desvio == null ? '—' : pct(`${desvio > 0 ? '+' : ''}${desvio.toLocaleString('en-US')}`),
         tono: desvio != null && desvio > 0 ? ('wr' as const) : undefined,
       },
     ],

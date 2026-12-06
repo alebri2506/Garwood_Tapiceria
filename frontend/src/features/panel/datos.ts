@@ -35,7 +35,8 @@ export const panelDeEjemplo = (): PanelHoy => ({
   taller: {
     enTrabajo: 7,
     terminadosHoy: 2,
-    atrasados: [{ pedido: 'PED-0080', mueble: 'Banqueta', estado: 'En producción', cliente: 'Bistró Lucca', prometido: '2026-10-09', dias: 4 }],
+    largos: [{ pedido: 'PED-0080', mueble: 'Banqueta', estado: 'En producción', cliente: 'Bistró Lucca', dias: 18 }],
+    plazoDias: 14,
     esperandoMaterial: [{ pedido: 'PED-0086', mueble: 'Sofá', materiales: ['Velvet Navy'] }],
     sinSalida: [{ pedido: 'PED-0079', mueble: 'Mesa de centro tapizada', dias: 8 }],
   },

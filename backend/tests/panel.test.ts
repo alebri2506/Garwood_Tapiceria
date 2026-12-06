@@ -71,6 +71,21 @@ describe('A1 Panel y A21 Estadísticas · API', () => {
     expect(res.body.taller).toMatchObject({ enTrabajo: expect.any(Number), terminadosHoy: expect.any(Number) });
   });
 
+  it('sin fecha prometida ni «atrasado» (decisiones S): solo resalta lo que lleva más de pedido.plazo_dias', async () => {
+    const res = await request(app).get('/api/admin/panel/hoy').set('Authorization', `Bearer ${await tokenDe('admin')}`);
+    const plazo = Number((await prisma.parametro.findUniqueOrThrow({ where: { clave: 'pedido.plazo_dias' } })).valor);
+    expect(res.body.taller).not.toHaveProperty('atrasados');
+    expect(res.body.taller.plazoDias).toBe(plazo);
+    const largos = res.body.taller.largos as { estado: string; dias: number; prometido?: string }[];
+    for (const p of largos) {
+      expect(['Listo para producir', 'En producción']).toContain(p.estado);
+      expect(p.dias).toBeGreaterThan(plazo);
+      expect(p).not.toHaveProperty('prometido');
+    }
+    // De más a menos días.
+    expect(largos.map((p) => p.dias)).toEqual([...largos.map((p) => p.dias)].sort((a, b) => b - a));
+  });
+
   it('las estadísticas comparan tres periodos y traen las dos series', async () => {
     const res = await request(app).get('/api/admin/panel/estadisticas').set('Authorization', `Bearer ${await tokenDe('admin')}`);
     expect(res.status).toBe(200);

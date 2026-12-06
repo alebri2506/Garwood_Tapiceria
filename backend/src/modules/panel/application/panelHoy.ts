@@ -4,6 +4,8 @@
 import { prisma, type Db } from '../../../shared/infrastructure/prisma.js';
 import { hoyNegocio, leerFecha } from '../../comercial/domain/calendario.js';
 import { enNY, instanteNY } from '../../comercial/domain/agenda.js';
+import { etapaDe } from '../../comercial/domain/etapa.js';
+import { parametroNumero } from '../../../shared/infrastructure/parametros.js';
 import { situacionMateriales } from '../../almacen/application/situacion.js';
 import { disponible } from '../../almacen/domain/inventario.js';
 import { r2 } from '../domain/periodos.js';
@@ -15,9 +17,12 @@ const nombreCliente = (c: { tipoPersona: string; razonSocial: string | null; nom
 const CLIENTE = { select: { tipoPersona: true, razonSocial: true, nombres: true, apellidos: true } } as const;
 const suma = (h: string, min: number) => { const [a, b] = h.split(':').map(Number); const t = a! * 60 + b! + min; return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 
-/** Estados en que el pedido todavía depende del taller (si pasó la fecha prometida, va atrasado). */
-const ANTES_DE_TERMINAR = ['Generado', 'Esperando mueble', 'Esperando material', 'Listo para producir', 'En producción', 'En pausa'];
 const EN_TRABAJO = ['Listo para producir', 'En producción', 'En pausa'];
+/**
+ * Decisiones S: no hay fecha para terminar ni «atrasado». Solo se resalta el pedido que lleva más de `pedido.plazo_dias`
+ * listo sin empezar o en producción (la misma señal de A6, con `etapaDe`). No avisa al cliente.
+ */
+const CON_SENAL = ['Listo para producir', 'En producción'];
 
 export async function panelHoy(ahora = new Date(), db: Db = prisma) {
   const hoy = hoyNegocio(ahora);
@@ -26,7 +31,7 @@ export async function panelHoy(ahora = new Date(), db: Db = prisma) {
   // De la medianoche de hoy a la de mañana en Nueva Jersey (con el cambio de horario, el día puede tener 23 o 25 horas).
   const enHoy = { gte: instanteNY(hoy), lt: instanteNY(new Date(fechaHoy.getTime() + DIA_MS).toISOString().slice(0, 10)) };
 
-  const [citas, recojos, salidas, pagosHoy, solicitudesHoy, sinResponder, enTrabajo, terminadosHoy, atrasados, esperandoMaterial, terminados, porConfirmar, materiales] = await Promise.all([
+  const [citas, recojos, salidas, pagosHoy, solicitudesHoy, sinResponder, enTrabajo, terminadosHoy, enSuEtapa, esperandoMaterial, terminados, porConfirmar, materiales, plazoDias] = await Promise.all([
     db.cita.findMany({
       where: { fechaHora: enHoy, estado: { notIn: ['Cancelada', 'Reprogramada'] } },
       include: { solicitud: { select: { codigo: true, cliente: CLIENTE, muebles: { select: { cantidad: true, tipoMueble: { select: { nombre: true } } }, orderBy: { orden: 'asc' } } } }, direccion: { select: { direccion: true } } },
@@ -51,13 +56,16 @@ export async function panelHoy(ahora = new Date(), db: Db = prisma) {
     db.pedido.count({ where: { estado: { in: EN_TRABAJO } } }),
     db.historialEstadoPedido.findMany({ where: { estadoNuevo: 'Terminado', fecha: enHoy }, select: { pedidoId: true }, distinct: ['pedidoId'] }),
     db.pedido.findMany({
-      where: { estado: { in: ANTES_DE_TERMINAR }, fechaCompromiso: { lt: fechaHoy } },
-      select: { codigo: true, descripcion: true, estado: true, fechaCompromiso: true, cliente: CLIENTE },
-      orderBy: { fechaCompromiso: 'asc' },
+      where: { estado: { in: CON_SENAL } },
+      select: {
+        codigo: true, descripcion: true, estado: true, fechaCreacion: true, cliente: CLIENTE,
+        historial: { orderBy: [{ fecha: 'asc' }, { id: 'asc' }], select: { estadoNuevo: true, fecha: true } },
+        ordenTrabajo: { select: { fechaInicio: true } },
+      },
     }),
     db.pedido.findMany({
       where: { estado: 'Esperando material' },
-      select: { codigo: true, descripcion: true, fechaCompromiso: true, reservas: { where: { activa: true }, select: { material: { select: { nombre: true } } } }, encargos: { where: { estado: { not: 'llego' } }, select: { material: { select: { nombre: true } } } } },
+      select: { codigo: true, descripcion: true, reservas: { where: { activa: true }, select: { material: { select: { nombre: true } } } }, encargos: { where: { estado: { not: 'llego' } }, select: { material: { select: { nombre: true } } } } },
       orderBy: { fechaCreacion: 'asc' },
     }),
     // Terminados con delivery que todavía no están en una salida activa: hay que asignarles una.
@@ -71,7 +79,14 @@ export async function panelHoy(ahora = new Date(), db: Db = prisma) {
       orderBy: { fecha: 'asc' },
     }),
     situacionMateriales(db),
+    parametroNumero(db, 'pedido.plazo_dias'),
   ]);
+
+  const largos = enSuEtapa
+    .map((p) => ({ p, etapa: etapaDe(p, hoy, plazoDias) }))
+    .filter(({ etapa }) => etapa.largo)
+    .sort((a, b) => b.etapa.dias - a.etapa.dias)
+    .map(({ p, etapa }) => ({ pedido: p.codigo, mueble: p.descripcion, estado: p.estado, cliente: nombreCliente(p.cliente), dias: etapa.dias }));
 
   // Recojos: «sin hacer» si su franja ya terminó y sigue programado.
   const recojosVista = recojos.map((r) => {
@@ -129,11 +144,8 @@ export async function panelHoy(ahora = new Date(), db: Db = prisma) {
     recojos: recojosVista,
     taller: {
       enTrabajo, terminadosHoy: terminadosHoy.length,
-      atrasados: atrasados.map((p) => ({
-        pedido: p.codigo, mueble: p.descripcion, estado: p.estado, cliente: nombreCliente(p.cliente),
-        prometido: p.fechaCompromiso!.toISOString().slice(0, 10),
-        dias: Math.round((fechaHoy.getTime() - p.fechaCompromiso!.getTime()) / DIA_MS),
-      })),
+      // Llevan más de `pedido.plazo_dias` listos sin empezar o en producción (de más a menos días).
+      largos, plazoDias,
       esperandoMaterial: esperandoMaterial.map((p) => ({
         pedido: p.codigo, mueble: p.descripcion,
         materiales: [...new Set([...p.encargos, ...p.reservas].map((x) => x.material.nombre))],

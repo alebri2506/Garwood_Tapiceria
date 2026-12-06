@@ -22,7 +22,9 @@ export interface PanelHoy {
   taller: {
     enTrabajo: number;
     terminadosHoy: number;
-    atrasados: { pedido: string; mueble: string; estado: string; cliente: string; prometido: string; dias: number }[];
+    /** Decisiones S: llevan más de `plazoDias` listos sin empezar o en producción. Solo una señal: no hay «atrasado». */
+    largos: { pedido: string; mueble: string; estado: string; cliente: string; dias: number }[];
+    plazoDias: number;
     esperandoMaterial: { pedido: string; mueble: string; materiales: string[] }[];
     sinSalida: { pedido: string; mueble: string; dias: number }[];
   };
