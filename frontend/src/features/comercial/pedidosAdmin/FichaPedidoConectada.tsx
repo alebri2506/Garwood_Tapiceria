@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { OrderTimeline } from '../../../shared/ui/OrderTimeline';
 import { StatusChip } from '../../../shared/ui/StatusChip';
@@ -183,18 +184,23 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
       {/* Materiales (decisiones Q · antes era la pantalla A7): qué falta para producir y el estado de cada material. */}
       <section className="card pd-sec" aria-labelledby="pd-mat-t" id="pd-mat">
         <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <h2 id="pd-mat-t" style={{ fontSize: 16 }}>Materiales</h2>
+          <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+            <h2 id="pd-mat-t" style={{ fontSize: 16 }}>Materiales</h2>
+            {!usado && f.materiales.lineas.length > 0 && <Ayuda tema="Disponible">Disponible: lo que queda en el estante después de apartar lo de los pedidos anteriores; en tela, lo que ya llegó.</Ayuda>}
+          </span>
           <span className="muted" style={{ fontSize: 13 }}>{usado ? 'Lo que usó el taller. El detalle está en Producción' : 'La reserva baja el disponible, no el estante · la tela se encarga por pedido'}</span>
         </div>
         {f.requisitos.length > 0 && <div className="pd-reqs" aria-label="Para entrar a producción">
-          <span className="ov">Para entrar a producción</span>
+          <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+            <span className="ov">Para entrar a producción</span>
+            {f.fase === 0 && <Ayuda tema="Para entrar a producción">Cuando se cumpla todo, el pedido pasa solo a «Listo para producir» y se le avisa al cliente.</Ayuda>}
+          </span>
           {f.requisitos.map((r) => (
             <div key={r.id} className={`pl-req ${r.ok === true ? 'ok' : r.ok === false ? 'no' : 'na'}`}>
               <i aria-hidden="true">{r.ok === true ? '✓' : r.ok === false ? '✕' : '—'}</i>
               <div><b>{r.texto}</b><small>{r.detalle}</small></div>
             </div>
           ))}
-          {f.fase === 0 && <p className="audit" style={{ margin: 0 }}>Cuando se cumpla todo, el pedido pasa solo a «Listo para producir» y se le avisa al cliente.</p>}
         </div>}
         {f.materiales.lineas.length === 0 ? <p className="muted" style={{ margin: 0 }}>Este pedido no lleva materiales de stock ni tela del taller.</p> : (
           <div className="tbl-box" style={{ boxShadow: 'none' }}>
@@ -214,7 +220,6 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
             </table>
           </div>
         )}
-        {!usado && f.materiales.lineas.length > 0 && <p className="audit" style={{ margin: 0 }}>Disponible: lo que queda en el estante después de apartar lo de los pedidos anteriores; en tela, lo que ya llegó.</p>}
         {f.materiales.lineas.some((l) => l.estado === 'Por encargar' || l.estado === 'Faltante') && (
           <div className="pd-dec">
             <Icon name="cart" size={20} />

@@ -6,11 +6,11 @@
 /* Indicadores */
 .pd-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 @container main (max-width: 1000px) { .pd-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.pd-st { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); font: inherit; text-align: left; cursor: pointer; width: 100%; color: var(--ink); }
+.pd-st { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); font: inherit; text-align: left; cursor: pointer; width: 100%; color: var(--ink); }
 .pd-st:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 @media (hover: hover) { .pd-st:hover { border-color: var(--primary); } }
 .pd-danger { background: var(--danger-soft); color: var(--danger-ink); }
-.pd-v { font: 800 28px/1 var(--font-display); letter-spacing: -.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.pd-v { font: 600 28px/1 var(--font-sans); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--ink); }
 .pd-l { font-size: 14px; color: var(--ink-muted); margin-top: 4px; }
 
 /* Filtros */
@@ -23,7 +23,7 @@
 .pd-note { font-size: 13px; color: var(--ink-muted); }
 
 /* Grupos por fase */
-.pd-grp { display: flex; flex-direction: column; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); overflow: hidden; }
+.pd-grp { display: flex; flex-direction: column; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
 .pd-gh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; padding: 12px 18px; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
 .pd-gd { width: 10px; height: 10px; border-radius: 50%; align-self: center; }
 .pd-gh b { font-size: 15px; }
@@ -67,14 +67,14 @@
 }
 
 /* A6b · ficha */
-.pd-actbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.pd-actbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
 .pd-sec { display: flex; flex-direction: column; gap: 12px; }
 .pd-lnk { font-size: 13px; font-weight: 600; }
 .pd-ver { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-sunken); }
 .pd-ver-v2 { border-style: dashed; background: transparent; }
 .pd-tot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .pd-tot > div { display: flex; flex-direction: column; gap: 2px; }
-.pd-tot b { font: 800 20px/1.1 var(--font-display); }
+.pd-tot b { font: 600 20px/1.1 var(--font-sans); }
 .pd-mov { display: grid; grid-template-columns: 110px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .pd-mov:last-child { border-bottom: 0; }
 .pd-mov > span:first-child { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
@@ -91,7 +91,7 @@
 .pd-det-warn { color: var(--warning-ink); font-weight: 600; }
 
 /* A6b con datos reales: elegir cómo llegó el mueble, y el trabajo por mueble (telas y actividades) */
-.pd-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
+.pd-opt { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius-md); border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
 .pd-opt b { display: block; font-size: 15px; }
 .pd-opt small { color: var(--ink-muted); font-size: 13px; }
 .pd-opt:hover:not(:disabled) { border-color: var(--primary); background: var(--primary-soft); }
@@ -111,7 +111,7 @@
 
 /* A7 Materiales y planificación */
 .pl-fecha { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
-.pl-fecha b { font: 800 24px/1 var(--font-display); }
+.pl-fecha b { font: 600 24px/1 var(--font-sans); }
 .pl-req { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .pl-req:last-of-type { border-bottom: 0; }
 .pl-req i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 13px; }

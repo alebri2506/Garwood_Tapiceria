@@ -4,6 +4,7 @@ import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { API_URL, ApiError } from '../../../shared/api/http';
 import { normalizar } from '../../../shared/texto';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
@@ -67,7 +68,6 @@ export function PedidosPage() {
       <TopAdmin
         crumb="Comercial › Pedidos"
         titulo="Pedidos"
-        debajo={<p className="muted pd-sub">Cada pedido nace cuando el cliente acepta y paga el adelanto. Aquí ve en qué está, cuántas actividades lleva y hace cuánto está en su etapa.</p>}
       >
         <label className="search pd-search">
           <Icon name="search" size={18} />
@@ -90,7 +90,14 @@ export function PedidosPage() {
             <button key={l} type="button" aria-pressed={filtro === i} onClick={() => setFiltro(i)}>{l} <i>{todos.filter(f).length}</i></button>
           ))}
         </div>
-        <span className="pd-note">{visibles.length} de {todos.length} pedidos{r.saldoPorCobrar > 0 ? ` · entregados con saldo: ${dinero(r.saldoPorCobrar)}` : ''}</span>
+        <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+          <span className="pd-note">{visibles.length} de {todos.length} pedidos{r.saldoPorCobrar > 0 ? ` · entregados con saldo: ${dinero(r.saldoPorCobrar)}` : ''}</span>
+          <Ayuda tema="Pedidos">
+            Cada pedido nace cuando el cliente acepta y paga el adelanto. Aquí ve en qué está, cuántas actividades lleva y hace cuánto está en su etapa.
+            Los días cuentan desde que el pedido entró a su etapa; se resalta si lleva más de {datos.limite} días listo sin empezar o en producción (Parámetros).
+            El avance cuenta las actividades de la cotización; el taller las irá marcando. Los pedidos cerrados o cancelados están en el Historial.
+          </Ayuda>
+        </span>
       </div>
 
       {FASES.map((g, fase) => {
@@ -127,11 +134,6 @@ export function PedidosPage() {
           {todos.length ? 'No hay pedidos con ese filtro.' : 'Un pedido aparece aquí cuando el cliente acepta su cotización y paga el adelanto.'}
         </EmptyState>
       )}
-
-      <p className="pd-note" style={{ margin: 0 }}>
-        Los días cuentan desde que el pedido entró a su etapa; se resalta si lleva más de {datos.limite} días listo sin empezar o en producción (Parámetros).
-        El avance cuenta las actividades de la cotización; el taller las irá marcando. Los pedidos cerrados o cancelados están en el Historial.
-      </p>
     </>
   );
 }
