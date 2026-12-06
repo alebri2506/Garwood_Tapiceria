@@ -7,7 +7,10 @@ Desde el 06/12/2026 hay una **base común para todas las pantallas del administr
 Inter 600, cifras en Inter 600, encabezados de tabla sin mayúsculas y vacíos en una línea. Lo que cada módulo
 define con sus propias clases se va pasando por tandas. El portal del cliente tiene su propia base al final de
 `frontend/src/app/layout/cliente.css` (solo dentro de `.wmain`), y en sus pantallas se cambió solo la presentación:
-las notas siguen visibles porque al cliente le sirven a la vista. La app del taller y del conductor todavía no la usa.
+las notas siguen visibles porque al cliente le sirven a la vista. La app del taller y del conductor (`shared/movil/movil.css`,
+`taller.css`, `conductor.css`) también se pasó solo en presentación: superficies de 12 px sin sombra y cifras en Inter 600.
+Jakarta se queda en el título de la barra y en la marca, y la sombra en lo que flota (hoja inferior, aviso, marcadores y
+tarjetas sobre el mapa).
 
 La regla general: **cambia la presentación, no el contenido ni los flujos.** Los textos, estados y nombres siguen
 siendo los del prototipo y de `decisiones-recientes.md`.

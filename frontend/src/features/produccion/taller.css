@@ -1,7 +1,7 @@
 /* T1–T3 · app del taller (prototipo T1-Ordenes, T2-Orden, T3-Terminar). */
 
 /* T1 · tarjeta de una orden */
-.tl-oc { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-sm); text-decoration: none; color: var(--ink); }
+.tl-oc { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); text-decoration: none; color: var(--ink); }
 .tl-oc:active { background: var(--surface-sunken); }
 .tl-oc h2 { font-size: 20px; line-height: 26px; }
 .tl-oc .cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -25,7 +25,7 @@
 
 /* Actividades: un toque abre las horas */
 .tl-lista { display: flex; flex-direction: column; gap: 8px; }
-.tl-act { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); text-align: left; width: 100%; cursor: pointer; font: inherit; color: var(--ink); }
+.tl-act { display: flex; align-items: center; gap: 14px; min-height: 72px; padding: 12px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--line); background: var(--surface); text-align: left; width: 100%; cursor: pointer; font: inherit; color: var(--ink); }
 .tl-act .box { width: 36px; height: 36px; flex: none; border-radius: 10px; border: 2px solid var(--line-strong); display: grid; place-items: center; color: transparent; background: var(--surface); }
 .tl-act .txt { flex: 1; min-width: 0; }
 .tl-act b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; }
@@ -40,7 +40,7 @@
 .tl-act small.falta { color: var(--warning-ink); font-weight: 600; }
 /* Detalle de la actividad: una fila por material; «Cambiar» abre la cantidad */
 .tl-usos { display: flex; flex-direction: column; gap: 10px; }
-.tl-uso { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--line); }
+.tl-uso { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); border: 1.5px solid var(--line); }
 .tl-uso.listo { background: var(--surface-sunken); }
 .tl-uso .fila { display: flex; align-items: center; gap: 10px; }
 .tl-uso .txt { flex: 1; min-width: 0; }
@@ -78,7 +78,7 @@
 
 /* T3 · dos pasos: sobrante y fotos */
 .tl-paso { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; row-gap: 12px; }
-.tl-paso > .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 800 16px/1 var(--font-display); }
+.tl-paso > .n { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--primary); color: var(--on-primary); font: 600 16px/1 var(--font-sans); }
 .tl-paso > .n.ok { background: var(--success-ink); color: var(--surface); }
 .tl-paso h2 { font-size: 18px; line-height: 30px; }
 .tl-paso p { margin: 0; font-size: 15px; line-height: 21px; color: var(--ink-muted); }
