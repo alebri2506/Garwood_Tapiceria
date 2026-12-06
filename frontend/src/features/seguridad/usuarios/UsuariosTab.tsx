@@ -46,7 +46,7 @@ function Entrega({ datos, alCerrar }: { datos: ConTemporal; alCerrar(): void }) 
   const copiar = () => navigator.clipboard?.writeText(datos.contrasenaTemporal).then(() => setCopiada(true)).catch(() => undefined);
   return (
     <div className="card stack us-entrega" role="status">
-      <h2 style={{ fontSize: 17 }}>Contraseña temporal de {datos.usuario.nombre}</h2>
+      <h2 style={{ fontSize: 16 }}>Contraseña temporal de {datos.usuario.nombre}</h2>
       <p className="muted">Entra con su correo <b>{datos.usuario.email}</b> y esta contraseña:</p>
       <div className="us-clave">
         <code>{datos.contrasenaTemporal}</code>
@@ -100,7 +100,7 @@ function CrearUsuario({ opciones, alCrear }: { opciones: ListaUsuarios['opciones
 
   return (
     <form className="card stack" onSubmit={enviar} noValidate>
-      <h2 style={{ fontSize: 17 }}>Crear usuario</h2>
+      <h2 style={{ fontSize: 16 }}>Crear usuario</h2>
       <TextField label="Nombres y apellidos" required placeholder="Ej.: Pedro Ruiz" autoComplete="off" value={f.nombre} onChange={(e) => poner('nombre')(e.target.value)} error={errores.nombre} />
       <TextField
         label="Correo" type="email" required placeholder="pedro@garwood.com" autoComplete="off" autoCapitalize="none" spellCheck={false}
@@ -153,7 +153,7 @@ function EditarUsuario({ u, opciones, esUnoMismo, alGuardar, alTemporal, alCerra
 
   return (
     <form className="card stack" onSubmit={guardar} noValidate>
-      <div className="between"><h2 style={{ fontSize: 17 }}>Editar usuario</h2><button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" onClick={alCerrar}>Cerrar</button></div>
+      <div className="between"><h2 style={{ fontSize: 16 }}>Editar usuario</h2><button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" onClick={alCerrar}>Cerrar</button></div>
       {!u.email && <Alert tone="warning" compact>Esta cuenta no tiene correo. Complételo: con él la persona entra a GARWEB.</Alert>}
       <TextField label="Nombres y apellidos" required value={f.nombre} onChange={(e) => poner('nombre')(e.target.value)} error={errores.nombre} />
       <TextField
@@ -258,7 +258,7 @@ export function UsuariosTab({ datos, recargar }: { datos: ListaUsuarios; recarga
         </div>
         <Paginacion {...pagina.props} />
         </div>
-        <p className="audit">Los clientes crean su propia cuenta desde la web; el Administrador puede registrarlos por teléfono en Clientes (A17).</p>
+        <p className="audit">Los clientes crean su propia cuenta desde la web; el Administrador puede registrarlos por teléfono en Clientes.</p>
       </div>
       <aside className="aside">
         {entrega && <Entrega datos={entrega} alCerrar={() => setEntrega(null)} />}

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Paginacion, usePaginacion } from '../../../shared/ui/Paginacion';
 import { Icon } from '../../../shared/ui/Icon';
 import { normalizar } from '../../../shared/texto';
@@ -71,6 +72,7 @@ export function StockPage() {
             </button>
           ))}
         </div>
+        <Ayuda tema="Disponible"><b>Disponible</b> = en el estante − reservado para pedidos. Las telas no tienen stock: se eligen en el <Link to="/admin/inventario/telas">muestrario</Link> y se encargan por pedido en <Link to="/admin/inventario/reponer">Reponer</Link>.</Ayuda>
         <label className="sq" style={{ marginLeft: 'auto' }}>
           <Icon name="search" size={18} />
           <input type="search" placeholder="Buscar" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar material o proveedor" />
@@ -105,7 +107,6 @@ export function StockPage() {
         </div>
       )}
       {stock && filas.length > 0 && <Paginacion {...pagina.props} />}
-      <p className="why"><b>Disponible</b> = en el estante − reservado para pedidos. Las telas no tienen stock: se eligen en el <Link to="/admin/inventario/telas">muestrario</Link> y se encargan por pedido en <Link to="/admin/inventario/reponer">Reponer</Link>.</p>
 
       {ficha && !form && (
         <Lateral etiqueta="Ficha del material" titulo={ficha.nombre} sub={`Se mide en ${ficha.unidad}`} onClose={cerrar}

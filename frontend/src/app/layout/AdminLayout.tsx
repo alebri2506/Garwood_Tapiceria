@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } fro
 import { NavLink, Outlet, useLocation, useNavigate, useOutletContext } from 'react-router-dom';
 import { Icon, type IconName } from '../../shared/ui/Icon';
 import { useAuth } from '../auth/AuthProvider';
+import { SelectorTema } from '../../shared/tema/SelectorTema';
 import { useSinLeer } from '../../features/notificaciones/notificacionesApi';
 import '../../features/notificaciones/notificaciones.css';
 import './admin.css';
@@ -125,7 +126,7 @@ export function AdminLayout() {
         </div>
         {MENU.map((s) => (
           <Fragment key={s.modulo}>
-            {s.titulo && <span className={`nav-h nh-${s.modulo}`}>{s.titulo}</span>}
+            {s.titulo && <span className={`nav-h nh-${s.modulo}`}><span>{s.titulo}</span></span>}
             {s.opciones.map((o) => (
               <NavLink key={o.a} to={o.a} title={o.texto} aria-current={esActual(o, pathname) ? 'page' : undefined} className={esActual(o, pathname) ? 'nav on' : 'nav'}>
                 <Icon name={o.icono} /><span>{o.texto}</span>
@@ -140,6 +141,7 @@ export function AdminLayout() {
             <b>{sesion.usuario.nombre}</b>
             <small>Gerencia</small>
             <button type="button" className="me-out" onClick={cerrar}>Cerrar sesión</button>
+            <SelectorTema enOscuro />
           </div>
         </div>
       </nav>

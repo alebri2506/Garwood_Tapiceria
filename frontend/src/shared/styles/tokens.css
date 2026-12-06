@@ -1,5 +1,6 @@
 /* Tokens del sistema de diseño GARWEB (copiados de tokens.json del prototipo) */
 :root, [data-theme="light"] {
+  color-scheme: light;
   --navy-950: #0A1630;
   --blue-900: #102A5C;
   --blue-700: #1D4ED8;
@@ -53,8 +54,14 @@
   --shadow-md: 0 4px 10px #0A16300F, 0 12px 28px -6px #1D4ED824;
   --shadow-lg: 0 8px 16px #0A163014, 0 24px 48px -12px #1D4ED840;
   --focus-ring: 0 0 0 2px #FFFFFF, 0 0 0 4px #2563EB;
+  /* Borde fino de fotos y muestras de tela */
+  --img-outline: #0000001A;
+  /* Colores de categoría (tipo de cita, módulo): fondo y texto legible sobre la superficie */
+  --cat-violet: #7C3AED; --cat-violet-ink: #6D28D9;
+  --cat-amber: #D97706; --cat-cyan: #0891B2; --cat-teal: #0D9488; --cat-rose: #E11D48;
 }
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: var(--navy-950);
   --surface: #0F1F45;
   --surface-sunken: #0C1A3A;
@@ -91,6 +98,22 @@
   --shadow-md: 0 8px 24px -4px #000000A6;
   --shadow-lg: 0 20px 40px -8px #000000CC;
   --focus-ring: 0 0 0 2px #0A1630, 0 0 0 4px #60A5FA;
+  --img-outline: #FFFFFF1A;
+  --cat-violet: #A78BFA; --cat-violet-ink: #C4B5FD;
+  --cat-amber: #F59E0B; --cat-cyan: #22D3EE; --cat-teal: #2DD4BF; --cat-rose: #FB7185;
+}
+/* Iguales en los dos temas: piezas que van siempre sobre fondo oscuro (barras, menú, visor de fotos) o encima de una foto. */
+:root {
+  --on-dark-fill: #FFFFFF14;
+  --on-dark-fill-strong: #FFFFFF2E;
+  --on-dark-line: #FFFFFF1F;
+  --on-dark-success: #34D399; --on-dark-warning: #FBBF24; --on-dark-danger: #FCA5A5;
+  /* Títulos de sección del menú lateral, por módulo */
+  --nav-panel: #8FA6CF; --nav-com: #7FB0FF; --nav-alm: #5EEAD4; --nav-his: #FCD34D; --nav-des: #FDA4AF; --nav-seg: #C4B5FD;
+  /* Velos: fondo de paneles y modales, y franjas sobre fotos */
+  --scrim: #0A163066;
+  --scrim-strong: #0A1630CC;
+  --scrim-solid: #0A1630F2;
 }
 :root {
   --space-1: 4px;
@@ -110,6 +133,7 @@
   --tap-field: 56px;
   --sidebar-width: 264px;
   --content-max: 1440px;
+  /* Escala de letra (px): 11 · 12 · 13 · 14 · 15 · 16 · 18 · 20 · 24 · 28 · 32 · 42. Sin medios píxeles ni tamaños sueltos. */
   --font-display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }

@@ -75,7 +75,7 @@ export function PiezasPorTipoMueble() {
           {tipo && (
             <section className="card stack pz-editor" aria-labelledby="pz-tit">
               <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <h2 id="pz-tit" style={{ fontSize: 19 }}>{tipo.nombre}</h2>
+                <h2 id="pz-tit" style={{ fontSize: 18 }}>{tipo.nombre}</h2>
                 <span className="pz-total"><b>{total(filas)}</b> {total(filas) === 1 ? 'pieza' : 'piezas'} en total</span>
               </div>
               {filas.length === 0 && (

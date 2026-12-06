@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Toast } from '../../../shared/ui/Toast';
 import { parametrosApi, type CargaMueble, type TamanoCarga } from './parametrosApi';
 
@@ -39,11 +40,13 @@ export function CargasCard({ alCambiar }: { alCambiar(): void }) {
 
   return (
     <section className="card stack" aria-labelledby="grp-cargas">
-      <h2 id="grp-cargas" style={{ fontSize: 18 }}>Tamaño de carga por tipo de mueble</h2>
-      <p className="muted pr-nota">
-        Cuánto suma cada mueble al transporte de la cotización: chica, mediana o grande (la tarifa de cada tamaño está en «Tarifas»).
-        Con varios muebles en el mismo viaje, las cargas se suman. Cada cambio queda en el historial.
-      </p>
+      <div className="row" style={{ gap: 4, alignItems: 'center' }}>
+        <h2 id="grp-cargas" style={{ fontSize: 18 }}>Tamaño de carga por tipo de mueble</h2>
+        <Ayuda tema="Tamaño de carga">
+          Cuánto suma cada mueble al transporte de la cotización: chica, mediana o grande (la tarifa de cada tamaño está en «Tarifas»).
+          Con varios muebles en el mismo viaje, las cargas se suman. Cada cambio queda en el historial.
+        </Ayuda>
+      </div>
       {aviso && <Toast title="Tamaño guardado" onClose={() => setAviso(null)}>{aviso}</Toast>}
       {error && <Alert tone="danger" title="No se pudo completar">{error} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={cargar}>Reintentar</button></Alert>}
       {!cargas && !error && <p className="muted" role="status">Cargando tipos de mueble…</p>}

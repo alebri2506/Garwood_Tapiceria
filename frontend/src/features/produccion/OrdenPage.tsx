@@ -8,6 +8,7 @@ import { HojaActividad } from './HojaActividad';
 import { HojaPausa } from './HojasOrden';
 import { cifra, cuanto, momento, tallerApi, type Actividad, type Orden, type TelaOrden } from './tallerApi';
 import './taller.css';
+import { Dialogo } from '../../shared/ui/Dialogo';
 
 type Hoja =
   | { tipo: 'actividad'; n: number }
@@ -20,7 +21,7 @@ export function CabeceraOrden({ volver, etiqueta, titulo, sub }: { volver: strin
   return (
     <header className="movil-top tl-top">
       <Link to={volver} className="volver" aria-label={etiqueta}><Icon name="arrow-left" size={24} /></Link>
-      <div className="tit"><b>{titulo}</b><div className="sub">{sub}</div></div>
+      <div className="tit"><h1>{titulo}</h1><div className="sub">{sub}</div></div>
     </header>
   );
 }
@@ -233,10 +234,10 @@ function Datos({ o }: { o: Orden }) {
         </>
       )}
       {foto && (
-        <div className="tl-visor" role="dialog" aria-modal="true" aria-label="Foto del mueble" onClick={() => setFoto(null)}>
+        <Dialogo className="tl-visor" aria-label="Foto del mueble" onClick={() => setFoto(null)} onCerrar={() => setFoto(null)}>
           <img src={foto} alt="Foto del mueble enviada por el cliente" />
           <button type="button" aria-label="Cerrar foto" onClick={() => setFoto(null)}><Icon name="x" size={26} /></button>
-        </div>
+        </Dialogo>
       )}
     </>
   );

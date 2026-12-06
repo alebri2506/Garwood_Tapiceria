@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
-import { Icon, type IconName } from '../../../shared/ui/Icon';
+import { Icon } from '../../../shared/ui/Icon';
 import { POR_PAGINA, Paginacion } from '../../../shared/ui/Paginacion';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
@@ -14,6 +14,7 @@ import {
   conceptoNombre, cuando, dinero, pagosAdminApi, type MetodoApi, type PagoAdmin, type ResumenPagos, type SaldoPendiente,
 } from './pagosApi';
 import './pagos.css';
+import { Dialogo } from '../../../shared/ui/Dialogo';
 
 type Tono = 'warning' | 'danger' | 'success' | 'info';
 /** Mismo orden que METODOS_MANUALES (Efectivo, Cheque, Zelle, Transferencia, Tarjeta). */
@@ -61,13 +62,6 @@ export function PagosAdminConectada() {
   }, [filtro]);
   useEffect(() => { void recargar(); }, [recargar]);
 
-  // Cerrar el panel de registro con Escape.
-  useEffect(() => {
-    if (!registro) return;
-    const cerrar = (e: KeyboardEvent) => { if (e.key === 'Escape') setRegistro(null); };
-    window.addEventListener('keydown', cerrar);
-    return () => window.removeEventListener('keydown', cerrar);
-  }, [registro]);
 
   const lista = tab === 0 ? porConfirmar.length : tab === 1 ? confirmados.length : saldos.length;
   const tam = POR_PAGINA[porPagina]!;
@@ -151,10 +145,10 @@ export function PagosAdminConectada() {
       .finally(() => setOcupado(false));
   };
 
-  const indicadores: { cls: string; icono: IconName; l: string; v: string; s: string }[] = resumen ? [
-    { cls: 'pa-kp pa-w', icono: 'clock', l: 'Por confirmar', v: dinero(resumen.porConfirmar.monto), s: `${resumen.porConfirmar.cantidad} ${resumen.porConfirmar.cantidad === 1 ? 'pago por revisar' : 'pagos por revisar'}` },
-    { cls: 'pa-kp pa-o', icono: 'check', l: 'Cobrado hoy', v: dinero(resumen.cobradoHoy.monto), s: `${resumen.cobradoHoy.cantidad} pagos · pasarela y manuales` },
-    { cls: 'pa-kp pa-b', icono: 'payment', l: 'Saldo por cobrar', v: dinero(resumen.saldoPorCobrar.monto), s: `${resumen.saldoPorCobrar.cantidad} con saldo pendiente` },
+  const indicadores: { alerta: boolean; l: string; v: string; s: string }[] = resumen ? [
+    { alerta: true, l: 'Por confirmar', v: dinero(resumen.porConfirmar.monto), s: `${resumen.porConfirmar.cantidad} ${resumen.porConfirmar.cantidad === 1 ? 'pago por revisar' : 'pagos por revisar'}` },
+    { alerta: false, l: 'Cobrado hoy', v: dinero(resumen.cobradoHoy.monto), s: `${resumen.cobradoHoy.cantidad} pagos · pasarela y manuales` },
+    { alerta: false, l: 'Saldo por cobrar', v: dinero(resumen.saldoPorCobrar.monto), s: `${resumen.saldoPorCobrar.cantidad} con saldo pendiente` },
   ] : [];
   const cabecera = tab === 2 ? ['Total · pagado', 'Estado del pedido', 'Le falta'] : ['Concepto', 'Método', 'Monto'];
   const fichaDe = (ped: string | null) => (ped ? <Link className="gw-btn gw-btn-ghost gw-btn-sm pa-self" to={`/admin/pedidos/${ped}`}>Ver ficha del pedido</Link> : null);
@@ -168,9 +162,8 @@ export function PagosAdminConectada() {
       {error && <Alert tone="danger" title="No pudimos cargar los pagos">{error}</Alert>}
       <div className="pa-kp3">
         {indicadores.map((k) => (
-          <div key={k.l} className={k.cls}>
-            <i aria-hidden="true"><Icon name={k.icono} size={20} /></i>
-            <div><span>{k.l}</span><b>{k.v}</b><small>{k.s}</small></div>
+          <div key={k.l} className="pa-kp">
+            <div><span>{k.l}</span><b className={k.alerta && k.v !== '$0' ? 'pa-kp-warn' : undefined}>{k.v}</b><small>{k.s}</small></div>
           </div>
         ))}
       </div>
@@ -290,7 +283,7 @@ export function PagosAdminConectada() {
                   ...(s.faltaAdelanto ? [['Adelanto pedido', `${dinero(s.adelanto)} (${s.total > 0 ? Math.round((s.adelanto / s.total) * 100) : 0} %)`]] as [string, string][] : []),
                 ]} />
                 <div className="pa-bar" role="progressbar" aria-label="Porcentaje pagado" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-                <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>Pagado {pct} % del total</span>
+                <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>Pagado {pct} % del total</span>
                 <span className="ov">Pagos confirmados</span>
                 <div className="pa-hist">
                   {s.pagos.length ? s.pagos.map((h, k) => (
@@ -308,7 +301,7 @@ export function PagosAdminConectada() {
       {registro && sReg && createPortal(
         <>
           <div className="pa-dim" aria-hidden="true" onClick={() => setRegistro(null)} />
-          <aside className="pa-drw" role="dialog" aria-modal="true" aria-labelledby="pa-reg-t">
+          <Dialogo como="aside" className="pa-drw" aria-labelledby="pa-reg-t" onCerrar={() => setRegistro(null)}>
             <div className="pa-drh">
               <div><h2 id="pa-reg-t">Registrar pago manual</h2><p>Para lo que el cliente pagó en persona o fuera de la pasarela. Queda confirmado al guardar y se emite el recibo.</p></div>
               <button type="button" className="pa-xb" aria-label="Cerrar" onClick={() => setRegistro(null)}><Icon name="x" size={18} /></button>
@@ -330,7 +323,7 @@ export function PagosAdminConectada() {
                   }}>
                     {saldos.map((s) => <option key={claveSaldo(s)} value={claveSaldo(s)}>{`${s.pedido ?? `${s.cotizacion} (sin pedido)`} · ${s.cliente} · debe ${dinero(s.debe)} ${s.faltaAdelanto ? '(adelanto)' : '(saldo)'}`}</option>)}
                   </select>
-                  <small className="muted" style={{ fontSize: 12.5 }}>Total {dinero(sReg.total)} · pagado {dinero(sReg.pagado)} · {sReg.estadoPedido}{!sReg.pedido ? ' · con el adelanto se genera el pedido' : ''}</small>
+                  <small className="muted" style={{ fontSize: 13 }}>Total {dinero(sReg.total)} · pagado {dinero(sReg.pagado)} · {sReg.estadoPedido}{!sReg.pedido ? ' · con el adelanto se genera el pedido' : ''}</small>
                 </label>
               )}
               {/* Sin «Concepto» ni «Referencia» (decisiones AR): el concepto lo decide el sistema según lo que debe. */}
@@ -351,7 +344,7 @@ export function PagosAdminConectada() {
               <button type="button" className="gw-btn gw-btn-primary" style={{ flex: 1 }} disabled={ocupado} onClick={guardarRegistro}>{ocupado ? 'Guardando…' : 'Guardar pago'}</button>
               <button type="button" className="gw-btn gw-btn-ghost" onClick={() => setRegistro(null)}>Cancelar</button>
             </div>
-          </aside>
+          </Dialogo>
         </>,
         document.body,
       )}

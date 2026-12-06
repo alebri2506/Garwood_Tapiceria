@@ -30,7 +30,7 @@ a { color: var(--primary); }
 .stack { display: flex; flex-direction: column; gap: 12px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 20px; }
 .crumb { font-size: 13px; font-weight: 500; color: var(--ink-muted); margin-bottom: 4px; }
-.ov { font-size: 11px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-muted); }
+.ov { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--ink-muted); }
 .stitch { border: 0; border-top: 1.5px dashed var(--line-strong); margin: 0; width: 100%; }
 .kv { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; }
 .kv span:first-child { color: var(--ink-muted); }
@@ -39,18 +39,14 @@ a { color: var(--primary); }
 .opt .ic { width: 40px; height: 40px; border-radius: 10px; flex: none; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); }
 .opt b { display: block; font-size: 15px; }
 .opt small { color: var(--ink-muted); font-size: 13px; line-height: 18px; }
-.opt.on { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 3px #2563EB26; }
+.opt.on { border-color: var(--primary); background: var(--primary-soft); }
 .opt.on .ic { background: var(--primary); color: var(--on-primary); }
-.opt:active, .gw-btn:active:not(:disabled) { transform: scale(.97); }
+.opt:active, .gw-btn:active:not(:disabled) { transform: scale(.96); }
 .opt:focus-visible { outline: none; box-shadow: var(--focus-ring); }
-.map { height: 120px; border-radius: 12px; position: relative; overflow: hidden; background: repeating-linear-gradient(0deg, transparent 0 22px, #2563EB14 22px 23px), repeating-linear-gradient(90deg, transparent 0 22px, #2563EB14 22px 23px), var(--primary-soft); }
+.map { height: 120px; border-radius: 12px; position: relative; overflow: hidden; background: repeating-linear-gradient(0deg, transparent 0 22px, color-mix(in srgb, var(--primary) 8%, transparent) 22px 23px), repeating-linear-gradient(90deg, transparent 0 22px, color-mix(in srgb, var(--primary) 8%, transparent) 22px 23px), var(--primary-soft); }
 select.gw-input { padding-right: 32px; }
 .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; }
-.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 9999px; background: var(--neutral-soft); color: var(--neutral-ink); font-size: 12.5px; font-weight: 600; }
-/* Imágenes de muebles y telas: textura de tejido */
-.thumb { position: relative; overflow: hidden; isolation: isolate; border-radius: 10px; flex: none; display: grid; place-items: center; color: #FFFFFFCC; background: linear-gradient(135deg, var(--blue-900), var(--blue-500)); }
-.thumb.b { background: linear-gradient(135deg, var(--navy-950), var(--blue-700)); }
-.thumb.c { background: linear-gradient(135deg, var(--blue-700), var(--sky-400)); }
-.thumb::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .2; background: repeating-linear-gradient(45deg, #FFFFFF 0 1px, transparent 1px 7px), repeating-linear-gradient(-45deg, #FFFFFF 0 1px, transparent 1px 7px); }
-.thumb::after { content: ''; position: absolute; inset: 0; z-index: -1; background: radial-gradient(80% 60% at 30% 20%, #FFFFFF33 0%, #FFFFFF00 60%); }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border-radius: 9999px; background: var(--neutral-soft); color: var(--neutral-ink); font-size: 13px; font-weight: 600; }
+/* Mueble sin foto: hueco neutro con el ícono del mueble (sin texturas ni degradados que finjan una foto). */
+.thumb { position: relative; overflow: hidden; border-radius: 10px; flex: none; display: grid; place-items: center; color: var(--ink-muted); background: var(--surface-sunken); box-shadow: inset 0 0 0 1px var(--line); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

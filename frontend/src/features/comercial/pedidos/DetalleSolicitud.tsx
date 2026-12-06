@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
@@ -6,6 +6,7 @@ import { StatusChip } from '../../../shared/ui/StatusChip';
 import type { SolicitudCliente } from '../solicitud/solicitudApi';
 import { AvisoSiguiente, Pasos } from './TarjetaPedido';
 import { cuando, dia, type TarjetaSolicitud } from './tarjetasSolicitud';
+import { useDialogo } from '../../../shared/ui/useDialogo';
 
 // W6c «Ver solicitud» (diseño del 13/11): lo que pidió el cliente, mueble por mueble, y lo común a toda la solicitud.
 // Solo muestra lo que devuelve la API, sin precios ni datos internos (RG-08).
@@ -87,16 +88,8 @@ function Galeria({ m, i }: { m: Mueble; i: number }) {
 
 export function DetalleSolicitud({ s, t, onClose }: { s: SolicitudCliente; t: TarjetaSolicitud; onClose(): void }) {
   const [abierto, setAbierto] = useState(0);
-  const ref = useRef<HTMLElement>(null);
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    document.addEventListener('keydown', tecla);
-    // Mientras el panel está abierto, la página de atrás no se desplaza.
-    const antes = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    ref.current?.focus();
-    return () => { document.removeEventListener('keydown', tecla); document.body.style.overflow = antes; };
-  }, [onClose]);
+  // Mientras el panel está abierto, la página de atrás no se desplaza.
+  const ref = useDialogo<HTMLElement>(onClose, { fijarFondo: true });
 
   const n = s.muebles.length;
   const archivos = s.muebles.reduce((x, m) => x + m.archivos.length, 0);

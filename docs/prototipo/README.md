@@ -10,7 +10,27 @@ Prototipo navegable: https://garweb-garwood.netlify.app/
 > - **W2:** sin fecha de recojo (A.7). **W3b:** visita con día y hora (B.2, L.2.9).
 > - **A14:** grupos nuevos (Seguridad, Unidades, Máquinas y Tamaño de carga), sin «Unidades de medida», «Métodos de pago» ni «Respaldo» como en el prototipo (D.3, H.3, I.5, K.7).
 > - **A20:** sin pestaña «Roles y permisos» ni campo «Usuario»; el personal entra con su correo (D.1).
-> - **W10:** nombres y apellidos en dos campos, cambio de correo con confirmación y avisos simplificados (E).
+> - **W10:** nombres y apellidos en dos campos y cambio de correo con confirmación (E). *01/12:* ya no tiene «Avisos por correo» ni selector Persona / Empresa (AA, Y.1).
+>
+> **Actualizado el 01/12 (rama `feature-pedidos`, decisiones P a AJ):**
+> - **A6 / A6b:** pedidos por fases con datos reales. La ficha tiene Materiales, Trabajo, Producción e Historial plegado. Ya no hay fecha para terminar (P, Q, S).
+> - **A7 Planificar:** **ya no existe**. Lo útil pasó a la ficha › Materiales (Q.6).
+> - **T1–T3:** forman la PWA «Garwood Equipo», sin «Orden actual» ni barra inferior.
+>   - Cada actividad abre sus materiales y sus horas.
+>   - T2 tiene solo dos pestañas: Actividades y Datos.
+>   - T3 pide, por cada material, Se usó todo, Sobró o Merma, y al menos 1 foto (R, S.8).
+> - **D1–D5:**
+>   - un solo ingreso, `/equipo/ingresar`;
+>   - piezas por tipo de mueble (V);
+>   - mapa propio a pantalla completa, sin «Cómo llegar» a Google Maps (AF);
+>   - **D4 sin firma** (AD.2);
+>   - el cierre D5 existe solo en días de reparto (AI);
+>   - filtro Hoy, Mañana, Semana y Fecha (X).
+> - **A13:** una sola vista: por entregar, programar con día, horario y conductor, y las programadas en una línea. Sin franja por pedido ni domingos (AC).
+> - **A18:** por ahora solo recepciones, en el menú Despacho › Taller: recepciones. «Entregar en el taller» está pendiente (U, AB).
+> - **A16:** nueva pestaña «Piezas por tipo de mueble» (V).
+> - **A4:** solo «Armar cotización», sin las pestañas de escenarios (Y.2).
+> - **W2:** sin el paso «Tela» si ningún mueble lleva tela (Z).
 
 ## Cómo leer un archivo `.dc.html`
 - **Arriba:** el HTML de la pantalla (los textos y la estructura).
@@ -62,7 +82,7 @@ Prototipo navegable: https://garweb-garwood.netlify.app/
 | Administrador (escritorio) | `A4-Cotizaciones.dc.html` | A4 Cotizaciones · bandeja y por armar |
 | Administrador (escritorio) | `A4-Cotizar.dc.html` | A4 Cotización (cambia según su estado) |
 | Administrador (escritorio) | `A5-Pagos.dc.html` | A5 Pagos + registrar pago en el local |
-| Administrador (escritorio) | `A6-Pedidos.dc.html` | A6 Pedidos · tarjetas con barra de 6 etapas (en el sistema, todavía con datos de ejemplo) |
+| Administrador (escritorio) | `A6-Pedidos.dc.html` | A6 Pedidos · tarjetas con barra de 6 etapas (en el sistema, con datos reales desde `feature-pedidos`: 4 fases, decisiones P.7) |
 | Administrador (escritorio) | `A6b-FichaPedido.dc.html` | A6b Ficha del pedido |
 | Administrador (escritorio) | `A16-Plantillas.dc.html` | A16 Plantillas · lista, detalle y borrador |
 | Administrador (escritorio) | `A16b-NuevaPlantilla.dc.html` | A16b Nueva plantilla · definir, ajustar, activar |

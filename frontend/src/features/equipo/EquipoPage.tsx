@@ -48,7 +48,7 @@ export function EquipoPage() {
     <div className="movil equipo">
       <header className="movil-top">
         <span className="av" aria-hidden="true">G</span>
-        <div style={{ flex: 1 }}><b style={{ fontSize: 17 }}>App del equipo</b><div className="sub">Tapicería Garwood</div></div>
+        <div style={{ flex: 1 }}><b style={{ fontSize: 16 }}>App del equipo</b><div className="sub">Tapicería Garwood</div></div>
         <span className="marca">GARWEB</span>
       </header>
       <div className="movil-body">
@@ -63,7 +63,7 @@ export function EquipoPage() {
           <div className="eq-cab">
             <img src="/iconos/equipo-192.png" alt="" width={56} height={56} />
             <div style={{ flex: 1 }}>
-              <h2 id="eq-app" style={{ fontSize: 19 }}>Garwood Equipo</h2>
+              <h2 id="eq-app" style={{ fontSize: 18 }}>Garwood Equipo</h2>
               <span className="muted" style={{ fontSize: 14 }}>Una sola app para producción y reparto</span>
             </div>
           </div>
@@ -105,10 +105,10 @@ export function EquipoPage() {
 
         <section className="movil-card" aria-label="Qué encuentra cada área">
           <div className="eq-area"><Icon name="scissors" size={22} /><div><b>Producción</b><span className="muted">Órdenes del taller, actividades y materiales</span></div></div>
-          <div className="eq-area"><Icon name="truck" size={22} /><div><b>Reparto</b><span className="muted">Hoja de ruta, recojos y entregas</span></div><span className="pill">Próximamente</span></div>
+          <div className="eq-area"><Icon name="truck" size={22} /><div><b>Reparto</b><span className="muted">Hoja de ruta, recojos y entregas</span></div></div>
         </section>
 
-        <p className="audit">Al ingresar, la app abre lo que corresponde a su trabajo. Entre con su correo y la contraseña que le dio el Administrador. Si la olvidó, puede recuperarla al ingresar o pedirle una nueva.</p>
+        <p className="audit">Entre con su correo y la contraseña que le dio el Administrador. Si la olvidó, puede recuperarla al ingresar o pedirle una nueva.</p>
       </div>
     </div>
   );

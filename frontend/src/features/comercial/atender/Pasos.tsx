@@ -22,7 +22,8 @@ interface Props { a: Atencion; set(c: CambioAtencion): void; c: Calculo }
 /** Cómo se lee cada medio de pago dentro de una frase (mismo orden que METODOS_ADELANTO). */
 const COMO_PAGA = ['en efectivo', 'con tarjeta', 'por Zelle', 'con cheque'];
 
-const fondoAdjunto = (color: string) => `linear-gradient(135deg,${color},#0B1B3A)`;
+/** Fondo de la foto mientras no hay imagen: el mismo para todas, oscuro y plano (como el visor ampliado). */
+const FONDO_FOTO = 'var(--navy-950)';
 
 /** Paso 1 · Lo que pidió la clienta (CU-C05: revisar la solicitud con ella). */
 export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
@@ -34,7 +35,7 @@ export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
       <dl className="at-facts">{PEDIDO_SOLICITUD.map((f) => <div key={f.l}><dt>{f.l}</dt><dd>{f.l === 'Tela' ? TEXTOS[a.lugar].tela : f.v}</dd></div>)}</dl>
       <span className="gw-field-label" id="at-adj">Fotos y video que envió · toque para ver en grande</span>
       <div className="at-cg">
-        <div className="at-big" style={{ background: fondoAdjunto(sel.color) }} role="img" aria-label={`${sel.nombre}, ${a.adjunto + 1} de ${ADJUNTOS.length}`}>
+        <div className="at-big" style={{ background: FONDO_FOTO }} role="img" aria-label={`${sel.nombre}, ${a.adjunto + 1} de ${ADJUNTOS.length}`}>
           {sel.duracion
             ? <span className="at-play"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg></span>
             : <Icon name="image" size={30} />}
@@ -42,7 +43,7 @@ export function PasoRevisar({ a, set }: Omit<Props, 'c'>) {
         </div>
         <div className="at-th" role="group" aria-labelledby="at-adj">
           {ADJUNTOS.map((x, i) => (
-            <button key={x.nombre} type="button" aria-label={x.nombre} aria-pressed={a.adjunto === i} style={{ background: fondoAdjunto(x.color) }} onClick={() => set({ adjunto: i })}>
+            <button key={x.nombre} type="button" aria-label={x.nombre} aria-pressed={a.adjunto === i} style={{ background: FONDO_FOTO }} onClick={() => set({ adjunto: i })}>
               <Icon name="image" size={16} />{x.duracion && <em>▶ {x.duracion}</em>}
             </button>
           ))}
@@ -141,7 +142,7 @@ function Traslado({ a, set }: Omit<Props, 'c'>) {
                   {DIRECCIONES_GUARDADAS.map((d) => <option key={d.id} value={d.id}>{d.etiqueta} · {d.texto}</option>)}
                 </select>
               </label>
-              <span className="muted" style={{ fontSize: 12.5 }}>Direcciones guardadas en el perfil de la clienta.</span>
+              <span className="muted" style={{ fontSize: 13 }}>Direcciones guardadas en el perfil de la clienta.</span>
               <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => set({ usarDireccionNueva: !a.usarDireccionNueva })}>
                 {a.usarDireccionNueva ? 'Usar una dirección guardada' : '+ Usar una dirección nueva'}
               </button>
@@ -383,7 +384,7 @@ export function PasoRespuesta({ a, set, c }: Props) {
         <>
           <div className="at-okbox" role="status">
             <Icon name="quote" size={22} />
-            <div><b>Cotización {CITA.cotizacion} publicada en su cuenta</b><small>Le llegó por correo. Tiene hasta el vie 6 nov para aceptarla desde su celular (W4). La solicitud pasa a Cotizada.</small></div>
+            <div><b>Cotización {CITA.cotizacion} publicada en su cuenta</b><small>Le llegó por correo. Tiene hasta el vie 6 nov para aceptarla desde su celular. La solicitud pasa a Cotizada.</small></div>
           </div>
           <Link className="gw-btn gw-btn-ghost" style={{ alignSelf: 'flex-start' }} to="/admin/agenda">Volver a la agenda</Link>
         </>

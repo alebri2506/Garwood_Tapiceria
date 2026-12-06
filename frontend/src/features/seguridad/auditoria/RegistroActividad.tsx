@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon } from '../../../shared/ui/Icon';
 import { MESES } from '../../comercial/fechas';
@@ -117,6 +118,7 @@ export function RegistroActividad() {
         <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={exportar} disabled={exportando || !datos?.total}>
           {exportando ? 'Exportando…' : 'Exportar'}
         </button>
+        <Ayuda tema="Registro de actividad">El registro no se puede editar ni borrar.</Ayuda>
       </div>
 
       {datos && datos.desde && (
@@ -161,9 +163,6 @@ export function RegistroActividad() {
           onPagina={(n) => setPagina(n + 1)} onPorPagina={(n) => { setPorPagina(n); setPagina(1); }} />
         </div>
       )}
-
-
-      <p className="audit">El registro no se puede editar ni borrar.</p>
     </div>
   );
 }

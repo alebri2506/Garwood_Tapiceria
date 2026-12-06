@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Icon } from '../../shared/ui/Icon';
 import { LoginForm } from './components/LoginForm';
 import { RegistroForm } from './components/RegistroForm';
@@ -38,17 +38,17 @@ export function AccesoPage({ modo }: { modo: Modo }) {
 
   return (
     <div className="acceso">
-      <section className="acceso-hero">
-        <div className="acceso-brand">
+      <header className="acceso-hero">
+        {/* La marca vuelve a la página de inicio (W1). */}
+        <Link className="acceso-brand" to="/" aria-label="GARWEB, volver a la página de inicio">
           <b>GARWEB</b>
           <span>Tapicería de Interiores Garwood LLC</span>
-        </div>
+        </Link>
         <div className="acceso-claim">
-          <h1>Una sola entrada para todos.</h1>
-          <p>Clientes y personal del taller ingresan con el mismo formulario, con su correo o usuario y su contraseña.</p>
+          <h1>Sus muebles, de la cotización a la entrega.</h1>
+          <p>Pida cotizaciones, apruebe el trabajo y siga su pedido. El personal del taller entra con su cuenta de trabajo.</p>
         </div>
-        <div className="acceso-rule" />
-      </section>
+      </header>
 
       <main className="acceso-panel">
         <div className="card acceso-card">
@@ -65,7 +65,7 @@ export function AccesoPage({ modo }: { modo: Modo }) {
           ) : (
             <>
               <div className="ctx">
-                <Icon name="quote" size={20} />
+                <Icon name="user" size={20} />
                 <span><b>¿Es cliente nuevo?</b> Cree su cuenta gratis para pedir cotizaciones y seguir sus pedidos.</span>
               </div>
               <div className="seg" role="tablist">

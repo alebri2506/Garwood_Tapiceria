@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { API_URL } from '../../../shared/api/http';
 import { PagosAdminConectada } from './PagosAdminConectada';
-import { Icon, type IconName } from '../../../shared/ui/Icon';
+import { Icon } from '../../../shared/ui/Icon';
 import { POR_PAGINA, Paginacion } from '../../../shared/ui/Paginacion';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
@@ -14,6 +14,7 @@ import {
   type PagoConfirmado, type PagoHecho,
 } from './datos';
 import './pagos.css';
+import { Dialogo } from '../../../shared/ui/Dialogo';
 
 type Tono = 'warning' | 'danger' | 'success' | 'info';
 type Modo = 'abierto' | 'rechazado' | 'confirmado';
@@ -106,13 +107,6 @@ function PagosAdminEjemplo() {
   const i = Math.max(0, Math.min(sel, filas.length - 1));
   const actual = filas[i];
 
-  // Cerrar el panel de registro con Escape.
-  useEffect(() => {
-    if (!registro) return;
-    const cerrar = (e: KeyboardEvent) => { if (e.key === 'Escape') setRegistro(null); };
-    window.addEventListener('keydown', cerrar);
-    return () => window.removeEventListener('keydown', cerrar);
-  }, [registro]);
 
   const cambiarTab = (t: number) => { setTab(t); setSel(0); setPagina(0); setRechazando(null); setAnulando(null); };
 
@@ -164,10 +158,10 @@ function PagosAdminEjemplo() {
   const pendientes = porConfirmar.filter((c) => modoDe(c.id) === 'abierto');
   const hoy = todosConfirmados.filter((r) => r.when.startsWith('hoy') && !anulados[r.id]);
   const suma = (xs: { amt: number }[]) => xs.reduce((a, r) => a + r.amt, 0);
-  const indicadores: { cls: string; icono: IconName; l: string; v: string; s: string }[] = [
-    { cls: 'pa-kp pa-w', icono: 'clock', l: 'Por confirmar', v: dinero(suma(pendientes)), s: `${pendientes.length} ${pendientes.length === 1 ? 'cobro del conductor' : 'cobros del conductor'}` },
-    { cls: 'pa-kp pa-o', icono: 'check', l: 'Cobrado hoy', v: dinero(suma(hoy)), s: `${hoy.length} pagos · pasarela y manuales` },
-    { cls: 'pa-kp pa-b', icono: 'payment', l: 'Saldo por cobrar', v: dinero(saldos.reduce((a, p) => a + p.saldo, 0)), s: `${saldos.length} pedidos con saldo pendiente` },
+  const indicadores: { alerta: boolean; l: string; v: string; s: string }[] = [
+    { alerta: true, l: 'Por confirmar', v: dinero(suma(pendientes)), s: `${pendientes.length} ${pendientes.length === 1 ? 'cobro del conductor' : 'cobros del conductor'}` },
+    { alerta: false, l: 'Cobrado hoy', v: dinero(suma(hoy)), s: `${hoy.length} pagos · pasarela y manuales` },
+    { alerta: false, l: 'Saldo por cobrar', v: dinero(saldos.reduce((a, p) => a + p.saldo, 0)), s: `${saldos.length} pedidos con saldo pendiente` },
   ];
   const cabecera = tab === 2 ? ['Total · pagado', 'Estado del pedido', 'Le falta'] : ['Concepto', 'Método', 'Monto'];
 
@@ -179,9 +173,8 @@ function PagosAdminEjemplo() {
 
       <div className="pa-kp3">
         {indicadores.map((k) => (
-          <div key={k.l} className={k.cls}>
-            <i aria-hidden="true"><Icon name={k.icono} size={20} /></i>
-            <div><span>{k.l}</span><b>{k.v}</b><small>{k.s}</small></div>
+          <div key={k.l} className="pa-kp">
+            <div><span>{k.l}</span><b className={k.alerta && k.v !== '$0' ? 'pa-kp-warn' : undefined}>{k.v}</b><small>{k.s}</small></div>
           </div>
         ))}
       </div>
@@ -288,7 +281,7 @@ function PagosAdminEjemplo() {
                 <div><span className="muted" style={{ fontSize: 13 }}>Le falta pagar</span><div className="pa-big">{dinero(p.saldo)}</div></div>
                 <Datos kv={[['Total del pedido', dinero(p.total)], ['Pagado', dinero(p.pagado)], ['Estado del pedido', p.est], ...(p.adelanto && p.pagado === 0 ? [['Adelanto pedido', `${dinero(p.adelanto)} (40 %)`]] as [string, string][] : [])]} />
                 <div className="pa-bar" role="progressbar" aria-label="Porcentaje pagado" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${pct}%` }} /></div>
-                <span className="muted" style={{ fontSize: 12.5, marginTop: -6 }}>Pagado {pct} % del total</span>
+                <span className="muted" style={{ fontSize: 13, marginTop: -6 }}>Pagado {pct} % del total</span>
                 <span className="ov">Pagos de este pedido</span>
                 <div className="pa-hist">
                   {p.pagos.length ? p.pagos.map((h, k) => <div key={k}><span>{h.l}<br /><small>{h.s}</small></span><b>{dinero(h.v)}</b></div>)
@@ -305,7 +298,7 @@ function PagosAdminEjemplo() {
       {registro && pedReg && createPortal(
         <>
           <div className="pa-dim" aria-hidden="true" onClick={() => setRegistro(null)} />
-          <aside className="pa-drw" role="dialog" aria-modal="true" aria-labelledby="pa-reg-t">
+          <Dialogo como="aside" className="pa-drw" aria-labelledby="pa-reg-t" onCerrar={() => setRegistro(null)}>
             <div className="pa-drh">
               <div><h2 id="pa-reg-t">Registrar pago manual</h2><p>Para lo que el cliente pagó en persona o fuera de la pasarela. Queda confirmado al guardar.</p></div>
               <button type="button" className="pa-xb" aria-label="Cerrar" onClick={() => setRegistro(null)}><Icon name="x" size={18} /></button>
@@ -319,7 +312,7 @@ function PagosAdminEjemplo() {
                 }}>
                   {disponibles.map((p) => <option key={p.ped} value={p.ped}>{`${p.ped} · ${p.cli} · debe ${dinero(p.debe)} ${p.adelanto && p.pagado === 0 ? '(adelanto)' : '(saldo)'}`}</option>)}
                 </select>
-                <small className="muted" style={{ fontSize: 12.5 }}>Total {dinero(pedReg.total)} · pagado {dinero(pedReg.pagado)} · {pedReg.est}</small>
+                <small className="muted" style={{ fontSize: 13 }}>Total {dinero(pedReg.total)} · pagado {dinero(pedReg.pagado)} · {pedReg.est}</small>
               </label>
               <div className="grid2" style={{ gap: 12 }}>
                 <TextField label="Monto recibido" prefix="$" inputMode="decimal" value={registro.monto} error={registro.error}
@@ -342,7 +335,7 @@ function PagosAdminEjemplo() {
               <button type="button" className="gw-btn gw-btn-primary" style={{ flex: 1 }} onClick={guardarRegistro}>Guardar pago</button>
               <button type="button" className="gw-btn gw-btn-ghost" onClick={() => setRegistro(null)}>Cancelar</button>
             </div>
-          </aside>
+          </Dialogo>
         </>,
         document.body,
       )}

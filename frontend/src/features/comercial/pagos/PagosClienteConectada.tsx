@@ -141,10 +141,10 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
       {aviso && <Toast tone={aviso.tono} title={aviso.t} onClose={() => setAviso(null)}>{aviso.txt}</Toast>}
 
       <div className="w5-sum">
-        <div><span>TOTAL</span><b>{dinero(cuenta.total)}</b></div>
-        <div><span>PAGADO</span><b>{dinero(cuenta.pagado)}</b></div>
-        <div><span>SALDO</span><b className="w5-saldo">{dinero(cuenta.saldo)}</b></div>
-        <div><span>PRÓXIMO PAGO</span><b className="w5-prox">{proximo}</b></div>
+        <div><span>Total</span><b>{dinero(cuenta.total)}</b></div>
+        <div><span>Pagado</span><b>{dinero(cuenta.pagado)}</b></div>
+        <div><span>Saldo</span><b className="w5-saldo">{dinero(cuenta.saldo)}</b></div>
+        <div><span>Próximo pago</span><b className="w5-prox">{proximo}</b></div>
       </div>
 
       <div className="wcols">
@@ -177,7 +177,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                 <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" disabled title="El PDF estará disponible pronto">Descargar PDF</button>
               </div>
             ))}
-            {cuenta.recibos.length === 0 && <span className="muted" style={{ fontSize: 13.5 }}>Aún no hay pagos confirmados.</span>}
+            {cuenta.recibos.length === 0 && <span className="muted" style={{ fontSize: 14 }}>Aún no hay pagos confirmados.</span>}
             <div className="between" style={{ padding: '8px 0' }}>
               <div className="row" style={{ gap: 10 }}><Icon name="lock" size={20} /><div><b>Comprobante final</b><div className="muted" style={{ fontSize: 13 }}>Se emite cuando el saldo llega a $0 · reúne todos los pagos</div></div></div>
               {cuenta.saldo > 0 ? <span className="pill">Saldo {dinero(cuenta.saldo)}</span> : <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" disabled title="El PDF estará disponible pronto">Descargar PDF</button>}
@@ -208,7 +208,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || !cuenta.pagoEnLinea || Boolean(montoMal)} onClick={pagarConTarjeta}>
                       {ocupado ? 'Abriendo la página de pago…' : `Pagar ${montoMal ? '' : `${dinero(monto)} `}con tarjeta`}
                     </button>
-                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 12.5 }}>El pago con tarjeta no está disponible por ahora. Use Zelle o pague {enPersona}.</span>}
+                    {!cuenta.pagoEnLinea && <span className="muted" style={{ fontSize: 13 }}>El pago con tarjeta no está disponible por ahora. Use Zelle o pague {enPersona}.</span>}
                   </>
                 )}
                 {metodo === 'zelle' && (
@@ -224,7 +224,7 @@ function Cuenta({ codigo, params, setParams }: { codigo: string; params: URLSear
                     <button type="button" className="gw-btn gw-btn-primary gw-btn-lg gw-btn-block" disabled={ocupado || Boolean(montoMal)} onClick={informar}>
                       {ocupado ? 'Enviando…' : 'Informar pago por Zelle'}
                     </button>
-                    <span className="muted" style={{ fontSize: 12.5 }}>Queda «Por confirmar» hasta que el taller lo vea en el banco, normalmente el mismo día.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>Queda «Por confirmar» hasta que el taller lo vea en el banco, normalmente el mismo día.</span>
                   </>
                 )}
               </div>

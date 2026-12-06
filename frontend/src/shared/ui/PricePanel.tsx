@@ -49,7 +49,7 @@ export function PricePanel({ desglose, propuesto, onPropuesto, motivo, onMotivo,
   const dif = sugerido ? ((propuesto - sugerido) / sugerido) * 100 : 0;
   const tono = Math.abs(dif) < 0.05 ? 'neutral' : dif < 0 ? 'warning' : 'success';
   return (
-    <aside className="gw-price" aria-label="Precio de la cotización">
+    <section className="gw-price" aria-label="Precio de la cotización">
       <div className="gw-price-sug">
         <div className="gw-price-sug-head">
           <span className="gw-overline">Precio sugerido</span>
@@ -99,6 +99,6 @@ export function PricePanel({ desglose, propuesto, onPropuesto, motivo, onMotivo,
       )}
       {sugerencia && <Alert tone="info" title="Sugerencia del sistema" compact>{sugerencia}</Alert>}
       {children}
-    </aside>
+    </section>
   );
 }

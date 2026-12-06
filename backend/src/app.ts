@@ -29,6 +29,8 @@ import { conductorRoutes } from './modules/despacho/http/conductor.routes.js';
 import { recepcionesRoutes } from './modules/despacho/http/recepciones.routes.js';
 import { salidasRoutes } from './modules/despacho/http/salidas.routes.js';
 import { produccionAdminRoutes } from './modules/produccion/http/produccionAdmin.routes.js';
+import { panelRoutes } from './modules/panel/http/panel.routes.js';
+import { publicoRoutes } from './modules/comercial/http/publico.routes.js';
 import { crearRutas, type Rutas } from './shared/infrastructure/rutas.js';
 import { crearPasarela, type Pasarela } from './shared/infrastructure/pasarela.js';
 import { registrarPagoAprobado } from './modules/comercial/application/pagoEnLinea.js';
@@ -71,6 +73,8 @@ export function crearApp({ correo = crearCorreo(), almacen = crearAlmacen(), rut
   app.get('/api/salud', (_req, res) => {
     res.json({ estado: 'ok' });
   });
+  // W1 Inicio: página pública (telas en línea, horario y dirección). Sin sesión y solo lectura.
+  app.use('/api/publico', publicoRoutes());
   app.use('/api/auth', authRoutes(deps));
   app.use('/api/solicitudes', solicitudRoutes(deps));
   app.use('/api/citas', citasRoutes(deps));
@@ -89,6 +93,7 @@ export function crearApp({ correo = crearCorreo(), almacen = crearAlmacen(), rut
   app.use('/api/admin/recepciones', recepcionesRoutes(deps));
   app.use('/api/admin/salidas', salidasRoutes(deps));
   app.use('/api/admin/produccion', produccionAdminRoutes(deps));
+  app.use('/api/admin/panel', panelRoutes());
   app.use('/api/taller', tallerRoutes(deps));
   app.use('/api/conductor', conductorRoutes(deps));
   app.use('/api/admin', adminComercialRoutes(deps));

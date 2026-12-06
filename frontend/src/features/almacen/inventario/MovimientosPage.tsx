@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Paginacion, usePaginacion } from '../../../shared/ui/Paginacion';
 import { Icon } from '../../../shared/ui/Icon';
 import { Aviso, CabeceraInventario, Lateral, Pasos, cantidad, momento, num } from './comunes';
@@ -94,6 +95,7 @@ export function MovimientosPage() {
           )}
         </div>
         {hay && <button type="button" className="clr" onClick={() => setParams(new URLSearchParams(), { replace: true })}><Icon name="x" size={16} />Quitar filtros</button>}
+        <Ayuda tema="Movimientos">Elija un material para ver su <b>kardex</b> con el saldo después de cada movimiento. Las entradas vienen de «Llegó» (Reponer) y las salidas del taller; si algo no se registró, se corrige con «Corregir stock».</Ayuda>
         <button type="button" className="gw-btn gw-btn-secondary" style={{ marginLeft: 'auto' }} onClick={() => setCorrigiendo(true)}>Corregir stock</button>
       </div>
 
@@ -135,7 +137,6 @@ export function MovimientosPage() {
       )}
       {lista && lista.movimientos.length > 0 && <Paginacion {...pagina.props} />}
       {lista && !uno && lista.total > lista.movimientos.length && <p className="why" style={{ marginTop: -6 }}>Se muestran los {lista.movimientos.length} más recientes de {lista.total}. Elija un material para ver su historia completa.</p>}
-      <p className="why">Elija un material para ver su <b>kardex</b> con el saldo después de cada movimiento. Las entradas vienen de «Llegó» (Reponer) y las salidas del taller; si algo no se registró, se corrige con «Corregir stock».</p>
 
       {corrigiendo && (
         <CorregirStock materiales={stock} inicial={materialId} onClose={() => setCorrigiendo(false)}

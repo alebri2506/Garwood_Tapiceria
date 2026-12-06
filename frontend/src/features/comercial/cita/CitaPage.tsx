@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { MapsProvider } from '../../../shared/maps/MapsProvider';
@@ -78,8 +78,10 @@ export function CitaPage({ tipo }: { tipo: TipoCita }) {
   }, [codigo, nueva, tipo, intento]);
 
   const titulo = tipo === 'local' ? 'Cita en el local' : 'Visita a domicilio';
+  // Mientras no hay agenda que mostrar, el título de la pantalla queda para el lector de pantalla.
+  const conTitulo = (n: ReactNode) => <><h1 className="sr-only">{titulo}</h1>{n}</>;
   if (!codigo && !nueva) {
-    return params.get('nueva') === '1' ? (
+    return conTitulo(params.get('nueva') === '1' ? (
       <Alert tone="warning" title="Su solicitud todavía no se envió">
         Se recargó la página y se perdieron las fotos elegidas. <Link to="/cliente/solicitud">Vuelva a llenar la solicitud</Link>: al final elige el día y se envía todo junto.
       </Alert>
@@ -87,10 +89,10 @@ export function CitaPage({ tipo }: { tipo: TipoCita }) {
       <Alert tone="info" title="Elija la solicitud">
         Para agendar, abra su solicitud desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes</Link>.
       </Alert>
-    );
+    ));
   }
-  if (error) return <Alert tone="danger" title="No pudimos abrir la agenda">{error} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => setIntento((x) => x + 1)}>Reintentar</button></Alert>;
-  if (!s || (tipo === 'local' ? !local : !visita)) return <p className="muted" role="status">Cargando la agenda…</p>;
+  if (error) return conTitulo(<Alert tone="danger" title="No pudimos abrir la agenda">{error} <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => setIntento((x) => x + 1)}>Reintentar</button></Alert>);
+  if (!s || (tipo === 'local' ? !local : !visita)) return conTitulo(<p className="muted" role="status">Cargando la agenda…</p>);
 
   return (
     <MapsProvider>
@@ -234,7 +236,7 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
                 <div className="grid2" style={{ gap: 16, alignItems: 'start' }}>
                   <div className="stack" style={{ gap: 6 }}>
                     <CampoDireccion valor={dir} onChange={setDir} guardadas={guardadas} etiqueta="Dirección de la visita" />
-                    <span className="muted" style={{ fontSize: 12.5 }}>Sus direcciones guardadas en <Link to="/cliente/perfil">Mi perfil</Link>.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>Sus direcciones guardadas en <Link to="/cliente/perfil">Mi perfil</Link>.</span>
                   </div>
                   {/* Tocar el mapa llena la dirección (como dirección nueva). */}
                   <MapaUbicacion alto={240} ubicacion={mapa.ubicacion} etiqueta={mapa.etiqueta}
@@ -312,7 +314,7 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
               {!cancelando ? (
                 <div className="card stack">
                   <span className="ov">¿Le cambió el plan?</span>
-                  <p className="muted" style={{ fontSize: 13.5 }}>
+                  <p className="muted" style={{ fontSize: 14 }}>
                     {casa
                       ? 'Puede reprogramar o cancelar hasta el día anterior. Si no lo encontramos en casa, podrá reprogramar una sola vez; si vuelve a pasar, la solicitud vence.'
                       : 'Puede reprogramar o cancelar antes de la cita. Si no asiste, podrá reprogramar una sola vez; si vuelve a faltar, la solicitud vence.'}

@@ -44,7 +44,7 @@ export function AnterioresPage() {
     orden === 0 ? (a, b) => b.iso.localeCompare(a.iso) : orden === 1 ? (a, b) => a.iso.localeCompare(b.iso) : (a, b) => b.total - a.total,
   );
   const grupos = orden === 2
-    ? [{ t: 'POR MONTO', items: resultado }]
+    ? [{ t: 'Por monto', items: resultado }]
     : [...new Set(resultado.map((p) => p.anio))].map((y) => ({ t: String(y), items: resultado.filter((p) => p.anio === y) }));
   const hayFiltros = q !== '' || Object.values(filtros).some((v) => v !== null);
   const pedido = PEDIDOS.find((p) => p.codigo === elegido);

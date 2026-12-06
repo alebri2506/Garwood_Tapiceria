@@ -13,6 +13,7 @@ import {
 import { conBackend, salidasApi, type DatosSalida, type VistaSalidas } from './salidasApi';
 import '../conductor/conductor.css';
 import './salidas.css';
+import { useDialogo } from '../../../shared/ui/useDialogo';
 
 /**
  * A13 Salidas (CU-D01 y D02 · decisiones AC) — SOLO DISEÑO, con datos de ejemplo.
@@ -108,16 +109,12 @@ function PanelSalida({ s, horarios, onCerrar, onQuitar, onCancelar }: { s: Salid
   const enRuta = s.estado === 'En ruta';
   const [confirmar, setConfirmar] = useState(false);
   const h = horarios.find((x) => x.id === s.horario)!;
-  useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
-    window.addEventListener('keydown', tecla);
-    return () => window.removeEventListener('keydown', tecla);
-  }, [onCerrar]);
+  const ref = useDialogo<HTMLElement>(onCerrar);
   const cobrar = s.pedidos.reduce((t, p) => t + p.saldo, 0);
   return (
     <div className="sl-capa">
       <div className="sl-capa-fondo" onClick={onCerrar} aria-hidden="true" />
-      <aside className="sl-panel" role="dialog" aria-modal="true" aria-labelledby="sl-panel-tit">
+      <aside className="sl-panel" role="dialog" aria-modal="true" aria-labelledby="sl-panel-tit" ref={ref}>
         <header className="sl-panel-cab">
           <div>
             <span className="ov">{enRuta ? 'En ruta · solo para ver' : 'Salida programada'}</span>

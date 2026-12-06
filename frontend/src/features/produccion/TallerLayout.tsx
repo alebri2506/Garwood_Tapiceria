@@ -3,5 +3,5 @@ import '../../shared/movil/movil.css';
 
 /** Marco de la app del taller (celular): una sola columna. Sin barra inferior (R.12): T1 es la única pantalla de inicio. */
 export function TallerLayout() {
-  return <div className="movil"><Outlet /></div>;
+  return <main className="movil"><Outlet /></main>;
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_URL, ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
@@ -21,11 +21,16 @@ import './micotizacion.css';
 export function MiCotizacionPage() {
   const [params] = useSearchParams();
   const codigo = params.get('solicitud');
-  if (!API_URL) return <EmptyState icon="quote" title="Mi cotización">Esta pantalla necesita la API del taller.</EmptyState>;
+  if (!API_URL) return <SinCotizacion><EmptyState icon="quote" title="Mi cotización">Esta pantalla necesita la API del taller.</EmptyState></SinCotizacion>;
   if (!codigo) {
-    return <EmptyState icon="quote" title="Elija una cotización">Ábrala desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes y cotizaciones</Link>.</EmptyState>;
+    return <SinCotizacion><EmptyState icon="quote" title="Elija una cotización">Ábrala desde <Link to="/cliente/pedidos/solicitudes">Mis pedidos › Solicitudes y cotizaciones</Link>.</EmptyState></SinCotizacion>;
   }
   return <Cotizacion key={codigo} solicitud={codigo} />;
+}
+
+/** Mientras no hay cotización que mostrar, el título de la pantalla queda para el lector de pantalla. */
+function SinCotizacion({ children }: { children: ReactNode }) {
+  return <><h1 className="sr-only">Mi cotización</h1>{children}</>;
 }
 
 const dolares = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
@@ -110,12 +115,14 @@ function Cotizacion({ solicitud }: { solicitud: string }) {
 
   if (error) {
     return (
-      <EmptyState icon="quote" title={error.status === 404 ? 'Cotización no disponible' : 'No pudimos cargar su cotización'}>
-        {error.texto} <Link to="/cliente/pedidos/solicitudes">Volver a Mis pedidos</Link>
-      </EmptyState>
+      <SinCotizacion>
+        <EmptyState icon="quote" title={error.status === 404 ? 'Cotización no disponible' : 'No pudimos cargar su cotización'}>
+          {error.texto} <Link to="/cliente/pedidos/solicitudes">Volver a Mis pedidos</Link>
+        </EmptyState>
+      </SinCotizacion>
     );
   }
-  if (!c) return <p className="muted" role="status">Cargando su cotización…</p>;
+  if (!c) return <SinCotizacion><p className="muted" role="status">Cargando su cotización…</p></SinCotizacion>;
   return <Vista c={c} recargar={cargar} retorno={retorno} />;
 }
 
@@ -275,7 +282,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
           {c.observaciones.length > 0 && (
             <section className="card stack w4-obs" aria-labelledby="w4-obs">
-              <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 12.5 }}>Taller · {publicada}</span>}</div>
+              <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 13 }}>Taller · {publicada}</span>}</div>
               <ul className="w4-obsl">{c.observaciones.map((o) => <li key={o}><Icon name="info" size={18} /><span>{o}</span></li>)}</ul>
               <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder.</span>
             </section>
@@ -303,7 +310,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
         <aside className="wr">
           <section className="card stack w4-tot" style={{ gap: 10 }} aria-label={`Cotización ${c.codigo}`}>
-            <div className="between"><span className="ov">Cotización {c.codigo}</span>{vence && abierta && <span className="muted" style={{ fontSize: 12.5 }}>Válida hasta el {vence}</span>}</div>
+            <div className="between"><span className="ov">Cotización {c.codigo}</span>{vence && abierta && <span className="muted" style={{ fontSize: 13 }}>Válida hasta el {vence}</span>}</div>
             {varios
               ? c.muebles.map((m, i) => <div key={i} className="w4-line"><span>{nombreMueble(m)}</span><b>{dolares(m.precio)}</b></div>)
               : <div className="w4-line"><span>Precio del servicio</span><b>{dolares(servicio)}</b></div>}
@@ -417,7 +424,7 @@ function ElegirRecojo({ c, onListo }: { c: MiCotizacion; onListo(): void }) {
     <section className="card stack w4-rk" aria-labelledby="w4-rk">
       <div>
         <span className="ov">Último paso</span>
-        <h2 id="w4-rk" style={{ fontSize: 22 }}>{varios ? '¿Cuándo pasamos por sus muebles?' : '¿Cuándo pasamos por su mueble?'}</h2>
+        <h2 id="w4-rk" style={{ fontSize: 20 }}>{varios ? '¿Cuándo pasamos por sus muebles?' : '¿Cuándo pasamos por su mueble?'}</h2>
         <span className="muted" style={{ fontSize: 14 }}>Elija el día y la hora en que el camión pasa a recogerlo. Solo se muestran las horas libres del taller{disp?.desde ? `, desde el ${fechaLarga(deIso(disp.desde))}` : ''}: necesitamos al menos un día para preparar la salida.</span>
       </div>
       {error && <Alert tone="danger" title="No se guardó">{error}</Alert>}

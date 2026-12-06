@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { API_URL, ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { EmptyState } from '../../../shared/ui/EmptyState';
 import { Icon } from '../../../shared/ui/Icon';
 import { PricePanel } from '../../../shared/ui/PricePanel';
@@ -13,6 +14,7 @@ import { dolares } from '../atender/estado';
 import { cotizacionesApi, type ActividadArmada, type Armado, type EntradaCotizacion, type MuebleArmado } from './cotizacionesApi';
 import { FotosMueble } from './VisorMedios';
 import type { Medio } from './datos';
+import { conUnidad } from '../../../shared/unidades';
 
 const numero = (v: string | number) => { const n = typeof v === 'number' ? v : parseFloat(v.replace(',', '.')); return Number.isNaN(n) || n < 0 ? 0 : n; };
 const fechaLarga = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString('es-US', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -234,7 +236,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
     }
   };
   const sufijo = varios ? ` · ${m.corto}` : '';
-  const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'linear-gradient(135deg,#1E3A8A,#0B1B3A)', url: x.url }));
+  const medios: Medio[] = m.medios.map((x) => ({ nombre: x.nombre, origen: 'cliente', tipo: x.tipo === 'video' ? 'Video' : 'Foto', detalle: 'Enviado por el cliente', fondo: 'var(--navy-950)', url: x.url }));
   const nFotos = muebles.flatMap((x) => x.medios).filter((x) => x.tipo !== 'video').length;
   const nVideos = muebles.flatMap((x) => x.medios).length - nFotos;
   const telaFicha = m.tela.tipo === 'taller' ? m.tela.telas.map((tl) => `${tl.nombre} · ${f.yardas[tl.materialId] ?? 0} yd`).join(' + ') : m.tela.tipo === 'cliente' ? 'La brinda el cliente' : m.tela.tipo === 'no' ? 'No lleva tela' : 'Por definir';
@@ -263,7 +265,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
         {varios && (
           <section className="card stack" style={{ padding: 20 }} aria-labelledby="co-muebles">
             <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-              <h2 id="co-muebles" style={{ fontSize: 20 }}>Muebles de esta cotización · {muebles.length}</h2>
+              <span className="row" style={{ gap: 4 }}><h2 id="co-muebles" style={{ fontSize: 20 }}>Muebles de esta cotización · {muebles.length}</h2><Ayuda tema="el transporte con varios muebles">El transporte se cobra una sola vez para todos los muebles, porque se recogen y entregan en el mismo viaje.</Ayuda></span>
               <span className="muted" style={{ fontSize: 13 }}>Arme el precio de cada uno: el total se suma solo</span>
             </div>
             <div className="co-mtabs" role="group" aria-label="Mueble que está armando">
@@ -279,7 +281,6 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                 );
               })}
             </div>
-            <p className="audit" style={{ margin: 0 }}>El transporte se cobra una sola vez para todos los muebles, porque se recogen y entregan en el mismo viaje.</p>
           </section>
         )}
 
@@ -305,7 +306,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                   const totalCosto = m.tela.telas.reduce((t, tl) => t + (f.yardas[tl.materialId] ?? 0) * (tl.precio ?? 0), 0);
                   return (
                     <>
-                      <span className="muted" style={{ fontSize: 12.5 }}>{m.tela.nota.replace(/ · la pone el taller$/, '')} · {m.partes?.length ? 'distintas telas por partes' : m.tela.telas.length > 1 ? `${m.tela.telas.length} telas` : 'una tela para todo el mueble'}. {enVisita ? 'Las yardas se definieron en el paso Telas.' : 'Las yardas las mide el taller.'}</span>
+                      <span className="muted" style={{ fontSize: 13 }}>{m.tela.nota.replace(/ · la pone el taller$/, '')} · {m.partes?.length ? 'distintas telas por partes' : m.tela.telas.length > 1 ? `${m.tela.telas.length} telas` : 'una tela para todo el mueble'}. {enVisita ? 'Las yardas se definieron en el paso Telas.' : 'Las yardas las mide el taller.'}</span>
                       <div className="co-tl">
                         {m.tela.telas.map((tl) => {
                           const yd = f.yardas[tl.materialId] ?? 0;
@@ -339,13 +340,13 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                 {m.tela.tipo === 'cliente' && (
                   <>
                     <div className="kv"><span>Lo brinda el cliente</span><b className="num">$0</b></div>
-                    <span className="muted" style={{ fontSize: 12.5 }}>No se cobra tela. Al recibir el mueble y la tela en el taller se revisa que alcance.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>No se cobra tela. Al recibir el mueble y la tela en el taller se revisa que alcance.</span>
                   </>
                 )}
                 {m.tela.tipo === 'no' && (
                   <>
                     <div className="kv"><span>Este trabajo no lleva tela</span><b className="num">$0</b></div>
-                    <span className="muted" style={{ fontSize: 12.5 }}>Solo cambio de espuma o reparación de estructura.</span>
+                    <span className="muted" style={{ fontSize: 13 }}>Solo cambio de espuma o reparación de estructura.</span>
                   </>
                 )}
                 {m.tela.tipo === 'pendiente' && <Alert tone="warning" title="Falta la tela">{m.tela.nota}. No se puede publicar hasta que esté elegida.</Alert>}
@@ -374,7 +375,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
             </div>
             <div className="tbl-box" style={{ boxShadow: 'none' }}>
               <table className="t co-acts">
-                <thead><tr><th style={{ width: '24%' }}>Actividad</th><th className="r" style={{ width: 92 }}>Horas persona</th><th className="co-th-maq">Máquina</th><th className="r" style={{ width: 92 }}>Horas máq.</th><th className="co-th-mat">Materiales</th><th style={{ width: 44 }}><span className="co-sr">Quitar</span></th></tr></thead>
+                <thead><tr><th>Actividad</th><th className="r co-th-h">Horas persona</th><th className="co-th-maq">Máquina</th><th className="r co-th-h">Horas máquina</th><th className="co-th-mat">Materiales</th><th className="co-th-x"><span className="co-sr">Quitar</span></th></tr></thead>
                 <tbody>
                   {f.actividades.length === 0 && <tr><td colSpan={6} className="muted">Sin actividades todavía.</td></tr>}
                   {f.actividades.map((x) => (
@@ -425,7 +426,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                         ) : (
                           <>
                             {x.materiales.length === 0 && <span className="muted">—</span>}
-                            {x.materiales.map((y) => <span key={y.materialId} className="co-mat">{y.nombre} · {y.cantidad} {y.unidad}</span>)}
+                            {x.materiales.map((y) => <span key={y.materialId} className="co-mat">{y.nombre} · {conUnidad(y.cantidad, y.unidad)}</span>)}
                           </>
                         )}
                       </td>
@@ -445,7 +446,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
 
           <div className="co-qgrid">
             <section className="card stack" style={{ padding: 20 }} aria-label="Transporte">
-              <div className="between"><h3 style={{ fontSize: 16 }}>Transporte</h3>{t.aplica && <span className="pill"><Icon name={manual ? 'user' : 'lock'} size={14} />{manual ? 'A mano' : 'Calculado'}</span>}</div>
+              <div className="between"><span className="row" style={{ gap: 4 }}><h3 style={{ fontSize: 16 }}>Transporte</h3>{t.aplica && !manual && <Ayuda tema="Transporte">Se calcula solo, como una app de taxi: millas por calle desde el taller + qué tan grande es la carga. Las tarifas están en <Link to="/admin/parametros">Parámetros</Link>.</Ayuda>}</span>{t.aplica && <span className="pill"><Icon name={manual ? 'user' : 'lock'} size={14} />{manual ? 'A mano' : 'Calculado'}</span>}</div>
               {!t.aplica ? (
                 t.porDefinir
                   ? <Alert tone="warning" title="Falta definir el traslado">Se define en la cita o la visita: delivery (recojo y entrega) o lo lleva el cliente.</Alert>
@@ -465,7 +466,6 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                       <div className="kv"><span>Por distancia · {t.millas} mi × 2 viajes × ${t.porMilla.toFixed(2)}</span><b>{dolares(t.distancia ?? 0)}</b></div>
                       <div className="kv"><span>Por tamaño de la carga · {t.cargaTexto}</span><b>+{dolares(t.carga)}</b></div>
                       <div className="kv"><span>Costo (un solo cobro)</span><b>{dolares(t.calculado)}</b></div>
-                      <p className="audit" style={{ margin: 0 }}>Se calcula solo, como una app de taxi: millas por calle desde el taller + qué tan grande es la carga. Las tarifas están en <Link to="/admin/parametros">Parámetros</Link>.</p>
                     </>
                   ) : (
                     <Alert tone="warning" title="No se pudo calcular la distancia">No encontramos la ruta desde el taller hasta esta dirección. Ingrese el transporte a mano.</Alert>
@@ -483,7 +483,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
                   <span>Adelanto</span>
                   <b>{dolares(valorAdelanto)} · {pctAdelanto} % del total</b>
                 </div>
-                <span className="muted" style={{ fontSize: 12.5 }}>
+                <span className="muted" style={{ fontSize: 13 }}>
                   {adelanto == null
                     ? `Sugerido: ${a.condiciones.adelantoPct} % porque el cliente está ${a.condiciones.razon}.`
                     : `Cambiado para este pedido (el sugerido era ${a.condiciones.adelantoPct} %: ${dolares(sugeridoAdelanto)}).`}

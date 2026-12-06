@@ -6,6 +6,9 @@ import { AuthProvider } from './app/auth/AuthProvider';
 import './shared/styles/tokens.css';
 import './shared/styles/base.css';
 import './shared/styles/ui.css';
+import { iniciarTema } from './shared/tema/tema';
+
+iniciarTema();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

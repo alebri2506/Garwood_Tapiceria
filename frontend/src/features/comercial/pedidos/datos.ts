@@ -2,6 +2,7 @@
 // cuando exista la API vendrán de los pedidos, solicitudes y cotizaciones del cliente con sesión.
 // RG-08: aquí solo hay lo que el cliente puede ver (nada de costos internos ni márgenes).
 import type { IconName } from '../../../shared/ui/Icon';
+import { API_URL } from '../../../shared/api/http';
 
 type Tono = 'neutral' | 'info' | 'progress' | 'warning' | 'success' | 'danger';
 
@@ -216,3 +217,9 @@ export const PEDIDOS_ANTERIORES: PedidoAnterior[] = [
 ];
 
 export const dolares = (n: number) => '$' + n.toLocaleString('en-US');
+
+/**
+ * Lo que ve el cliente en W6b. Con backend todavía no hay API de pedidos anteriores: se muestra vacío en lugar de los
+ * pedidos de ejemplo (un cliente real no debe ver pedidos que no son suyos). Sin backend se ve el ejemplo del prototipo.
+ */
+export const ANTERIORES_VISIBLES: PedidoAnterior[] = API_URL ? [] : PEDIDOS_ANTERIORES;
