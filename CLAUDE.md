@@ -61,6 +61,7 @@ Este archivo se lee al inicio de cada chat. Resume qué es el proyecto, cómo se
 | Solicitud de cotización del cliente (flujo principal, alternos y excepciones) | `docs/contexto/hu-solicitud-cotizacion.md` |
 | Agenda de citas (modos, estados, reprogramación, bloqueos) | `docs/contexto/agenda.md` |
 | Mapa de pantallas del prototipo | `docs/prototipo/README.md` |
+| Guía de diseño: letra, superficies, radios, cifras, vacíos, ayudas y tono (aplicada primero en Panel y Estadísticas) | `docs/contexto/guia-diseno.md` |
 | Casos de uso, modelo de datos, estados, parámetros | `.claude/skills/garweb-contexto/SKILL.md` |
 
 Prototipo navegable en línea: https://garweb-garwood.netlify.app/
