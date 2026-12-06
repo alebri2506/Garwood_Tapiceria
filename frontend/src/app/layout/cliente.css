@@ -37,3 +37,10 @@
   .wtop .gw-btn-on-dark { order: 3; margin-left: 0; }
   .wbell { margin-left: auto; }
 }
+
+/* Guía de diseño (docs/contexto/guia-diseno.md), base común del portal del cliente: tarjetas de 12 px sin sombra,
+   títulos de sección en Inter 600 (Jakarta queda solo en el h1) y encabezados de tabla sin mayúsculas. */
+.wmain { --radius-card: 12px; }
+.wmain :is(h2, h3) { font-family: var(--font-sans); font-weight: 600; letter-spacing: -0.01em; }
+.wmain :is(.card, .tbl-box) { box-shadow: none; border-color: var(--line); }
+.wmain table.t th { text-transform: none; letter-spacing: 0; font-weight: 500; }

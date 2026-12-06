@@ -5,8 +5,9 @@ Reglas para que las pantallas se vean sobrias y profesionales, sin perder la pal
 Desde el 06/12/2026 hay una **base común para todas las pantallas del administrador** al final de
 `frontend/src/app/layout/admin.css` (solo dentro de `.main`): tarjetas de 12 px sin sombra, títulos de sección en
 Inter 600, cifras en Inter 600, encabezados de tabla sin mayúsculas y vacíos en una línea. Lo que cada módulo
-define con sus propias clases se va pasando por tandas. El portal del cliente y la app del taller y del conductor
-todavía no la usan.
+define con sus propias clases se va pasando por tandas. El portal del cliente tiene su propia base al final de
+`frontend/src/app/layout/cliente.css` (solo dentro de `.wmain`), y en sus pantallas se cambió solo la presentación:
+las notas siguen visibles porque al cliente le sirven a la vista. La app del taller y del conductor todavía no la usa.
 
 La regla general: **cambia la presentación, no el contenido ni los flujos.** Los textos, estados y nombres siguen
 siendo los del prototipo y de `decisiones-recientes.md`.

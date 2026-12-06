@@ -6,12 +6,12 @@
 .use { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 10px; }
 
 /* Telas por partes */
-.dz { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-sunken); }
+.dz { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-sunken); }
 .dzhd b { display: block; font-size: 15px; }
 .dzhd small { font-size: 13px; color: var(--ink-muted); }
 .dzgrid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 @media (max-width: 640px) { .dzgrid { grid-template-columns: 1fr; } }
-.draw { width: 100%; height: auto; background: var(--surface); border-radius: 14px; border: 1px solid var(--line); padding: 8px; }
+.draw { width: 100%; height: auto; background: var(--surface); border-radius: var(--radius-md); border: 1px solid var(--line); padding: 8px; }
 .draw rect.pt { cursor: pointer; stroke: var(--on-dark); stroke-width: 2; transition: filter 160ms; }
 .draw rect.pt:hover { filter: brightness(1.12); }
 .draw rect.pt.on { stroke: var(--blue-600); stroke-width: 4; }
@@ -32,7 +32,7 @@
 .fchip.on { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .fchip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sw { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr)); gap: 12px; }
-.sw button { position: relative; display: flex; flex-direction: column; padding: 0; border: 1.5px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; cursor: pointer; text-align: left; font-family: var(--font-sans); color: var(--ink); box-shadow: var(--shadow-sm); transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
+.sw button { position: relative; display: flex; flex-direction: column; padding: 0; border: 1.5px solid var(--line); border-radius: var(--radius-md); background: var(--surface); overflow: hidden; cursor: pointer; text-align: left; font-family: var(--font-sans); color: var(--ink); transition: border-color 160ms, box-shadow 160ms, transform 160ms; }
 .sw button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .sw .tex { position: relative; display: block; aspect-ratio: 4/3; overflow: hidden; }
 
@@ -40,7 +40,7 @@
 .sw .cap b { font-size: 14px; line-height: 1.25; }
 .sw .cap small { font-size: 12px; color: var(--ink-muted); }
 .sw .ck { position: absolute; top: 8px; right: 8px; z-index: 1; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 90%, transparent); border: 1.5px solid var(--surface); color: transparent; box-shadow: var(--shadow-sm); }
-.sw button.on { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+.sw button.on { border-color: var(--primary); }
 .sw button.on .ck { background: var(--primary); color: var(--on-primary); }
 @media (hover: hover) {
   .sw button:hover { border-color: var(--line-strong); }
@@ -51,7 +51,7 @@
 }
 
 /* Yardas */
-.yd { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--surface-sunken); border: 1px solid var(--line); }
+.yd { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); }
 .ydrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .ydrow > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ydrow b { font-size: 14px; }
@@ -68,9 +68,9 @@
 /* Calendario de recojo y franja */
 .pick2 { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 16px; align-items: start; }
 @media (max-width: 640px) { .pick2 { grid-template-columns: 1fr; } }
-.cal2 { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); }
+.cal2 { padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); }
 .cal2 .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.cal2 .hd b { font: 700 15px/1 var(--font-display); text-transform: capitalize; }
+.cal2 .hd b { font: 600 15px/1 var(--font-sans); text-transform: capitalize; }
 .cal2 .hd button { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 700 16px/1 var(--font-sans); cursor: pointer; }
 .cal2 .hd button[disabled] { opacity: .35; cursor: not-allowed; }
 .cal2 .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
@@ -78,7 +78,7 @@
 .cal2 .d { aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); font: 600 14px/1 var(--font-sans); font-variant-numeric: tabular-nums; cursor: pointer; position: relative; }
 .cal2 .d.ok { background: var(--primary-soft); }
 .cal2 .d.ok:hover { box-shadow: inset 0 0 0 1.5px var(--primary); }
-.cal2 .d.on { background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow-sm); }
+.cal2 .d.on { background: var(--primary); color: var(--on-primary); }
 .cal2 .d.td::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
 .cal2 .d[disabled] { color: var(--ink-muted); opacity: .45; cursor: not-allowed; background: transparent; }
 .cal2 .d.hol { text-decoration: line-through; }
@@ -86,10 +86,10 @@
 .cal2 .d:focus-visible, .cal2 .hd button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 .cal2 .lg { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--ink-muted); }
 .cal2 .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
-.selday { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 14px; background: var(--surface-sunken); border: 1px solid var(--line); }
+.selday { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: var(--radius-md); background: var(--surface-sunken); border: 1px solid var(--line); }
 .selday .big { display: flex; align-items: center; gap: 12px; }
-.selday .big > span { width: 52px; height: 56px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 800 20px/1 var(--font-display); color: var(--primary); }
-.selday .big > span > small { font: 700 11px/1 var(--font-sans); text-transform: uppercase; letter-spacing: .06em; color: var(--ink-muted); margin-bottom: 3px; }
+.selday .big > span { width: 52px; height: 56px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; font: 600 20px/1 var(--font-sans); color: var(--primary); }
+.selday .big > span > small { font: 700 11px/1 var(--font-sans); color: var(--ink-muted); margin-bottom: 3px; }
 .selday .big > div > b { display: block; font-size: 15px; }
 .selday .big > div > em { display: block; font-style: normal; font-size: 13px; color: var(--ink-muted); }
 .pslot { min-height: 44px; padding: 0 14px; border-radius: 9999px; border: 1.5px solid var(--line-strong); background: var(--surface); color: var(--ink); font: 600 14px/1 var(--font-sans); cursor: pointer; }
@@ -97,7 +97,7 @@
 .pslot:focus-visible { outline: none; box-shadow: var(--focus-ring); }
 
 /* W2 · diseño con varios muebles y acabado (prefijo w2-) */
-.w2-itbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.w2-itbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--surface); border: 1px solid var(--line); }
 .w2-itc { display: inline-flex; align-items: center; border-radius: 9999px; border: 1.5px solid var(--line-strong); background: var(--surface); overflow: hidden; max-width: 100%; }
 .w2-itc.on { border-color: var(--primary); background: var(--primary-soft); }
 .w2-itc-b { border: 0; background: transparent; padding: 9px 12px; min-height: 40px; font: 600 14px/1.2 var(--font-sans); color: var(--ink); cursor: pointer; text-align: left; min-width: 0; }
@@ -123,14 +123,14 @@
 
 /* W2 · recojo preferido por hora (diseño del 11/11): cuadrícula semanal día × hora */
 .pick2.ag2 { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); }
-.mag { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); }
+.mag { padding: 12px; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface); }
 .mag .hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.mag .hd b { font: 700 15px/1 var(--font-display); }
+.mag .hd b { font: 600 15px/1 var(--font-sans); }
 .mag .hd button { width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 16px; color: var(--ink); }
 .mag .hd button:disabled { opacity: .35; cursor: default; }
 .mg { display: grid; grid-template-columns: 44px repeat(6, minmax(0, 1fr)); gap: 4px; }
-.mg .dh { display: flex; flex-direction: column; align-items: center; font: 700 13px/1.1 var(--font-display); color: var(--ink); padding-bottom: 4px; }
-.mg .dh small { font: 600 11px/1.2 var(--font-sans); color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+.mg .dh { display: flex; flex-direction: column; align-items: center; font: 600 13px/1.1 var(--font-sans); color: var(--ink); padding-bottom: 4px; }
+.mg .dh small { font: 600 11px/1.2 var(--font-sans); color: var(--ink-muted); }
 .mg .dh.x { color: var(--ink-muted); opacity: .6; }
 .mg .hr { font-size: 12px; color: var(--ink-muted); display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; font-variant-numeric: tabular-nums; }
 .mg .lun { grid-column: 1 / -1; font-size: 11px; font-weight: 600; color: var(--ink-muted); text-align: center; padding: 3px 0; border-radius: 6px; background: var(--surface-sunken); }

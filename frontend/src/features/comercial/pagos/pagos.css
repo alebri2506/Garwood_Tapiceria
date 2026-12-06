@@ -80,9 +80,9 @@ button.pa-rcp:hover { border-color: var(--primary); }
 }
 
 /* W5 Pagos del pedido (Cliente) · diseño del 14/11 */
-.w5-sum { border-radius: var(--radius-card); padding: 20px 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; box-shadow: var(--shadow-sm); margin-bottom: 20px; }
+.w5-sum { border-radius: var(--radius-card); padding: 20px 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--line); display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px; margin-bottom: 20px; }
 .w5-sum span { font-size: 13px; font-weight: 600; color: var(--ink-muted); }
-.w5-sum b { display: block; font-family: var(--font-display); font-size: 28px; font-variant-numeric: tabular-nums; }
+.w5-sum b { display: block; font-family: var(--font-sans); font-weight: 600; font-size: 28px; font-variant-numeric: tabular-nums; }
 .w5-sum .w5-saldo { color: var(--warning-ink); }
 .w5-sum .w5-prox { font-size: 18px; line-height: 28px; }
 .w5-row { cursor: pointer; }
@@ -91,22 +91,22 @@ button.pa-rcp:hover { border-color: var(--primary); }
 .w5-motivo { font-size: 13px; color: var(--danger-ink); font-weight: 600; margin-top: 2px; }
 .w5-rec { padding: 8px 0; border-bottom: 1px dashed var(--line); }
 .w5-form { border: 2px solid var(--primary); }
-.w5-monto { font-family: var(--font-display); font-size: 20px; }
+.w5-monto { font-family: var(--font-sans); font-weight: 600; font-size: 20px; }
 .w5-sec { font-size: 13px; font-weight: 600; color: var(--ink-muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .w5-sec em { font-style: normal; text-transform: none; letter-spacing: 0; font-weight: 600; height: 20px; padding: 0 8px; border-radius: 9999px; background: var(--success-soft); color: var(--success-ink); display: inline-flex; align-items: center; }
 .w5-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .w5-grid.w5-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.w5-pm { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--line); background: var(--surface); text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-height: 64px; }
+.w5-pm { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: var(--radius-md); border: 1.5px solid var(--line); background: var(--surface); text-align: left; font: inherit; color: var(--ink); cursor: pointer; min-height: 64px; }
 .w5-pm b { font-size: 14px; }
 .w5-pm small { font-size: 12px; color: var(--ink-muted); line-height: 16px; }
 .w5-pm.on { border-color: var(--primary); background: var(--primary-soft); }
-.w5-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: var(--surface-sunken); }
+.w5-detail { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: var(--radius-md); background: var(--surface-sunken); }
 .w5-lock { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: var(--ink-muted); line-height: 18px; }
 .w5-lock svg { flex: none; margin-top: 1px; }
 .w5-dim { position: fixed; inset: 0; background: var(--scrim); z-index: 400; display: grid; place-items: center; padding: 16px; }
-.w5-co { width: min(420px, 100%); border-radius: 20px; background: var(--surface); box-shadow: var(--shadow-lg); overflow: hidden; }
+.w5-co { width: min(420px, 100%); border-radius: var(--radius-md); background: var(--surface); box-shadow: var(--shadow-lg); overflow: hidden; }
 .w5-co-h { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; background: var(--sidebar); color: var(--on-dark); }
-.w5-co-h b { font: 700 15px/1.2 var(--font-display); }
+.w5-co-h b { font: 600 15px/1.2 var(--font-sans); }
 .w5-co-h small { display: block; font-size: 12px; color: var(--on-dark-muted); }
 .w5-co-x { border: 0; background: transparent; color: var(--on-dark); cursor: pointer; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; }
 .w5-co-b { display: flex; flex-direction: column; gap: 12px; padding: 20px; }
