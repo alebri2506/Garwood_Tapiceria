@@ -9,7 +9,7 @@ import { POR_PAGINA, Paginacion } from '../../../shared/ui/Paginacion';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
 import { Toast } from '../../../shared/ui/Toast';
-import { AYUDA_POR_METODO, METODOS_MANUALES, REFERENCIA_POR_METODO } from './datos';
+import { AYUDA_POR_METODO, METODOS_MANUALES } from './datos';
 import {
   conceptoNombre, cuando, dinero, pagosAdminApi, type MetodoApi, type PagoAdmin, type ResumenPagos, type SaldoPendiente,
 } from './pagosApi';
@@ -28,7 +28,7 @@ const mensaje = (e: unknown) => (e instanceof ApiError ? e.message : 'Intente de
 
 interface Fila { key: string; ped: string; cli: string; col2: string; col3: string; origen?: { texto: string; pasarela: boolean }; monto: string; estado: string; tono: Tono }
 /** `fijo`: se abrió desde la fila de un pedido, así que el pago ya es de ese pedido (no se elige). */
-interface Registro { clave: string; fijo: boolean; monto: string; met: number; ref: string; error?: string }
+interface Registro { clave: string; fijo: boolean; monto: string; met: number; error?: string }
 const claveSaldo = (s: SaldoPendiente) => s.pedido ?? `COT:${s.cotizacion}`;
 
 /** A5 Pagos conectado al backend (CU-C12, C13 · decisiones O). */
@@ -121,7 +121,7 @@ export function PagosAdminConectada() {
 
   const abrirRegistro = (clave?: string) => {
     const s = saldos.find((x) => claveSaldo(x) === clave) ?? saldos[0];
-    if (s) setRegistro({ clave: claveSaldo(s), fijo: Boolean(clave), monto: s.debe.toFixed(2), met: 0, ref: '' });
+    if (s) setRegistro({ clave: claveSaldo(s), fijo: Boolean(clave), monto: s.debe.toFixed(2), met: 0 });
   };
   const sReg = registro ? saldos.find((x) => claveSaldo(x) === registro.clave) ?? null : null;
   const montoReg = registro ? Number(registro.monto) : 0;
@@ -134,7 +134,7 @@ export function PagosAdminConectada() {
     setOcupado(true);
     pagosAdminApi.registrar({
       ...(sReg.pedido ? { pedido: sReg.pedido } : { cotizacion: sReg.cotizacion! }),
-      monto: Math.round(montoReg * 100) / 100, metodo: METODO_API[registro.met]!, detalle: registro.ref.trim() || undefined,
+      monto: Math.round(montoReg * 100) / 100, metodo: METODO_API[registro.met]!,
     })
       .then(async (r) => {
         setToast({ t: 'Pago registrado y confirmado', txt: `${r.pedido} · recibo ${r.recibo}.${r.pedidoNuevo ? ' Se generó el pedido.' : ''} El saldo quedó en ${dinero(r.saldo)}.` });
@@ -211,7 +211,7 @@ export function PagosAdminConectada() {
                 <Cabecera ov={`${p.origenNombre === 'Cliente' ? 'Informado por el cliente' : 'Cobro en la entrega'} · por confirmar`} ped={p.pedido ?? p.cotizacion} cli={p.cliente} estado={actual.estado} tono={actual.tono} />
                 <div><span className="muted" style={{ fontSize: 13 }}>{conceptoNombre(p.concepto)}</span><div className="pa-big">{dinero(p.monto)}</div></div>
                 <Datos kv={[
-                  ['Método', p.metodoNombre], ['Referencia', p.detalle ?? '—'],
+                  ['Método', p.metodoNombre], ...(p.detalle ? [['Referencia', p.detalle]] as [string, string][] : []),
                   ['Registrado por', `${p.registradoPor.nombre ?? '—'} (${p.registradoPor.rol})`], ['Cuándo', cuando(p.fecha)],
                   ...(p.reemplazaA ? [['Reemplaza', 'Un comprobante que se rechazó antes']] as [string, string][] : []),
                 ]} />
@@ -326,11 +326,9 @@ export function PagosAdminConectada() {
                   <small className="muted" style={{ fontSize: 13 }}>Total {dinero(sReg.total)} · pagado {dinero(sReg.pagado)} · {sReg.estadoPedido}{!sReg.pedido ? ' · con el adelanto se genera el pedido' : ''}</small>
                 </label>
               )}
-              <div className="grid2" style={{ gap: 12 }}>
-                <TextField label="Monto recibido" prefix="$" inputMode="decimal" value={registro.monto} error={registro.error}
-                  onChange={(e) => setRegistro({ ...registro, monto: e.target.value, error: undefined })} />
-                <TextField label="Concepto" value={sReg.faltaAdelanto ? 'Adelanto' : 'Saldo'} readOnly hint="Según lo que debe" />
-              </div>
+              {/* Sin «Concepto» ni «Referencia» (decisiones AR): el concepto lo decide el sistema según lo que debe. */}
+              <TextField label="Monto recibido" prefix="$" inputMode="decimal" value={registro.monto} error={registro.error}
+                onChange={(e) => setRegistro({ ...registro, monto: e.target.value, error: undefined })} />
               <div className="stack" style={{ gap: 6 }}>
                 <span className="gw-field-label" id="pa-met">Método</span>
                 <div className="pa-mch" role="group" aria-labelledby="pa-met">
@@ -340,7 +338,6 @@ export function PagosAdminConectada() {
                 </div>
               </div>
               <p className="pa-hint">{AYUDA_POR_METODO[registro.met]}</p>
-              <TextField label="Referencia" optional maxLength={120} placeholder={REFERENCIA_POR_METODO[registro.met]} value={registro.ref} onChange={(e) => setRegistro({ ...registro, ref: e.target.value })} />
               <div className="pa-prev"><span>Saldo después de este pago</span><b>{dinero(Math.max(0, sReg.saldo - (Number.isNaN(montoReg) ? 0 : montoReg)))}</b></div>
             </div>
             <div className="pa-drf">

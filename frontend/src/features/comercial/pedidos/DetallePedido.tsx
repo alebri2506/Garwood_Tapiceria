@@ -11,7 +11,8 @@ import { pedidosApi } from './pedidosApi';
 import { useMisPedidos } from './MisPedidosLayout';
 
 const METODOS = ['Tarjeta', 'Cuenta bancaria', 'Zelle', 'Cheque', 'Efectivo'];
-export const TELEFONO_TALLER = { texto: '(908) 555-0110', tel: '9085550110' };
+/** Desde que el trabajo terminó ya no se pide la cancelación (02/12 · decisiones AR): el mueble está listo para entregar. */
+const SIN_CANCELACION = ['Terminado', 'En reparto', 'Listo para retiro', 'Entregado'];
 
 type Cancelacion = 'no' | 'abierta' | 'enviada';
 
@@ -119,10 +120,27 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
             {p.cuenta.pagos.map((x) => (
               <div key={x.l} className="row2"><span>{x.l}</span><b className="num" style={{ color: 'var(--success-ink)' }}>{x.v}</b></div>
             ))}
-            <div className="row2 saldo"><b>Saldo pendiente</b><b className="num">{p.cuenta.saldo}</b></div>
-            <small className="muted">Puede pagarlo antes de la entrega o al recibir su pedido con:</small>
-            <div className="meth">{METODOS.map((m) => <span key={m}>{m}</span>)}</div>
-            <Link className="gw-btn gw-btn-primary gw-btn-block" to={`/cliente/pagos?pedido=${p.id}`}>Pagar saldo y ver recibos</Link>
+            {/* Sin saldo, o con lo que falta ya pagado y en revisión: no hay nada que pagar, solo ver los recibos (05/12). */}
+            {p.cuenta.sinSaldo ? (
+              <>
+                <div className="row2 saldo"><b>Saldo</b><b className="num" style={{ color: 'var(--success-ink)' }}>$0 · pagado</b></div>
+                <small className="muted">Su pedido está pagado por completo.</small>
+                <Link className="gw-btn gw-btn-secondary gw-btn-block" to={`/cliente/pagos?pedido=${p.id}`}>Ver recibos</Link>
+              </>
+            ) : p.cuenta.enRevision ? (
+              <>
+                <div className="row2 saldo"><b>Saldo pendiente</b><b className="num">{p.cuenta.saldo}</b></div>
+                <small className="muted">Ya informó el pago de lo que falta: el taller lo está revisando.</small>
+                <Link className="gw-btn gw-btn-secondary gw-btn-block" to={`/cliente/pagos?pedido=${p.id}`}>Ver pagos y recibos</Link>
+              </>
+            ) : (
+              <>
+                <div className="row2 saldo"><b>Saldo pendiente</b><b className="num">{p.cuenta.saldo}</b></div>
+                <small className="muted">Puede pagarlo antes de la entrega o al recibir su pedido con:</small>
+                <div className="meth">{METODOS.map((m) => <span key={m}>{m}</span>)}</div>
+                <Link className="gw-btn gw-btn-primary gw-btn-block" to={`/cliente/pagos?pedido=${p.id}`}>Pagar saldo y ver recibos</Link>
+              </>
+            )}
           </div>
 
           <div className="card stack" style={{ gap: 10 }}>
@@ -154,7 +172,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
             )}
             {prog && !prog.puedeAvisar && (
               <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: '19px' }}>
-                {prog.enRuta ? 'Su pedido ya va en camino.' : 'Ya pasó el plazo para cambiarla.'} Si necesita algo, llame al taller: <a href={`tel:${TELEFONO_TALLER.tel}`}>{TELEFONO_TALLER.texto}</a>.
+                {prog.enRuta ? 'Su pedido ya va en camino.' : 'Ya pasó el plazo para cambiarla.'}
               </p>
             )}
             {p.entrega.accion && (
@@ -167,15 +185,15 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
             )}
           </div>
 
-          <div className="card stack" style={{ gap: 8 }}>
-            <span className="ov">¿Necesita algo?</span>
-            <a href={`tel:${TELEFONO_TALLER.tel}`} style={{ fontWeight: 600, fontSize: 14 }}>Llamar al taller · {TELEFONO_TALLER.texto}</a>
-            {cancelacion === 'no' && (
+          {/* Sin «Llamar al taller» (decisiones AR). La cancelación solo mientras el trabajo no terminó. */}
+          {cancelacion === 'no' && !SIN_CANCELACION.includes(p.estado) && (
+            <div className="card stack" style={{ gap: 8 }}>
+              <span className="ov">¿Necesita algo?</span>
               <button type="button" className="gw-btn gw-btn-ghost gw-btn-block lnk-danger" onClick={() => setCancelacion('abierta')}>
                 Solicitar cancelación
               </button>
-            )}
-          </div>
+            </div>
+          )}
 
           {cancelacion === 'abierta' && (
             <div className="card stack cancel-card">
@@ -196,7 +214,7 @@ export function DetallePedido({ pedido: p, volver }: { pedido: PedidoEnCurso; vo
                 </p>
               )}
               {p.cancelarPorTelefono ? (
-                <a className="gw-btn gw-btn-danger gw-btn-block" href={`tel:${TELEFONO_TALLER.tel}`}>Llamar para cancelar · {TELEFONO_TALLER.texto}</a>
+                <p className="muted" style={{ margin: 0, fontSize: 13.5, lineHeight: '20px' }}>Avísenos en el taller: calculamos el cargo con usted y le devolvemos el resto.</p>
               ) : (
                 <>
                   <TextField

@@ -18,7 +18,7 @@ function pantalla<M>(cargar: () => Promise<M>, dibujar: (m: M) => ReactElement) 
 
 // Pantallas A del diseño que aún no se implementan (ruta del menú lateral → pantalla).
 const PANTALLAS_ADMIN: [string, string][] = [
-  ['historial', 'A12 Historial'], ['clientes', 'A17 Clientes y expediente'],
+
   ['reclamos', 'A19 Reclamos e incidencias'],
 
 ];
@@ -77,7 +77,7 @@ export const router = createBrowserRouter([{
           { path: 'cotizacion', ...pantalla(() => import('../features/comercial/micotizacion/MiCotizacionPage'), (m) => <m.MiCotizacionPage />) },
           { path: 'pagos', ...pantalla(() => import('../features/comercial/pagos/PagosClientePage'), (m) => <m.PagosClientePage />) },
           { path: 'entrega', element: <PendientePage titulo="W7 Aviso de entrega" /> },
-          { path: 'reclamos', element: <PendientePage titulo="W9 Reclamos" /> },
+          { path: 'reclamos', ...pantalla(() => import('../features/historial/reclamos/ReclamosPage'), (m) => <m.ReclamosPage />) },
           { path: 'notificaciones', ...pantalla(() => import('../features/notificaciones/NotificacionesPage'), (m) => <m.NotificacionesPage />) },
           { path: 'perfil', ...pantalla(() => import('../features/historial/perfil/PerfilPage'), (m) => <m.PerfilPage />) },
         ],
@@ -116,6 +116,8 @@ export const router = createBrowserRouter([{
           { path: 'taller', ...pantalla(() => import('../features/despacho/recepciones/RecepcionesPage'), (m) => <m.RecepcionesPage />) },
           // A13 Salidas: solo diseño con datos de ejemplo (decisiones AC).
           { path: 'salidas', ...pantalla(() => import('../features/despacho/salidas/SalidasPage'), (m) => <m.SalidasPage />) },
+          { path: 'historial', ...pantalla(() => import('../features/historial/historialAdmin/HistorialAdminPage'), (m) => <m.HistorialAdminPage />) },
+          { path: 'clientes', ...pantalla(() => import('../features/historial/clientes/ClientesPage'), (m) => <m.ClientesPage />) },
           ...PANTALLAS_ADMIN.map(([path, titulo]) => ({ path, element: <PendientePage titulo={titulo} /> })),
         ],
       }],
@@ -124,24 +126,29 @@ export const router = createBrowserRouter([{
       path: '/taller',
       element: <RutaRol roles={['Tapicero']} />,
       // App del taller (celular · PWA): T1 Órdenes, T2 Orden y T3 Terminar.
-      children: [{ ...pantalla(() => import('../features/produccion/TallerLayout'), (m) => <m.TallerLayout />), children: [
-        { index: true, ...pantalla(() => import('../features/produccion/OrdenesPage'), (m) => <m.OrdenesPage />) },
-        { path: ':codigo', ...pantalla(() => import('../features/produccion/OrdenPage'), (m) => <m.OrdenPage />) },
-        { path: ':codigo/terminar', ...pantalla(() => import('../features/produccion/TerminarPage'), (m) => <m.TerminarPage />) },
-      ] }],
+      children: [{
+        ...pantalla(() => import('../features/produccion/TallerLayout'), (m) => <m.TallerLayout />), children: [
+          { index: true, ...pantalla(() => import('../features/produccion/OrdenesPage'), (m) => <m.OrdenesPage />) },
+          { path: ':codigo', ...pantalla(() => import('../features/produccion/OrdenPage'), (m) => <m.OrdenPage />) },
+          { path: ':codigo/terminar', ...pantalla(() => import('../features/produccion/TerminarPage'), (m) => <m.TerminarPage />) },
+        ]
+      }],
     },
     {
       path: '/conductor',
       element: <RutaRol roles={['Conductor']} />,
       // App del conductor (celular · PWA): D1 Hoja de ruta (lista y mapa), D2 Validar carga, D3/D4 Parada, D5 Cierre.
       // Solo frontend por ahora: la salida sale de datos de ejemplo (features/despacho/conductor/datos.ts).
-      children: [{ ...pantalla(() => import('../features/despacho/conductor/ConductorLayout'), (m) => <m.ConductorLayout />), children: [
-        { index: true, ...pantalla(() => import('../features/despacho/conductor/RutaPage'), (m) => <m.RutaPage />) },
-        { path: 'carga', ...pantalla(() => import('../features/despacho/conductor/CargaPage'), (m) => <m.CargaPage />) },
-        { path: 'parada/:n', ...pantalla(() => import('../features/despacho/conductor/ParadaPage'), (m) => <m.ParadaPage />) },
-        { path: 'cierre', ...pantalla(() => import('../features/despacho/conductor/CierrePage'), (m) => <m.CierrePage />) },
-        { path: 'mapa', ...pantalla(() => import('../features/despacho/conductor/MapaPage'), (m) => <m.MapaPage />) },
-      ] }],
+      children: [{
+        ...pantalla(() => import('../features/despacho/conductor/ConductorLayout'), (m) => <m.ConductorLayout />), children: [
+          { index: true, ...pantalla(() => import('../features/despacho/conductor/RutaPage'), (m) => <m.RutaPage />) },
+          { path: 'carga', ...pantalla(() => import('../features/despacho/conductor/CargaPage'), (m) => <m.CargaPage />) },
+          { path: 'parada/:n', ...pantalla(() => import('../features/despacho/conductor/ParadaPage'), (m) => <m.ParadaPage />) },
+          { path: 'cierre', ...pantalla(() => import('../features/despacho/conductor/CierrePage'), (m) => <m.CierrePage />) },
+          { path: 'mapa', ...pantalla(() => import('../features/despacho/conductor/MapaPage'), (m) => <m.MapaPage />) },
+          { path: 'avisos', ...pantalla(() => import('../features/despacho/conductor/AvisosPage'), (m) => <m.AvisosPage />) },
+        ]
+      }],
     },
 
     { path: '*', element: <Navigate to="/acceso" replace /> },

@@ -182,6 +182,10 @@ export function describir(e: EntradaBitacora, r: Referencias): EntradaLegible {
       return l('Dirección quitada', r.clientes.get(id) ?? '', nueva.direccionId ? `${quitada} · nueva principal: ${texto(nueva.etiqueta) || texto(nueva.direccion)}` : quitada);
     }
 
+    // A17 Clientes (decisiones AZ): el Administrador lo desactiva (con motivo) o lo reactiva.
+    case 'cliente_desactivado': return l('Cliente desactivado', r.clientes.get(id) ?? '', `Activo → Inactivo · ${texto(despues.motivo)}`);
+    case 'cliente_reactivado': return l('Cliente reactivado', r.clientes.get(id) ?? '', 'Inactivo → Activo');
+
     case 'cliente_registrado': {
       const tipo = despues.tipoPersona === 'empresa' ? 'Empresa' : 'Persona';
       const canal = CANALES[texto(despues.canalRegistro)];

@@ -130,8 +130,8 @@ export async function descartarSolicitud(usuarioId: number, codigo: string, moti
     await tx.cita.updateMany({ where: { solicitudId: s.id, estado: { in: ['Programada', 'En atención'] } }, data: { estado: 'Cancelada' } });
     await registrarBitacora(tx, { usuarioId, modulo: 'comercial', accion: 'solicitud_descartada', entidad: 'solicitud', entidadId: s.id, valorAnterior: { estado: s.estado }, valorNuevo: { estado: 'Descartada', motivo }, ip });
     avisos = await avisoAlCliente(tx, s.clienteId,
-      { solicitudId: s.id, tipo: 'solicitud_descartada', titulo: `Cerramos su solicitud ${codigo}`, mensaje: `Motivo: ${motivo.toLowerCase()}. Si quiere retomarla, envíe una nueva o llámenos.`, enlace: '/cliente/pedidos/solicitudes' },
-      `GARWEB · Cerramos su solicitud ${codigo}`, `Cerramos su solicitud ${codigo}. Motivo: ${motivo.toLowerCase()}.\n\nSi quiere retomarla, envíe una nueva solicitud o llámenos.`);
+      { solicitudId: s.id, tipo: 'solicitud_descartada', titulo: `Cerramos su solicitud ${codigo}`, mensaje: `Motivo: ${motivo.toLowerCase()}. Si quiere retomarla, envíe una nueva.`, enlace: '/cliente/pedidos/solicitudes' },
+      `GARWEB · Cerramos su solicitud ${codigo}`, `Cerramos su solicitud ${codigo}. Motivo: ${motivo.toLowerCase()}.\n\nSi quiere retomarla, envíe una nueva solicitud.`);
     await guardarAvisos(tx, avisos);
   });
   await enviarCorreos(correo, avisos);

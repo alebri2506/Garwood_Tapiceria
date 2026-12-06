@@ -18,14 +18,14 @@ import { siguienteRecibo } from './recibos.js';
 
 const error = (m: string, status = 400) => new ReglaNegocioError(m, status);
 const num = (d: { toString(): string } | null | undefined) => (d == null ? 0 : Number(d.toString()));
-const sinPasarela = () => error('El pago en línea todavía no está disponible. Llámenos al taller para aceptar su cotización.', 503);
+const sinPasarela = () => error('El pago en línea todavía no está disponible. Puede pagarlo en el taller.', 503);
 
 /** «Aceptar y pagar el adelanto»: crea la sesión de pago por el adelanto de la cotización y devuelve su página. */
 export async function iniciarPagoAdelanto(usuarioId: number, codigo: string, pasarela: Pasarela | null, comentario?: string, incrustado = false) {
   if (!pasarela) throw sinPasarela();
   const { s, cot } = await cargar(usuarioId, codigo);
   const estado = estadoEfectivo(cot.estado, cot.vigenciaHasta?.toISOString().slice(0, 10) ?? null);
-  if (estado === 'Vencida') throw error('Esta cotización ya venció. Llámenos y la recalculamos con los precios de hoy.', 409);
+  if (estado === 'Vencida') throw error('Esta cotización ya venció. Si todavía quiere el trabajo, envíe una nueva solicitud.', 409);
   if (estado !== 'Pendiente de respuesta' && estado !== 'Aceptada: pendiente de adelanto') throw error('Esta cotización ya fue respondida.', 409);
   const adelanto = num(cot.adelanto);
   if (adelanto <= 0) throw error('Esta cotización no lleva adelanto: acéptela y su pedido se genera al instante.', 409);

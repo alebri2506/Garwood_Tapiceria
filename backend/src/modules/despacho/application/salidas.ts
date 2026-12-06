@@ -9,7 +9,7 @@
 // Toda escritura queda en la bitácora (RG-02); nada se borra (RG-03).
 import { prisma, type Db } from '../../../shared/infrastructure/prisma.js';
 import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
-import { avisoAlCliente, avisosAlTaller, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
+import { avisoAlCliente, avisosAlConductor, avisosAlTaller, enlaceDiaConductor, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import { parametroNumero, parametroTexto } from '../../../shared/infrastructure/parametros.js';
 import { firmaValida, formatoDe, LIMITE_BYTES, type AlmacenArchivos, type ArchivoSubido } from '../../../shared/infrastructure/archivos.js';
@@ -18,7 +18,7 @@ import { hoyNegocio, leerFecha } from '../../comercial/domain/calendario.js';
 import { tipoDePedido } from '../../comercial/domain/pedido.js';
 import { instanteNY } from '../../comercial/domain/agenda.js';
 import { cambiarEstadoPedido } from '../../comercial/application/estadoPedido.js';
-import { cuenta } from '../../comercial/application/pagos.js';
+import { cerrarSiPagado, cuenta } from '../../comercial/application/pagos.js';
 import { limpiarPiezas, piezasRegistradas, totalPiezas, type Pieza } from '../../comercial/application/piezasMueble.js';
 
 export interface Quien { usuarioId: number; ip?: string }
@@ -177,6 +177,11 @@ export async function programarSalida(d: DatosSalida, q: Quien, correo: Correo, 
       const texto = `Su pedido ${p.codigo} está listo. Lo entregamos el ${momento}. El horario es de referencia; si no estará, avísenos.`;
       lista.push(...await avisoAlCliente(tx, p.clienteId, { tipo: 'entrega_programada', titulo: `Entrega programada · pedido ${p.codigo}`, mensaje: texto, enlace: `/cliente/pedidos?pedido=${p.codigo}` }, `Entrega programada · pedido ${p.codigo}`, texto));
     }
+    // Al repartidor (decisiones AM): se entera de su salida sin revisar la semana.
+    lista.push(...await avisosAlConductor(tx, conductor.id, {
+      tipo: 'conductor_salida_nueva', titulo: `Nueva salida · ${fechaLarga(d.fecha)}`,
+      mensaje: `Le asignaron ${codigos.length} ${codigos.length === 1 ? 'entrega' : 'entregas'} el ${momento}.`, enlace: enlaceDiaConductor(d.fecha),
+    }));
     await guardarAvisos(tx, lista);
     return { salida: s, avisos: lista };
   });
@@ -214,6 +219,12 @@ export async function quitarDeSalida(codigo: string, pedido: string, q: Quien, c
     const lista = await sacar(tx, s, [fila], 'Quitado de una salida');
     const quedan = s.pedidos.length - 1;
     if (!quedan) await tx.salida.update({ where: { id: s.id }, data: { estado: 'Cancelada' } });
+    const dia = comoTexto(s.fecha);
+    lista.push(...await avisosAlConductor(tx, s.conductorId, {
+      tipo: 'conductor_salida_cambio', titulo: quedan ? `Cambió su salida · ${fechaLarga(dia)}` : `Se canceló su salida · ${fechaLarga(dia)}`,
+      mensaje: quedan ? `Se quitó ${pedido} de su salida: le quedan ${quedan} ${quedan === 1 ? 'entrega' : 'entregas'}.` : `Se quitó ${pedido}, la única entrega: ya no tiene esa salida.`,
+      enlace: enlaceDiaConductor(dia),
+    }));
     await registrarBitacora(tx, {
       usuarioId: q.usuarioId, modulo: 'despacho', accion: 'salida_pedido_quitado', entidad: 'salida', entidadId: s.id, ip: q.ip,
       valorAnterior: { salida: s.codigo, pedidos: s.pedidos.length }, valorNuevo: { pedido, quedan, estado: quedan ? 'Programada' : 'Cancelada' },
@@ -230,6 +241,11 @@ export async function cancelarSalida(codigo: string, q: Quien, correo: Correo) {
     const s = await salidaProgramada(tx, codigo);
     const lista = await sacar(tx, s, s.pedidos, 'Salida cancelada');
     await tx.salida.update({ where: { id: s.id }, data: { estado: 'Cancelada' } });
+    const dia = comoTexto(s.fecha);
+    lista.push(...await avisosAlConductor(tx, s.conductorId, {
+      tipo: 'conductor_salida_cambio', titulo: `Se canceló su salida · ${fechaLarga(dia)}`,
+      mensaje: `Ya no tiene ${s.pedidos.length === 1 ? 'la entrega' : `las ${s.pedidos.length} entregas`} de ese día.`, enlace: enlaceDiaConductor(dia),
+    }));
     await registrarBitacora(tx, {
       usuarioId: q.usuarioId, modulo: 'despacho', accion: 'salida_cancelada', entidad: 'salida', entidadId: s.id, ip: q.ip,
       valorAnterior: { estado: 'Programada' }, valorNuevo: { salida: s.codigo, estado: 'Cancelada', pedidos: s.pedidos.map((x) => x.pedido.codigo) },
@@ -247,12 +263,6 @@ export async function fotosDeParada(pedidoId: number, tipo: 'recojo' | 'entrega'
   if (!almacen) return [];
   const fotos = await prisma.fotoPedido.findMany({ where: { pedidoId, tipo }, orderBy: { id: 'asc' }, select: { ruta: true } });
   return (await Promise.all(fotos.map((f) => almacen.urlTemporal(f.ruta, 15 * 60).catch(() => null)))).filter((x): x is string => Boolean(x));
-}
-
-/** Las entregas de hoy del conductor (en el orden planificado), para su hoja de ruta. */
-export async function entregasDeHoy(conductorId: number | null, ahora = new Date(), almacen: AlmacenArchivos | null = null) {
-  const hoy = leerFecha(hoyNegocio(ahora))!;
-  return entregasEntre(conductorId, hoy, hoy, SALIDA_ACTIVA, ahora, almacen);
 }
 
 /** Salidas que el repartidor ve al consultar otros días (decisiones AJ): las que vienen, la de hoy y las ya cerradas. */
@@ -301,7 +311,10 @@ export async function entregasEntre(conductorId: number | null, desde: Date, has
  * Una salida pasa a «En ruta»: ya no se corrige en A13 y sus pedidos pasan a «En reparto» (máquina de estados del pedido:
  * Terminado → En reparto → Entregado; si no se entrega, vuelve a Terminado).
  */
-async function ponerEnRuta(tx: Db, s: { id: number; codigo: string }, q: Quien, ahora: Date) {
+/** Lo que el repartidor marcó al validar la carga (decisiones AT): piezas subidas por pedido. */
+export interface Carga { codigo: string; piezas: number }
+
+async function ponerEnRuta(tx: Db, s: { id: number; codigo: string }, q: Quien, ahora: Date, cargas: Carga[] = []) {
   const { count } = await tx.salida.updateMany({ where: { id: s.id, estado: 'Programada' }, data: { estado: 'En ruta', iniciadaEn: ahora } });
   if (!count) return;
   const filas = await tx.salidaPedido.findMany({ where: { salidaId: s.id, estado: 'Asignado' }, include: { pedido: { include: { solicitud: { select: { traslado: true, muebles: { select: { servicio: true } } } } } } } });
@@ -309,14 +322,14 @@ async function ponerEnRuta(tx: Db, s: { id: number; codigo: string }, q: Quien, 
     if (f.pedido.estado !== 'Terminado') continue;
     await cambiarEstadoPedido(tx, { id: f.pedido.id, codigo: f.pedido.codigo, estado: f.pedido.estado, tipo: tipoDePedido(f.pedido.solicitud.muebles.map((m) => m.servicio), f.pedido.solicitud.traslado) }, 'En reparto', `Salió en la salida ${s.codigo}`, q);
   }
-  await registrarBitacora(tx, { usuarioId: q.usuarioId, modulo: 'despacho', accion: 'salida_iniciada', entidad: 'salida', entidadId: s.id, ip: q.ip, valorAnterior: { estado: 'Programada' }, valorNuevo: { salida: s.codigo, estado: 'En ruta', pedidos: filas.length } });
+  await registrarBitacora(tx, { usuarioId: q.usuarioId, modulo: 'despacho', accion: 'salida_iniciada', entidad: 'salida', entidadId: s.id, ip: q.ip, valorAnterior: { estado: 'Programada' }, valorNuevo: { salida: s.codigo, estado: 'En ruta', pedidos: filas.length, carga: filas.map((f) => ({ pedido: f.pedido.codigo, piezas: cargas.find((c) => c.codigo === f.pedido.codigo)?.piezas ?? null })) } });
 }
 
 /** D2 «Iniciar el recorrido»: las salidas de hoy del conductor pasan a «En ruta» (ya no se corrigen en A13). */
-export async function iniciarRecorrido(q: Quien, ahora = new Date()) {
+export async function iniciarRecorrido(q: Quien, ahora = new Date(), cargas: Carga[] = []) {
   const salidas = await prisma.salida.findMany({ where: { fecha: leerFecha(hoyNegocio(ahora))!, estado: 'Programada', conductorId: q.usuarioId } });
   if (!salidas.length) return { salidas: [] as string[] };
-  await prisma.$transaction(async (tx) => { for (const x of salidas) await ponerEnRuta(tx, x, q, ahora); });
+  await prisma.$transaction(async (tx) => { for (const x of salidas) await ponerEnRuta(tx, x, q, ahora, cargas); });
   return { salidas: salidas.map((s) => s.codigo) };
 }
 
@@ -350,9 +363,9 @@ export async function clienteNoEstara(usuarioId: number, codigo: string, motivo:
   const avisos = await prisma.$transaction(async (tx) => {
     const f = await tx.salidaPedido.findFirst({ where: { pedidoId: pedido.id, estado: 'Asignado', salida: { estado: { in: SALIDA_ACTIVA } } }, include: { salida: true } });
     if (!f) throw error('Su pedido no tiene una entrega programada.', 409);
-    if (f.salida.estado === 'En ruta') throw error('El camión ya salió con su pedido. Para cambiarlo, llame al taller.', 409);
+    if (f.salida.estado === 'En ruta') throw error('El camión ya salió con su pedido: ya no se puede cambiar.', 409);
     const { limite } = await limiteAviso(tx, comoTexto(f.salida.fecha), f.salida.horario as HorarioSalida);
-    if (ahora >= limite) throw error('Ya pasó el plazo para cambiar la entrega. Para cambiarla, llame al taller.', 409);
+    if (ahora >= limite) throw error('Ya pasó el plazo para cambiar la entrega.', 409);
     const detalle = motivo?.trim() || null;
     await tx.salidaPedido.update({ where: { id: f.id }, data: { estado: 'Quitado', motivo: 'Pidió otra fecha', detalle } });
     await tx.pedido.update({ where: { id: pedido.id }, data: { prioridadEntrega: 'Pidió otra fecha' } });
@@ -367,6 +380,12 @@ export async function clienteNoEstara(usuarioId: number, codigo: string, motivo:
       mensaje: `${nombreCliente(pedido.cliente)} no estará el ${fechaLarga(comoTexto(f.salida.fecha))}${detalle ? ` («${detalle}»)` : ''}. El pedido volvió a «Por entregar» como prioridad.`,
       enlace: '/admin/salidas',
     });
+    const dia = comoTexto(f.salida.fecha);
+    lista.push(...await avisosAlConductor(tx, f.salida.conductorId, {
+      tipo: 'conductor_salida_cambio', titulo: `No estará · ${codigo}`,
+      mensaje: `${nombreCliente(pedido.cliente)} no estará el ${fechaLarga(dia)}: ${codigo} sale de su ruta.${quedan ? '' : ' Era la única entrega: ya no tiene esa salida.'}`,
+      enlace: enlaceDiaConductor(dia),
+    }));
     await guardarAvisos(tx, lista);
     return lista;
   });
@@ -393,10 +412,11 @@ async function fotosValidas(fotos: ArchivoSubido[]) {
 /**
  * D4: el repartidor registra la entrega en la casa del cliente. **Sin firma** (decisiones AD): la foto del mueble entregado
  * es la prueba. Entregada: piezas que recibió el cliente, al menos 1 foto y, si cobra, el pago (queda «Por confirmar»
- * hasta que el Administrador lo confirme en A5; Zelle exige la captura). El pedido pasa a «Entregado».
+ * hasta que el Administrador lo confirme en A5). Sin foto del pago (decisiones AL): el efectivo y el cheque se entregan
+ * en mano y el Zelle se confirma contra el banco. El pedido pasa a «Entregado».
  * No se pudo (cliente ausente, dirección incorrecta): vuelve a «Terminado» y a «Por entregar» como prioridad.
  */
-export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fotos: ArchivoSubido[], comprobante: ArchivoSubido | undefined, q: Quien, deps: { almacen: AlmacenArchivos; correo: Correo }, ahora = new Date()) {
+export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fotos: ArchivoSubido[], q: Quien, deps: { almacen: AlmacenArchivos; correo: Correo }, ahora = new Date()) {
   const f = await prisma.salidaPedido.findUnique({ where: { id: paradaId }, include: { salida: true, pedido: { include: { cliente: true, solicitud: { select: { traslado: true, muebles: { select: { servicio: true } } } } } } } });
   if (!f) throw error('No encontramos esa entrega.', 404);
   if (f.salida.conductorId !== q.usuarioId) throw error('Esta entrega es de otro conductor.', 403);
@@ -409,11 +429,8 @@ export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fo
   if (r.resultado === 'entregada') {
     if (!fotos.length) throw error('Tome al menos una foto del mueble entregado: es la prueba de la entrega.', 400, { fotos: 'Tome al menos una foto.' });
     if (!piezas.length) throw error('Marque las piezas que entregó.', 400, { piezas: 'Marque las piezas.' });
-    if (r.cobro?.metodo === 'zelle' && !comprobante) throw error('Tome la foto de la captura del Zelle.', 400, { comprobante: 'Foto de la captura.' });
-    if (comprobante) await fotosValidas([comprobante]);
   }
   const rutas = await Promise.all(fotos.map((x) => deps.almacen.guardar(x, `pedidos/${p.codigo}/entrega`)));
-  const rutaComprobante = r.resultado === 'entregada' && r.cobro && comprobante ? await deps.almacen.guardar(comprobante, `pagos/${p.codigo}`) : null;
   try {
     const avisos = await prisma.$transaction(async (tx) => {
       // Si el repartidor no tocó «Iniciar el recorrido», la salida sale ahora.
@@ -443,7 +460,7 @@ export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fo
           const pago = await tx.pago.create({
             data: {
               cotizacionId: conPagos.cotizacionId, pedidoId: p.id, concepto: c.faltaAdelanto ? 'adelanto' : 'saldo', monto, metodo: r.cobro.metodo, origen: 'conductor', estado: 'Por confirmar',
-              detalle: r.cobro.detalle?.trim() || null, comprobanteRuta: rutaComprobante, comprobanteMime: comprobante?.mimetype ?? null, registradoPor: q.usuarioId,
+              detalle: r.cobro.detalle?.trim() || null, registradoPor: q.usuarioId,
             },
           });
           cobro = { monto, metodo: r.cobro.metodo };
@@ -453,6 +470,8 @@ export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fo
         await cambiarEstadoPedido(tx, { id: p.id, codigo: p.codigo, estado: actual.estado, tipo }, 'Entregado', `Entregado en la salida ${f.salida.codigo}`, q);
         const texto = `Entregamos su ${p.descripcion.toLowerCase()} (pedido ${p.codigo}). ¡Gracias por confiar en Garwood!`;
         lista.push(...await avisoAlCliente(tx, p.clienteId, { tipo: 'pedido_avance', titulo: `Pedido entregado · ${p.codigo}`, mensaje: texto, enlace: `/cliente/pedidos/anteriores` }, `Pedido entregado · ${p.codigo}`, texto));
+        // Ya estaba pagado (sin cobro al entregar): se cierra en el acto (decisiones AO).
+        lista.push(...await cerrarSiPagado(tx, p.id, q));
       } else {
         await cambiarEstadoPedido(tx, { id: p.id, codigo: p.codigo, estado: actual.estado, tipo }, 'Terminado', `No se pudo entregar: ${r.incidencia}`, q);
         await tx.pedido.update({ where: { id: p.id }, data: { prioridadEntrega: 'No se pudo entregar' } });
@@ -469,7 +488,7 @@ export async function registrarEntrega(paradaId: number, r: ResultadoEntrega, fo
     });
     await enviarCorreos(deps.correo, avisos);
   } catch (e) {
-    await Promise.all([...rutas, ...(rutaComprobante ? [rutaComprobante] : [])].map((x) => deps.almacen.eliminar(x).catch(() => undefined)));
+    await Promise.all(rutas.map((x) => deps.almacen.eliminar(x).catch(() => undefined)));
     throw e;
   }
 }

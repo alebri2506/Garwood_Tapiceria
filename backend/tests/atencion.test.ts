@@ -138,6 +138,9 @@ describe('A2b · Atender la visita a domicilio', () => {
     expect(r.status).toBe(200);
     expect(r.body.pedido.recojo).toMatchObject({ tipo: 'agendado', estado: 'Programado', fecha: libre.fecha, hora: libre.hora });
     expect(await prisma.notificacion.count({ where: { solicitudId: uno.s.id, tipo: 'recojo_programado' } })).toBe(1);
+    // El repartidor se entera del recojo nuevo en su campana (decisiones AM).
+    const conductorId = (await prisma.usuario.findUniqueOrThrow({ where: { nombreUsuario: 'conductor' } })).id;
+    expect(await prisma.notificacion.findFirst({ where: { usuarioId: conductorId, tipo: 'conductor_recojo_nuevo', mensaje: { contains: p1 } } })).toMatchObject({ enlace: `/conductor?vista=fecha&f=${libre.fecha}` });
     expect((await api('post', `/atencion/pedidos/${p1}/recojo`).send({ tipo: 'en_visita' })).status).toBe(409);
 
     // Esa hora ya no está libre para otro recojo.

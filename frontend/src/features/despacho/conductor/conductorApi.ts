@@ -9,7 +9,7 @@ export interface ResultadoApi {
 }
 export interface ParadaApi extends Parada { id: number; estado: 'Programado' | 'Realizado' | 'Fallido'; resultado: ResultadoApi | null }
 /** `enRuta`: el conductor ya inició el recorrido de su salida de hoy (A13 · decisiones AC). */
-export interface RutaApi { fecha: string; taller: { direccion: string }; paradas: ParadaApi[]; deEjemplo: boolean; enRuta?: boolean }
+export interface RutaApi { fecha: string; taller: { direccion: string }; paradas: ParadaApi[]; deEjemplo: boolean; enRuta?: boolean; cerrada?: boolean }
 
 /** Otros días, solo para mirar (decisiones X · AJ): las entregas de sus salidas y los recojos, agrupados por día. */
 export interface AgendaApi { hoy: string; desde: string; hasta: string; historialDias: number; dias: { fecha: string; paradas: ParadaApi[] }[] }
@@ -27,22 +27,22 @@ interface ConductorApi {
   /** D1 · otros días (una fecha o una semana, máx. 7 días): solo para consultar. */
   agenda(desde: string, hasta: string): Promise<AgendaApi>;
   /** D2 «Iniciar el recorrido»: su salida de hoy pasa a «En ruta» (el Administrador ya no la corrige). */
-  iniciar(): Promise<void>;
+  iniciar(cargas?: { codigo: string; piezas: number }[]): Promise<void>;
   /** D2b: sacar una entrega de la ruta porque faltan piezas (vuelve a «Por entregar» como prioridad). */
   sacar(id: number, motivo?: string): Promise<void>;
   /** D5: cerrar el día; las salidas de hoy quedan «Cerradas» y al Administrador le llega el resumen. */
   cerrar(): Promise<{ entregadas: number; noEntregadas: number }>;
   /** D4: registrar la entrega (piezas, fotos y cobro) o por qué no se pudo. */
-  registrarEntrega(id: number, datos: DatosEntrega, fotos: File[], comprobante?: File): Promise<void>;
+  registrarEntrega(id: number, datos: DatosEntrega, fotos: File[]): Promise<void>;
   /** D3: registrar el recojo (piezas + fotos) o por qué no se pudo. */
   registrarRecojo(id: number, datos: DatosRecojo, fotos: File[]): Promise<void>;
 }
 
 const http: ConductorApi = {
   async ruta() {
-    const r = await apiFetch<{ fecha: string; taller: { direccion: string }; enRuta?: boolean; paradas: (Omit<ParadaApi, 'piezas' | 'confirmacion' | 'saldo'> & { piezas?: number | null; saldo?: number })[] }>('/conductor/ruta');
+    const r = await apiFetch<{ fecha: string; taller: { direccion: string }; enRuta?: boolean; cerrada?: boolean; paradas: (Omit<ParadaApi, 'piezas' | 'confirmacion' | 'saldo'> & { piezas?: number | null; saldo?: number })[] }>('/conductor/ruta');
     return {
-      fecha: r.fecha, taller: r.taller, deEjemplo: false, enRuta: r.enRuta,
+      fecha: r.fecha, taller: r.taller, deEjemplo: false, enRuta: r.enRuta, cerrada: r.cerrada,
       // Recojo: lo agendó el cliente (ya está confirmado) y las piezas se cuentan allá. Entrega (A13): trae sus piezas y el
       // saldo a cobrar; se avisó al cliente al programarla.
       paradas: r.paradas.map((p) => (p.tipo === 'Entrega'
@@ -50,8 +50,8 @@ const http: ConductorApi = {
         : { ...p, piezas: null, confirmacion: 'Confirmada' as const, saldo: 0 })),
     };
   },
-  async iniciar() {
-    await apiFetch('/conductor/salida/iniciar', { method: 'POST' });
+  async iniciar(cargas = []) {
+    await apiFetch('/conductor/salida/iniciar', { method: 'POST', body: JSON.stringify({ cargas }) });
   },
   async agenda(desde, hasta) {
     const r = await apiFetch<AgendaApi>(`/conductor/agenda?desde=${desde}&hasta=${hasta}`);
@@ -63,11 +63,10 @@ const http: ConductorApi = {
     await apiFetch(`/conductor/entregas/${id}/sacar`, { method: 'POST', body: JSON.stringify({ motivo }) });
   },
   cerrar: () => apiFetch<{ entregadas: number; noEntregadas: number }>('/conductor/salida/cerrar', { method: 'POST' }),
-  async registrarEntrega(id, datos, fotos, comprobante) {
+  async registrarEntrega(id, datos, fotos) {
     const fd = new FormData();
     fd.append('datos', JSON.stringify(datos));
     for (const f of fotos) fd.append('fotos', f, f.name);
-    if (comprobante) fd.append('comprobante', comprobante, comprobante.name);
     await apiFetch<{ ok: true }>(`/conductor/entregas/${id}`, { method: 'POST', body: fd });
   },
   async registrarRecojo(id, datos, fotos) {

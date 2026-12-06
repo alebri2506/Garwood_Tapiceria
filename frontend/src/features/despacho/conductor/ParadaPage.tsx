@@ -12,7 +12,7 @@ import {
 } from './datos';
 import { ApiError } from '../../../shared/api/http';
 import { conductorApi } from './conductorApi';
-import { horaAhora, piezasDe, useSalida, type Resultado } from './salida';
+import { horaAhora, piezasDe, sePuedeHacer, useSalida, type Resultado } from './salida';
 
 /** Qué pasa con cada incidencia (prototipo D3/D4). */
 const EFECTO: Record<Incidencia, { titulo: string; texto: string; ejemplo: string }> = {
@@ -21,16 +21,11 @@ const EFECTO: Record<Incidencia, { titulo: string; texto: string; ejemplo: strin
   'Rechaza una pieza': { titulo: 'Se abre un reclamo', texto: 'La pieza rechazada vuelve al taller; las demás se entregan si el cliente acepta. Tome foto del daño.', ejemplo: 'Ej.: mancha en el cojín derecho' },
   'Piezas distintas': { titulo: 'Entrega con observación', texto: 'Se anota la diferencia y se avisa al Administrador.', ejemplo: 'Ej.: el cliente dice que eran 10 piezas' },
 };
-const NOTA_COBRO: Record<MedioCobro, string> = {
-  Efectivo: 'Cuente el dinero delante del cliente. Entréguelo al Administrador al volver.',
-  Cheque: 'Revise el monto y que el cheque esté firmado. Entréguelo al Administrador al volver. Foto opcional.',
-  Zelle: 'Tome foto de la captura en el celular del cliente (obligatoria).',
-};
 
 /** D3 Recojo / D4 Entrega (CU-D05, D06, D07): lo que se hace en cada parada. */
 export function ParadaPage() {
   const n = Number(useParams().n);
-  const { e, estadoDe, siguiente, paradas, despachar } = useSalida();
+  const { e, estadoDe, paradas } = useSalida();
   const p = paradas.find((x) => x.n === n);
   if (!p) return <Navigate to="/conductor" replace />;
   const r = e.resultados[p.n];
@@ -52,19 +47,12 @@ export function ParadaPage() {
             </div>
           )}
         </div>
-        {!r && e.estado === 'Programada' && <Previa p={p} hayEntregas={paradas.some(esEntrega)} />}
-        {r && <Hecho p={p} r={r} siguiente={siguiente} />}
+        {/* Antes de poder hacerla (solo una entrega sin carga validada): solo para mirar. */}
+        {!r && e.estado === 'Programada' && !sePuedeHacer(e, p) && <Previa p={p} hayEntregas={paradas.some(esEntrega)} />}
+        {r && <Hecho p={p} r={r} />}
       </div>
-      {!r && e.estado === 'En ruta' && (esEntrega(p) ? <Entrega p={p} /> : <Recojo p={p} />)}
-      {/* Antes de salir: desde aquí mismo se inicia el recorrido (o se valida la carga si hay entregas). */}
-      {!r && e.estado === 'Programada' && (
-        <div className="movil-foot">
-          {paradas.some(esEntrega)
-            ? <Link to="/conductor/carga" className="mv-btn pri"><Icon name="package" size={22} />Validar la carga</Link>
-            : <button type="button" className="mv-btn pri" onClick={() => { despachar({ tipo: 'iniciar' }); window.scrollTo(0, 0); }}><Icon name="truck" size={22} />Iniciar el recorrido</button>}
-          <Link to="/conductor" className="mv-btn chico">Volver a la hoja de ruta</Link>
-        </div>
-      )}
+      {!r && sePuedeHacer(e, p) && (esEntrega(p) ? <Entrega p={p} /> : <Recojo p={p} />)}
+      {/* Antes de salir no hay botones: validar la carga e iniciar el recorrido son del día y van en la hoja de ruta (decisiones AK). */}
       {/* Sin «Volver a la hoja de ruta» abajo: para eso está la flecha de arriba (decisiones AH). */}
     </>
   );
@@ -84,8 +72,8 @@ function Previa({ p, hayEntregas }: { p: Parada; hayEntregas: boolean }) {
   return (
     <>
       <div className="movil-aviso" role="status">
-        <b>{hayEntregas ? 'Primero valide la carga.' : 'Inicie el recorrido para registrar esta parada.'}</b>{' '}
-        {hayEntregas ? 'Confirme las piezas de cada pedido y luego inicie la salida.' : `Mientras tanto, esto es lo que hará en ${entrega ? 'la entrega' : 'el recojo'}.`}
+        <b>{hayEntregas ? 'Primero valide la carga desde la hoja de ruta.' : 'Inicie el recorrido desde la hoja de ruta.'}</b>{' '}
+        {`Mientras tanto, esto es lo que hará en ${entrega ? 'la entrega' : 'el recojo'}.`}
       </div>
       {p.referencia && <div className="movil-card cd-previa"><span className="rotulo">Referencia</span><span>{p.referencia}</span></div>}
       <section className="movil-card cd-previa" aria-labelledby="cd-pv-pasos">
@@ -106,13 +94,12 @@ function Previa({ p, hayEntregas }: { p: Parada; hayEntregas: boolean }) {
 const textoPiezasEntrega = (n: number | null) => (n == null ? 'Las cuenta al cargar el camión.' : `${cuantasPiezas(n)}, confirmadas al recibir el mueble en el taller.`);
 
 /** Resultado ya guardado de la parada. */
-function Hecho({ p, r, siguiente }: { p: Parada; r: Resultado; siguiente?: Parada }) {
+function Hecho({ p, r }: { p: Parada; r: Resultado }) {
   const fallida = r.incidencia != null && NO_SE_HACE.includes(r.incidencia);
   if (r.enTaller) {
     return (
       <>
         <div className="movil-aviso ok" role="status"><b>El mueble ya está en el taller.</b> El Administrador registró que llegó: no hay nada que hacer en esta parada.</div>
-        {siguiente && <Link to={`/conductor/parada/${siguiente.n}`} className="mv-btn pri"><Icon name="truck" size={22} />Siguiente: parada {siguiente.n} · {siguiente.cliente.split(' ')[0]}</Link>}
       </>
     );
   }
@@ -157,7 +144,7 @@ function Hecho({ p, r, siguiente }: { p: Parada; r: Resultado; siguiente?: Parad
         </section>
       )}
       {entrega && r.cobro && <p className="audit">El cobro queda «Por confirmar» hasta que el Administrador lo reciba.</p>}
-      {siguiente && <Link to={`/conductor/parada/${siguiente.n}`} className="mv-btn pri"><Icon name="truck" size={22} />Siguiente: parada {siguiente.n} · {siguiente.cliente.split(' ')[0]}</Link>}
+      {/* Sin «Siguiente parada»: ir a la siguiente se hace desde la hoja de ruta (decisiones AK). */}
     </>
   );
 }
@@ -194,13 +181,10 @@ function Entrega({ p }: { p: Parada }) {
   const lleva = piezasDe(e, p) ?? 1;
   const [recibio, setRecibio] = useState(false);
   const [entrego, setEntrego] = useState(lleva);
-  // Con la lista del taller (decisiones V): el cliente revisa línea por línea.
+  // Las piezas ya se validaron una por una al cargar (decisiones AT): aquí basta con que el cliente confirme que recibió todo.
   const lista = p.lista ?? [];
-  const [vistas, setVistas] = useState<Record<number, boolean>>({});
-  const todasVistas = lista.length > 0 && lista.every((_, i) => vistas[i]);
   const [fotos, setFotos] = useState<File[]>([]);
   const [medio, setMedio] = useState<MedioCobro | null>(null);
-  const [fotoCobro, setFotoCobro] = useState<File[]>([]);
   const [conIncid, setConIncid] = useState(false);
   const [incid, setIncid] = useState<Incidencia | null>(null);
   const [detalle, setDetalle] = useState('');
@@ -208,24 +192,23 @@ function Entrega({ p }: { p: Parada }) {
 
   const fallida = conIncid && incid != null && NO_SE_HACE.includes(incid);
   const observacion = conIncid && incid != null && !fallida;
-  const nEntregadas = lista.length ? lista.reduce((s, x, i) => s + (vistas[i] ? x.cantidad : 0), 0) : recibio ? lleva : entrego;
-  const confirmado = lista.length ? todasVistas : recibio;
+  const nEntregadas = recibio ? lleva : entrego;
+  const confirmado = recibio;
   const cobra = p.saldo > 0;
   const falta = conIncid && !incid ? 'Elija qué pasó'
     : fallida ? null
       : incid === 'Rechaza una pieza' && fotosIncid.length === 0 ? 'Falta la foto del daño'
-        : !observacion && !confirmado ? (lista.length ? 'Revise cada pieza con el cliente' : lleva === 1 ? 'Confirme que el cliente recibió la pieza' : `Confirme que el cliente recibió las ${lleva} piezas`)
-            : fotos.length === 0 ? 'Falta la foto de la entrega'
-              : cobra && !medio ? 'Elija cómo pagó'
-                : cobra && medio === 'Zelle' && fotoCobro.length === 0 ? 'Falta la foto de la captura de Zelle' : null;
+        : !observacion && !confirmado ? (lleva === 1 ? 'Confirme que el cliente recibió la pieza' : `Confirme que el cliente recibió las ${lleva} piezas`)
+          : fotos.length === 0 ? 'Falta la foto de la entrega'
+            : cobra && !medio ? 'Elija cómo pagó' : null;
   // Se guarda en el servidor; sin backend, la salida de ejemplo lo deja solo en memoria.
   const guardar = async () => {
     setEnviando(true);
     setErrorEnvio('');
     try {
       if (!deEjemplo && p.id != null) {
-        const piezas = lista.length
-          ? lista.filter((_, i) => vistas[i]).map((x) => ({ nombre: x.nombre, cantidad: x.cantidad }))
+        const piezas = recibio && lista.length
+          ? lista.map((x) => ({ nombre: x.nombre, cantidad: x.cantidad }))
           : [{ nombre: p.mueble, cantidad: nEntregadas }];
         await conductorApi.registrarEntrega(
           p.id,
@@ -237,7 +220,6 @@ function Entrega({ p }: { p: Parada }) {
               observacion: observacion ? `${incid}${detalle.trim() ? `: ${detalle.trim()}` : ''}` : undefined,
             },
           fallida ? fotosIncid : [...fotos, ...fotosIncid],
-          !fallida && cobra && fotoCobro[0] ? fotoCobro[0] : undefined,
         );
       }
       despachar({
@@ -267,24 +249,12 @@ function Entrega({ p }: { p: Parada }) {
           <>
             <section className="movil-card">
               <b>1. Entregue las piezas al cliente</b>
-              {lista.length > 0 ? (
-                <>
-                  <p className="audit">Revíselas juntos: toque cada línea que el cliente recibe. Es lo que se confirmó al recibir el mueble en el taller.</p>
-                  <div className="cd-lista-piezas" role="group" aria-label="Piezas que recibe el cliente">
-                    {lista.map((x, k) => (
-                      <div key={`${x.nombre}-${k}`} className={`cd-linea-pieza${vistas[k] ? ' on' : ''}`}>
-                        <button type="button" className="marca" aria-pressed={Boolean(vistas[k])} onClick={() => setVistas((v) => ({ ...v, [k]: !v[k] }))}>
-                          <span className="box" aria-hidden="true">{vistas[k] && <Icon name="check" size={20} strokeWidth={2.5} />}</span>
-                          <span className="nom">{x.nombre}</span>
-                        </button>
-                        <b className="cd-x">× {x.cantidad}</b>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="cd-total-piezas"><span>Recibe</span><b>{nEntregadas} de {lleva}</b></div>
-                  {!todasVistas && !observacion && Object.values(vistas).some(Boolean) && <p className="audit">Si falta alguna, toque «Registrar incidencia» › Piezas distintas.</p>}
-                </>
-              ) : (
+              {lista.length > 0 && (
+                <ul className="cd-previa-piezas" aria-label="Piezas que lleva (validadas al cargar)">
+                  {lista.map((x, k) => <li key={`${x.nombre}-${k}`}><span>{x.nombre}</span><b>× {x.cantidad}</b></li>)}
+                </ul>
+              )}
+              {(
                 <>
                   <button type="button" className={`cd-pieza${recibio ? ' on' : ''}`} aria-pressed={recibio} onClick={() => setRecibio((v) => !v)}>
                     <span className="box" aria-hidden="true">{recibio && <Icon name="check" size={20} strokeWidth={2.5} />}</span>{lleva === 1 ? 'El cliente recibió la pieza' : `El cliente recibió las ${lleva} piezas`}
@@ -306,10 +276,7 @@ function Entrega({ p }: { p: Parada }) {
               {cobra ? (
                 <>
                   <div className="cd-saldo"><span>Saldo a cobrar</span><b>{dinero(p.saldo)}</b></div>
-                  <Chips<MedioCobro> etiqueta="Cómo pagó" opciones={MEDIOS_COBRO} valor={medio} onCambio={(m) => { setMedio(m); setFotoCobro([]); }} />
-                  {medio && <p className="audit">{NOTA_COBRO[medio]}</p>}
-                  {(medio === 'Cheque' || medio === 'Zelle') && <FotosCaptura fotos={fotoCobro} onCambio={setFotoCobro} />}
-                  <p className="audit">Queda «Por confirmar»: el Administrador lo confirma al recibirlo. Con tarjeta, el cliente paga en línea desde su cuenta.</p>
+                  <Chips<MedioCobro> etiqueta="Cómo pagó" opciones={MEDIOS_COBRO} valor={medio} onCambio={setMedio} />
                 </>
               ) : <div className="cd-saldo pagado"><span>{p.pagado ?? 'Sin saldo pendiente'}</span><b>Nada que cobrar</b></div>}
             </section>

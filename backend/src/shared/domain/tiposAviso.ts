@@ -35,7 +35,7 @@ export const AVISOS_OBLIGATORIOS = [
 ] as const;
 
 /** Informativos: llegan por correo solo si el cliente deja encendido "Avance del pedido, cotización y pagos por correo". */
-export const AVISOS_INFORMATIVOS = ['solicitud_registrada', 'fotos_recibidas', 'cotizacion_publicada', 'pago_confirmado', 'pedido_avance'] as const;
+export const AVISOS_INFORMATIVOS = ['solicitud_registrada', 'fotos_recibidas', 'cotizacion_publicada', 'pago_confirmado', 'pedido_avance', 'pedido_cerrado'] as const;
 
 export type TipoAvisoCliente = (typeof AVISOS_OBLIGATORIOS)[number] | (typeof AVISOS_INFORMATIVOS)[number];
 

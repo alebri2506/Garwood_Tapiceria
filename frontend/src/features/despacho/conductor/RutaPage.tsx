@@ -6,8 +6,12 @@ import { ingresoDe } from '../../../shared/api/sesion';
 import { ErrorCarga, HojaInferior, Puntadas } from '../../../shared/movil/Movil';
 import { Icon, type IconName } from '../../../shared/ui/Icon';
 import { dinero, direccionDe, esEntrega, textoPiezas, type Parada } from './datos';
-import { piezasDe, useSalida, type EstadoParada, type EstadoSalida } from './salida';
+import { piezasDe, sePuedeHacer, useSalida, type EstadoParada, type EstadoSalida, type Resultado } from './salida';
 import { FiltroDia, lunesDe, sumarDias, VistaOtrosDias, type Vista } from './OtrosDias';
+import { useSinLeer } from '../../notificaciones/notificacionesApi';
+
+/** Pestañas del día (decisiones AM): cada tipo con su propio flujo. */
+type Tipo = 'entregas' | 'recojos';
 
 /** Cómo se dice el estado de la salida (la de cada parada es otra cosa: Pendiente · Hecha · No se pudo). */
 const SALIDA: Record<EstadoSalida, { texto: string; clase: string; icono: IconName }> = {
@@ -26,9 +30,13 @@ function avance(hechas: number, total: number, soloRecojos: boolean) {
   return total === 1 ? `${hechas} de 1 ${uno} ${hecho}` : `${hechas} de ${total} ${varios} ${hechos}`;
 }
 
-/** Solo las entregas cobran; un recojo no muestra nada de cobro (decisiones W). */
-function cobroDe(p: Parada) {
+/**
+ * Solo las entregas cobran; un recojo no muestra nada de cobro (decisiones W). Ya registrada, dice lo que cobró
+ * (no lo que falta): el saldo sigue igual hasta que el Administrador confirma el pago.
+ */
+function cobroDe(p: Parada, r: Resultado | undefined) {
   if (!esEntrega(p)) return null;
+  if (r) return r.cobro ? { texto: `Cobró ${dinero(r.cobro.monto)} · ${r.cobro.medio.toLowerCase()}`, clase: 'pagado' } : null;
   if (p.saldo > 0) return { texto: `Cobrar ${dinero(p.saldo)}`, clase: 'cobrar' };
   return { texto: p.pagado ? 'Pagado' : 'Sin saldo', clase: 'pagado' };
 }
@@ -49,7 +57,7 @@ function TarjetaParada({ p, sigue, ultima }: { p: Parada; sigue: boolean; ultima
   const estado = estadoDe(p);
   const st = PARADA[estado];
   const r = e.resultados[p.n];
-  const c = cobroDe(p);
+  const c = cobroDe(p, r);
   const pendiente = estado === 'Pendiente';
   const detalle = r?.enTaller ? 'Ya está en el taller'
     : estado === 'Hecha' ? `${esEntrega(p) ? 'Entregado' : 'Recogido'}${r?.hora ? ` a las ${r.hora}` : ''} · ${textoPiezas(r?.piezas || piezasDe(e, p))}`
@@ -68,8 +76,8 @@ function TarjetaParada({ p, sigue, ultima }: { p: Parada; sigue: boolean; ultima
         {detalle && <span className={`resultado ${st.clase}`}>{detalle}</span>}
         {c && <span className={`cd-cobro ${c.clase}`}>{c.texto}</span>}
         {pendiente && e.estado !== 'Cerrada' && <Acciones p={p} />}
-        <Link to={`/conductor/parada/${p.n}`} className={`mv-btn chico${pendiente && e.estado === 'En ruta' ? ' pri' : ''}`}>
-          {pendiente && e.estado === 'En ruta' ? (esEntrega(p) ? 'Hacer la entrega' : 'Hacer el recojo') : 'Ver detalle'}<Icon name="chevron-right" size={20} />
+        <Link to={`/conductor/parada/${p.n}`} className={`mv-btn chico${pendiente && sePuedeHacer(e, p) ? ' pri' : ''}`}>
+          {pendiente && sePuedeHacer(e, p) ? (esEntrega(p) ? 'Hacer la entrega' : 'Hacer el recojo') : 'Ver detalle'}<Icon name="chevron-right" size={20} />
         </Link>
       </article>
     </li>
@@ -80,7 +88,7 @@ function TarjetaParada({ p, sigue, ultima }: { p: Parada; sigue: boolean; ultima
 export function RutaPage() {
   const { sesion, salir } = useAuth();
   const navigate = useNavigate();
-  const { e, despachar, paradas, siguiente, cargando, error, recargar, deEjemplo } = useSalida();
+  const { e, paradas, siguiente, cargando, error, recargar, deEjemplo } = useSalida();
   const hayEntregas = paradas.some(esEntrega);
   const soloRecojos = paradas.length > 0 && !hayEntregas;
   const [params, setParams] = useSearchParams();
@@ -115,12 +123,31 @@ export function RutaPage() {
   const st = SALIDA[recojosHechos ? 'Cerrada' : e.estado];
   const horario = paradas.length ? `${paradas[0]!.franja.split('–')[0]} a ${paradas[paradas.length - 1]!.franja.split('–')[1] ?? ''}` : '';
   const cerrar = async () => { await salir(); navigate(ingresoDe('Conductor'), { replace: true }); };
+  const sinLeer = useSinLeer();
+
+  // Entregas y recojos por separado (decisiones AM): las entregas en el orden de la ruta, con su carga y su cierre;
+  // los recojos por hora. La barra está siempre (en el lugar de «Lista | Mapa»); se abre en el tipo que tiene paradas.
+  const entregas = paradas.filter(esEntrega);
+  const recojos = paradas.filter((p) => !esEntrega(p));
+  const pedidoTipo = params.get('t');
+  const tipo: Tipo = pedidoTipo === 'recojos' || pedidoTipo === 'entregas' ? pedidoTipo : entregas.length || !recojos.length ? 'entregas' : 'recojos';
+  const cambiarTipo = (t: Tipo) => setParams({ t }, { replace: true });
+  const lista = tipo === 'entregas' ? entregas : recojos;
+  // Entregas: la siguiente, ya en ruta. Recojos (decisiones AU): el próximo pendiente, sin esperar a la carga.
+  const sigueAqui = tipo === 'recojos'
+    ? (e.estado !== 'Cerrada' ? lista.find((p) => !e.resultados[p.n]) : undefined)
+    : siguiente ? lista.find((p) => !e.resultados[p.n]) : undefined;
+  const listaHecha = lista.length > 0 && lista.every((p) => e.resultados[p.n]);
+  const faltanRecojos = recojos.filter((p) => !e.resultados[p.n]).length;
 
   return (
     <>
       <header className="movil-top">
         <span className="av" aria-hidden="true">{nombre.charAt(0).toUpperCase()}</span>
-        <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 16 }}>{nombre}</b><div className="sub">{dia}</div></div>
+        <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 17 }}>{nombre}</b><div className="sub">{dia}</div></div>
+        <Link to="/conductor/avisos" className="salir cd-campana" aria-label={sinLeer ? `Avisos: ${sinLeer} sin leer` : 'Avisos'}>
+          <Icon name="bell" size={20} />{sinLeer > 0 && <span className="cd-badge" aria-hidden="true">{sinLeer > 9 ? '9+' : sinLeer}</span>}
+        </Link>
         <button type="button" className="salir" onClick={() => setSaliendo(true)}><Icon name="lock" size={20} />Salir</button>
       </header>
 
@@ -165,8 +192,8 @@ export function RutaPage() {
                   <Puntadas hechas={hechas} total={paradas.length} />
                   <span>{avance(hechas, paradas.length, soloRecojos)}</span>
                 </div>
-                {e.estado === 'Programada' && !recojosHechos && (
-                  <p className="paso"><Icon name="info" size={16} />{hayEntregas ? 'Primero valide la carga: confirme las piezas de cada pedido.' : 'No hay nada que cargar: inicie el recorrido y cuente las piezas en cada recojo.'}</p>
+                {e.estado === 'Programada' && hayEntregas && (
+                  <p className="paso"><Icon name="info" size={16} />Para las entregas, primero valide la carga: confirme las piezas de cada pedido.</p>
                 )}
               </>
             )}
@@ -174,16 +201,30 @@ export function RutaPage() {
         )}
 
         {paradas.length > 0 && (
-          <div className="mv-seg" role="group" aria-label="Ver la ruta como">
-            <button type="button" className="on" aria-pressed="true"><Icon name="clipboard" size={18} /> Lista</button>
-            {/* El mapa se abre a pantalla completa, con su flecha para volver (decisiones AF). */}
-            <button type="button" aria-pressed="false" onClick={() => navigate('/conductor/mapa')}><Icon name="map-pin" size={18} /> Mapa</button>
+          <div className="mv-seg" role="group" aria-label="Qué paradas ver">
+            {(['entregas', 'recojos'] as const).map((t) => (
+              <button key={t} type="button" className={tipo === t ? 'on' : ''} aria-pressed={tipo === t} onClick={() => cambiarTipo(t)}>
+                <Icon name={t === 'entregas' ? 'package' : 'truck'} size={18} />{t === 'entregas' ? 'Entregas' : 'Recojos'} ({(t === 'entregas' ? entregas : recojos).length})
+              </button>
+            ))}
+          </div>
+        )}
+        {paradas.length > 0 && !lista.length && (
+          <p className="muted cd-vacio">{tipo === 'entregas' ? 'Hoy no tiene entregas.' : 'Hoy no tiene recojos.'}</p>
+        )}
+
+        {/* Solo en Entregas: el recorrido completo en orden. En Recojos cada uno es un viaje y ya tiene su «Ver en el mapa». */}
+        {lista.length > 0 && tipo === 'entregas' && (
+          <div className="cd-tab-cab">
+            <span className="muted">En el orden de la ruta</span>
+            {/* El mapa se abre a pantalla completa, con su flecha para volver (decisiones AF · AM). */}
+            <Link className="mv-btn chico" to="/conductor/mapa?tipo=entregas"><Icon name="map-pin" size={20} />Ver en el mapa</Link>
           </div>
         )}
 
-        {paradas.length > 0 && (
-          <ol className="cd-dia" aria-label="Paradas de hoy, por hora">
-            {paradas.map((p, i) => <TarjetaParada key={p.n} p={p} sigue={siguiente?.n === p.n} ultima={i === paradas.length - 1} />)}
+        {lista.length > 0 && (
+          <ol className="cd-dia" aria-label={tipo === 'entregas' ? 'Entregas de hoy, en orden' : 'Recojos de hoy, por hora'}>
+            {lista.map((p, i) => <TarjetaParada key={p.n} p={p} sigue={sigueAqui?.n === p.n} ultima={i === lista.length - 1} />)}
           </ol>
         )}
 
@@ -202,11 +243,14 @@ export function RutaPage() {
 
       {vista === 'hoy' && paradas.length > 0 && (
         <div className="movil-foot">
-          {e.estado === 'Programada' && hayEntregas && <Link to="/conductor/carga" className="mv-btn pri"><Icon name="package" size={22} />Validar la carga</Link>}
-          {e.estado === 'Programada' && !hayEntregas && !recojosHechos && <button type="button" className="mv-btn pri" onClick={() => despachar({ tipo: 'iniciar' })}><Icon name="truck" size={22} />Iniciar el recorrido</button>}
-          {enRuta && siguiente && <Link to={`/conductor/parada/${siguiente.n}`} className="mv-btn pri"><Icon name="truck" size={22} />Ir a {siguiente.cliente.split(' ')[0]} · {siguiente.franja.split('–')[0]}</Link>}
-          {/* Al terminar (decisiones AI): solo el reparto entrega cuentas (lo cobrado y lo que no se entregó); un día de solo recojos no tiene nada que cerrar. */}
-          {enRuta && hayEntregas && todas && <Link to="/conductor/cierre" className="mv-btn pri"><Icon name="home" size={22} />Volví al taller: entregar lo cobrado</Link>}
+          {/* Entregas: se empieza validando la carga. Recojos (decisiones AU): no dependen de la carga ni de «Iniciar». */}
+          {e.estado === 'Programada' && hayEntregas && tipo === 'entregas' && <Link to="/conductor/carga" className="mv-btn pri"><Icon name="package" size={22} />Validar la carga</Link>}
+          {sigueAqui && <Link to={`/conductor/parada/${sigueAqui.n}`} className="mv-btn pri"><Icon name="truck" size={22} />Ir a {sigueAqui.cliente.split(' ')[0]} · {sigueAqui.franja.split('–')[0]}</Link>}
+          {/* El cierre es del reparto (decisiones AI · AM): al final de «Entregas», con todo registrado. */}
+          {enRuta && listaHecha && tipo === 'entregas' && (todas
+            ? <Link to="/conductor/cierre" className="mv-btn pri"><Icon name="home" size={22} />Volví al taller: entregar lo cobrado</Link>
+            : <p className="nota">Entregas hechas. Antes de cerrar el día, {faltanRecojos === 1 ? 'falta 1 recojo' : `faltan ${faltanRecojos} recojos`}.</p>)}
+          {listaHecha && tipo === 'recojos' && hayEntregas && <p className="nota">{todas ? 'Recojos hechos. Cierre el día desde «Entregas».' : 'Recojos hechos. Siga con las entregas.'}</p>}
           {recojosHechos && <p className="nota">Recojos hechos: deje los muebles en el taller.</p>}
           {e.estado === 'Cerrada' && !recojosHechos && <p className="nota">Día cerrado. ¡Buen trabajo!</p>}
         </div>

@@ -117,11 +117,11 @@ export async function responderMiCotizacion(usuarioId: number, codigo: string, r
   const { s, cot } = await cargar(usuarioId, codigo);
   const vigencia = cot.vigenciaHasta?.toISOString().slice(0, 10) ?? null;
   const estado = estadoEfectivo(cot.estado, vigencia);
-  if (estado === 'Vencida') throw error('Esta cotización ya venció. Llámenos y la recalculamos con los precios de hoy.', 409);
+  if (estado === 'Vencida') throw error('Esta cotización ya venció. Si todavía quiere el trabajo, envíe una nueva solicitud.', 409);
   if (estado !== 'Pendiente de respuesta') throw error('Esta cotización ya fue respondida.', 409);
   const adelanto = num(cot.adelanto);
   if (r.respuesta === 'acepta' && adelanto > 0) {
-    throw error('El pago del adelanto en línea todavía no está disponible. Llámenos al taller para aceptar su cotización.', 409);
+    throw error('El pago del adelanto en línea todavía no está disponible. Puede pagarlo en el taller.', 409);
   }
   const comentario = r.comentario?.trim() || null;
   const ahora = new Date();

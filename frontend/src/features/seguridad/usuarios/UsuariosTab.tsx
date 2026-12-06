@@ -59,7 +59,8 @@ function Entrega({ datos, alCerrar }: { datos: ConTemporal; alCerrar(): void }) 
 }
 
 // Decisión del equipo (10/11): nombres y apellidos + correo obligatorio (con él entra); sin nombre de usuario aparte.
-const VACIO = { nombre: '', email: '', rol: 'Tapicero' as RolPersonal, dispositivo: 'Celular' };
+// Sin «Dispositivo» (decisiones AS, 02/12): no cambia nada en el sistema; el dato viejo queda guardado.
+const VACIO = { nombre: '', email: '', rol: 'Tapicero' as RolPersonal };
 const CORREO_OBLIGATORIO = 'Ingrese el correo: con él la persona entra a GARWEB.';
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Las mismas reglas que valida el backend, para avisar antes de enviar. */
@@ -109,9 +110,6 @@ function CrearUsuario({ opciones, alCrear }: { opciones: ListaUsuarios['opciones
       <Seleccion label="Rol" value={f.rol} onChange={poner('rol')} error={errores.rol}>
         {opciones.roles.map((r) => <option key={r.nombre} value={r.nombre}>{r.etiqueta}</option>)}
       </Seleccion>
-      <Seleccion label="Dispositivo" value={f.dispositivo} onChange={poner('dispositivo')}>
-        {opciones.dispositivos.map((d) => <option key={d}>{d}</option>)}
-      </Seleccion>
       <TextField label="Contraseña temporal" value="Se genera automáticamente" readOnly disabled suffix={<Icon name="lock" size={16} />} hint="Se le pedirá cambiarla al primer ingreso" />
       {error && <Alert tone="danger" compact>{error}</Alert>}
       <button type="submit" className="gw-btn gw-btn-primary" disabled={enviando}>{enviando ? 'Creando…' : 'Crear usuario'}</button>
@@ -123,7 +121,7 @@ function EditarUsuario({ u, opciones, esUnoMismo, alGuardar, alTemporal, alCerra
   u: UsuarioPersonal; opciones: ListaUsuarios['opciones']; esUnoMismo: boolean;
   alGuardar(u: UsuarioPersonal, texto: string): void; alTemporal(d: ConTemporal): void; alCerrar(): void;
 }) {
-  const [f, setF] = useState({ nombre: u.nombre, rol: u.rol, email: u.email ?? '', dispositivo: u.dispositivo ?? '' });
+  const [f, setF] = useState({ nombre: u.nombre, rol: u.rol, email: u.email ?? '' });
   const [errores, setErrores] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -134,7 +132,6 @@ function EditarUsuario({ u, opciones, esUnoMismo, alGuardar, alTemporal, alCerra
     ...(f.nombre.trim() !== u.nombre && { nombre: f.nombre.trim() }),
     ...(f.rol !== u.rol && { rol: f.rol }),
     ...(f.email.trim().toLowerCase() !== (u.email ?? '') && { email: f.email.trim() }),
-    ...(f.dispositivo !== (u.dispositivo ?? '') && { dispositivo: f.dispositivo }),
   };
   const hayCambios = Object.keys(cambios).length > 0;
 
@@ -169,10 +166,6 @@ function EditarUsuario({ u, opciones, esUnoMismo, alGuardar, alTemporal, alCerra
         hint={f.rol !== u.rol ? 'Al guardar, deberá volver a entrar para usar su nuevo rol (en máximo 15 minutos).' : undefined}
       >
         {opciones.roles.map((r) => <option key={r.nombre} value={r.nombre}>{r.etiqueta}</option>)}
-      </Seleccion>
-      <Seleccion label="Dispositivo" value={f.dispositivo} onChange={poner('dispositivo')}>
-        {!u.dispositivo && <option value="">Sin indicar</option>}
-        {opciones.dispositivos.map((d) => <option key={d}>{d}</option>)}
       </Seleccion>
       {error && <Alert tone="danger" compact>{error}</Alert>}
       <button type="submit" className="gw-btn gw-btn-primary" disabled={!hayCambios || ocupado}>{ocupado && !confirmar ? 'Guardando…' : 'Guardar cambios'}</button>
@@ -238,14 +231,13 @@ export function UsuariosTab({ datos, recargar }: { datos: ListaUsuarios; recarga
         <div className="gw-con-pg">
         <div className="tbl-box">
           <table className="t">
-            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Dispositivo</th><th>Último acceso</th><th>Estado</th><th><span className="sr-only">Acción</span></th></tr></thead>
+            <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Último acceso</th><th>Estado</th><th><span className="sr-only">Acción</span></th></tr></thead>
             <tbody>
               {pagina.visibles.map((u) => (
                 <tr key={u.id} className={u.id === editando ? 'sel' : undefined}>
                   <td><b>{u.nombre}</b>{u.id === yo && <span className="muted"> (usted)</span>}</td>
                   <td>{u.email ?? <span className="us-falta">Falta el correo</span>}</td>
                   <td>{u.rolEtiqueta}</td>
-                  <td>{u.dispositivo ?? <span className="muted">—</span>}</td>
                   <td className="num">{ultimoAcceso(u.ultimoAcceso)}</td>
                   <td>
                     <span className="us-estado">

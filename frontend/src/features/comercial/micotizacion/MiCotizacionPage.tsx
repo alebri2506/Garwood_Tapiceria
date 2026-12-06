@@ -7,7 +7,6 @@ import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { Toast } from '../../../shared/ui/Toast';
 import { MESES, fechaCorta, fechaLarga } from '../fechas';
-import { TELEFONO_TALLER } from '../pedidos/DetallePedido';
 import { GrillaRecojo, deIso, type HoraElegida } from '../atender/GrillaRecojo';
 import type { Disponibilidad } from '../atender/atencionApi';
 import { MOTIVOS_RECHAZO, miCotizacionApi, type MiCotizacion, type MotivoRechazo, type MuebleCotizado } from './miCotizacionApi';
@@ -85,7 +84,6 @@ function FotosDelMueble({ m }: { m: MuebleCotizado }) {
     </div>
   );
 }
-const telefono = <a href={`tel:${TELEFONO_TALLER.tel}`}>{TELEFONO_TALLER.texto}</a>;
 
 /** Lo que pasó al volver de la página de pago (Stripe). */
 type Retorno = { tipo: 'pagado'; pedido: string | null } | { tipo: 'confirmando' } | { tipo: 'cancelado' } | null;
@@ -286,7 +284,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
             <section className="card stack w4-obs" aria-labelledby="w4-obs">
               <div className="between" style={{ flexWrap: 'wrap' }}><h2 id="w4-obs" style={{ fontSize: 18 }}>Observaciones del taller</h2>{publicada && <span className="muted" style={{ fontSize: 13 }}>Taller · {publicada}</span>}</div>
               <ul className="w4-obsl">{c.observaciones.map((o) => <li key={o}><Icon name="info" size={18} /><span>{o}</span></li>)}</ul>
-              <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder o llámenos al {telefono}.</span>
+              <span className="muted" style={{ fontSize: 13 }}>¿Dudas? Escríbalas al responder.</span>
             </section>
           )}
 
@@ -335,7 +333,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
             <>
               <span id="decidir" />
               {varios && (
-                <div className="w4-partial"><Icon name="info" size={18} /><span>La cotización se acepta completa. <b>¿Quiere hacer solo algunos muebles?</b> Llámenos al {telefono} y le enviamos una cotización nueva solo con esos.</span></div>
+                <div className="w4-partial"><Icon name="info" size={18} /><span>La cotización se acepta completa. <b>¿Quiere hacer solo algunos muebles?</b> Rechácela con ese motivo y envíe una solicitud nueva solo con esos.</span></div>
               )}
               <div className="gw-field">
                 <label className="gw-field-label" htmlFor="w4-nota">¿Algo que debamos saber? <span className="muted">(opcional)</span></label>
@@ -359,7 +357,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
           )}
 
           {retorno?.tipo === 'cancelado' && abierta && (
-            <Alert tone="info" title="No se completó el pago">No se cobró nada. Puede intentarlo de nuevo cuando quiera, o llamarnos al {telefono}.</Alert>
+            <Alert tone="info" title="No se completó el pago">No se cobró nada. Puede intentarlo de nuevo cuando quiera.</Alert>
           )}
           {retorno?.tipo === 'confirmando' && c.estado !== 'Aceptada' && (
             <Alert tone="info" title="Estamos confirmando su pago">
@@ -391,12 +389,12 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
           {c.estado === 'Rechazada' && (
             <Alert tone="info" title="No aceptó esta cotización">
-              {c.respuesta?.motivo ? `Motivo: ${MOTIVOS_RECHAZO.find((m) => m.id === c.respuesta!.motivo)?.l ?? c.respuesta.motivo}. ` : ''}Si cambia de idea, envíe una nueva solicitud o llámenos al {telefono}.
+              {c.respuesta?.motivo ? `Motivo: ${MOTIVOS_RECHAZO.find((m) => m.id === c.respuesta!.motivo)?.l ?? c.respuesta.motivo}. ` : ''}Si cambia de idea, envíe una nueva solicitud.
             </Alert>
           )}
 
           {c.estado === 'Vencida' && (
-            <Alert tone="warning" title="Cotización vencida">Los precios pueden haber cambiado. Llámenos al {telefono} y la recalculamos con los precios de hoy.</Alert>
+            <Alert tone="warning" title="Cotización vencida">Los precios pueden haber cambiado. Si todavía quiere el trabajo, envíe una nueva solicitud.</Alert>
           )}
         </aside>
       </div>

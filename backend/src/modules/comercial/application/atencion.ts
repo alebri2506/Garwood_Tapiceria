@@ -5,7 +5,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../../shared/infrastructure/prisma.js';
 import { parametroNumero } from '../../../shared/infrastructure/parametros.js';
 import { registrarBitacora } from '../../../shared/infrastructure/bitacora.js';
-import { avisoAlCliente, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
+import { avisoAlCliente, avisosAlConductor, enlaceDiaConductor, enviarCorreos, guardarAvisos, type Aviso } from '../../../shared/infrastructure/avisos.js';
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import type { AlmacenArchivos } from '../../../shared/infrastructure/archivos.js';
 import type { Rutas } from '../../../shared/infrastructure/rutas.js';
@@ -309,6 +309,12 @@ export async function definirRecojo(codigoPedido: string, r: RecojoEntrada, q: Q
           solicitudId: pedido.solicitudId, tipo: 'recojo_programado', titulo: `Recojo de su pedido ${pedido.codigo}`,
           mensaje: `Pasamos el ${dia} entre ${r.hora} y ${enHora(r.hora, duracion)}.`, enlace: '/cliente/pedidos',
         }, `Recojo de su pedido ${pedido.codigo}`, `Hola ${pedido.solicitud.cliente.nombres}: pasamos a recoger su mueble el ${dia} entre ${r.hora} y ${enHora(r.hora, duracion)}. Puede cambiarlo desde su cuenta.`);
+        // Al repartidor (decisiones AM): el cliente lo agenda solo; es la única forma de enterarse antes del día.
+        const ciudad = (await tx.direccion.findUnique({ where: { id: pedido.solicitud.direccionId ?? 0 }, select: { ciudad: true } }))?.ciudad;
+        avisos.push(...await avisosAlConductor(tx, null, {
+          tipo: 'conductor_recojo_nuevo', titulo: `Nuevo recojo · ${dia}`,
+          mensaje: `${r.hora} a ${enHora(r.hora, duracion)} · ${pedido.codigo}${ciudad ? ` · ${ciudad}` : ''}.`, enlace: enlaceDiaConductor(r.fecha),
+        }));
         await guardarAvisos(tx, avisos);
       }
     });

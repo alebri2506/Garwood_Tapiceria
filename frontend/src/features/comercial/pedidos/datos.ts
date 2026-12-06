@@ -48,7 +48,8 @@ export interface PedidoEnCurso extends Tarjeta {
   trabajo: { texto: string; hechos: number; total: number; pie: string; actualizado: string };
   fotos: string;
   datos: { l: string; v: string; a?: string; ok?: boolean }[];
-  cuenta: { total: string; pagos: { l: string; v: string }[]; saldo: string };
+  /** sinSaldo: ya no debe nada. enRevision: lo que falta ya lo pagó y espera la confirmación del taller. */
+  cuenta: { total: string; pagos: { l: string; v: string }[]; saldo: string; sinSaldo?: boolean; enRevision?: boolean };
   entrega: {
     asignada: boolean; texto: string; pasos?: string[]; accion?: Accion;
     /** W7 (decisiones AD): la entrega programada; «No estaré» solo antes del límite y si el camión no salió. */
@@ -138,8 +139,8 @@ export const SERVICIOS_ANTERIORES = ['Retapizado', 'Fabricación nueva'] as cons
 export interface PedidoAnterior {
   codigo: string;
   titulo: string;
-  mueble: (typeof MUEBLES)[number];
-  servicio: (typeof SERVICIOS_ANTERIORES)[number];
+  mueble: string;
+  servicio: string;
   anio: number;
   iso: string;
   entregado: string;
@@ -152,7 +153,10 @@ export interface PedidoAnterior {
   antes: string;
   medios: string;
   trabajo: string;
-  estado: 'Entregado' | 'Cerrado';
+  estado: 'Entregado' | 'Cerrado' | 'Cancelado';
+  /** Con datos reales (decisiones AV): la foto que mandó en su solicitud y la del mueble entregado. */
+  fotoAntes?: string | null;
+  fotoDespues?: string | null;
   /** Plazo de reclamo (CU-D08: 7 días desde la entrega). */
   reclamo: { tono: 'open' | 'off' | 'warn'; icono: IconName; corto: string; largo: string; caja: 'ok' | 'no'; puede: boolean };
   eventos: { d: string; t: string }[];

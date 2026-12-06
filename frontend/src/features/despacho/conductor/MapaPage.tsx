@@ -6,7 +6,7 @@ import { ChipParada } from './Comunes';
 import { direccionDe, esEntrega, textoPiezas, type Parada } from './datos';
 import { MapaRuta } from './MapaRuta';
 import { horaEn, millas, useHastaSiguiente, usePosicion } from './rutas';
-import { piezasDe, useSalida } from './salida';
+import { piezasDe, sePuedeHacer, useSalida } from './salida';
 
 /**
  * D1 Mapa a pantalla completa (decisiones AF): todo dentro de la app, sin abrir Google Maps.
@@ -23,9 +23,11 @@ export function MapaPage() {
 function Mapa() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { e, despachar, paradas, estadoDe, taller } = useSalida();
+  const { e, paradas, estadoDe, taller } = useSalida();
   const enRuta = e.estado === 'En ruta';
   const pedida = Number(params.get('parada')) || null;
+  // Desde la pestaña «Recojos» se ven los recojos aunque el día tenga entregas (decisiones AM).
+  const soloRecojos = params.get('tipo') === 'recojos';
   const entregas = paradas.filter(esEntrega);
   const recojos = paradas.filter((p) => !esEntrega(p));
   const [sel, setSel] = useState<number | null>(pedida);
@@ -33,14 +35,16 @@ function Mapa() {
 
   // Qué se dibuja: el recorrido de las entregas, el viaje a un recojo o los recojos sueltos.
   const modo: 'reparto' | 'viaje' | 'sueltos' = elegida && !esEntrega(elegida) ? 'viaje'
-      : entregas.length && (!elegida || esEntrega(elegida)) ? 'reparto'
+      : entregas.length && !soloRecojos && (!elegida || esEntrega(elegida)) ? 'reparto'
         : 'sueltos';
   const enMapa = modo === 'reparto' ? entregas : modo === 'viaje' ? [elegida!] : modo === 'sueltos' ? recojos : [];
   const destino = elegida?.ubicacion ?? null;
 
-  const { pos, error: errorGps } = usePosicion(enRuta);
+  // El GPS: con el reparto en ruta, o al ir a un recojo (decisiones AU: el recojo no espera a «Iniciar»).
+  const gps = enRuta || (modo === 'viaje' && e.estado !== 'Cerrada');
+  const { pos, error: errorGps } = usePosicion(gps);
   const [seguir, setSeguir] = useState(true);
-  const falta = useHastaSiguiente(enRuta ? pos : null, destino);
+  const falta = useHastaSiguiente(gps ? pos : null, destino);
   const titulo = modo === 'viaje' ? `Recojo · ${elegida!.cliente}` : modo === 'reparto' ? 'Recorrido de entregas' : 'Recojos de hoy';
   const volver = () => (window.history.length > 1 ? navigate(-1) : navigate('/conductor'));
 
@@ -60,14 +64,14 @@ function Mapa() {
           onElegir={setSel}
           taller={taller?.ubicacion ?? null}
           camion={pos ? { lat: pos.lat, lng: pos.lng, rumbo: pos.rumbo } : null}
-          seguir={seguir && enRuta}
+          seguir={seguir && gps}
           soloIda
           sinLinea={modo === 'sueltos'}
         />
       </div>
 
       <section className="cd-mapa-tarjeta" aria-live="polite">
-        {enRuta && destino && (
+        {gps && destino && (
           <div className={`cd-gps${errorGps ? ' mal' : pos ? ' ok' : ''}`} role="status">
             <Icon name={errorGps ? 'alert' : 'navigation'} size={18} />
             <span>{errorGps ?? (!pos ? 'Buscando su ubicación…' : falta ? <>Faltan <b>{millas(falta.metros)}</b> · llega {horaEn(falta.segundos)}</> : 'Calculando…')}</span>
@@ -75,7 +79,7 @@ function Mapa() {
           </div>
         )}
         {elegida ? (
-          <TarjetaMapa p={elegida} onIniciar={() => despachar({ tipo: 'iniciar' })} />
+          <TarjetaMapa p={elegida} />
         ) : (
           <>
             <b>{modo === 'reparto' ? `${entregas.length} ${entregas.length === 1 ? 'entrega' : 'entregas'} en orden` : `${recojos.length} ${recojos.length === 1 ? 'recojo' : 'recojos'} hoy`}</b>
@@ -95,11 +99,10 @@ function Mapa() {
 }
 
 /** La parada elegida: quién, dónde, cuándo y la acción que toca (iniciar, hacerla o ya hecha). */
-function TarjetaMapa({ p, onIniciar }: { p: Parada; onIniciar(): void }) {
-  const { e, estadoDe, paradas } = useSalida();
+function TarjetaMapa({ p }: { p: Parada }) {
+  const { e, estadoDe } = useSalida();
   const estado = estadoDe(p);
   const pendiente = estado === 'Pendiente';
-  const hayEntregas = paradas.some(esEntrega);
   return (
     <>
       <div className="between">
@@ -111,11 +114,9 @@ function TarjetaMapa({ p, onIniciar }: { p: Parada; onIniciar(): void }) {
       <span className="muted">{p.mueble} · {textoPiezas(piezasDe(e, p))}</span>
       <div className="cd-acciones">
         <a className="mv-btn chico" href={`tel:${p.telefono}`} aria-label={`Llamar a ${p.cliente}`}><Icon name="phone" size={20} />Llamar</a>
-        {pendiente && e.estado === 'En ruta' && <Link to={`/conductor/parada/${p.n}`} className="mv-btn chico pri">{esEntrega(p) ? 'Hacer la entrega' : 'Hacer el recojo'}<Icon name="chevron-right" size={20} /></Link>}
-        {pendiente && e.estado === 'Programada' && (hayEntregas
-          ? <Link to="/conductor/carga" className="mv-btn chico pri"><Icon name="package" size={20} />Validar la carga</Link>
-          : <button type="button" className="mv-btn chico pri" onClick={onIniciar}><Icon name="truck" size={20} />Iniciar el recorrido</button>)}
-        {!pendiente && <Link to={`/conductor/parada/${p.n}`} className="mv-btn chico">Ver detalle<Icon name="chevron-right" size={20} /></Link>}
+        {pendiente && sePuedeHacer(e, p) && <Link to={`/conductor/parada/${p.n}`} className="mv-btn chico pri">{esEntrega(p) ? 'Hacer la entrega' : 'Hacer el recojo'}<Icon name="chevron-right" size={20} /></Link>}
+        {/* Antes de salir: «Ver detalle» (validar la carga e iniciar van en la hoja de ruta · decisiones AK). */}
+        {(!pendiente || !sePuedeHacer(e, p)) && <Link to={`/conductor/parada/${p.n}`} className="mv-btn chico">Ver detalle<Icon name="chevron-right" size={20} /></Link>}
       </div>
     </>
   );

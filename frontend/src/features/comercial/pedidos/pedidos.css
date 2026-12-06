@@ -298,3 +298,8 @@
 .mp-tareas li svg { color: var(--ink-muted); flex: none; }
 .mp-tareas li.hecha { color: var(--ink); }
 .mp-tareas li.hecha svg { color: var(--success-ink); }
+/* W6b con fotos reales (decisiones AV): la foto llena el recuadro de antes / después */
+img.thumb { width: 100%; object-fit: cover; display: block; background: var(--surface-sunken); }
+.hc .ba2 img.thumb { height: 96px; border-radius: 12px; }
+.ba img.t { height: 120px; border-radius: 12px; }
+@media (max-width: 640px) { .hc .ba2 img.thumb { height: 64px; } .ba img.t { height: 100px; } }

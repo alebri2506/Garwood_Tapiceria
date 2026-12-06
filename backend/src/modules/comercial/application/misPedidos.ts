@@ -7,9 +7,11 @@ import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { SERVICIOS } from '../domain/solicitud.js';
 import { tipoDePedido } from '../domain/pedido.js';
 import { entregaDelPedido } from '../../despacho/application/salidas.js';
+import { tallerParaCliente } from './retiro.js';
 
 /** Estados en los que el pedido ya salió de «En curso» (pasa a Anteriores o se canceló). */
-export const PEDIDO_TERMINADO = ['Entregado', 'Cerrado', 'Cancelado'] as const;
+/** Fuera de «En curso» (decisiones AQ): un pedido «Entregado» sigue en curso mientras deba algo; al pagarlo se cierra solo (AO). */
+export const PEDIDO_TERMINADO = ['Cerrado', 'Cancelado'] as const;
 
 const num = (d: { toString(): string } | null | undefined) => (d == null ? 0 : Number(d.toString()));
 const iso = (d: Date | null | undefined) => d?.toISOString().slice(0, 10) ?? null;
@@ -38,6 +40,8 @@ export async function misPedidosEnCurso(usuarioId: number, almacen: AlmacenArchi
     },
   });
 
+  // Dónde y en qué horario traer o retirar el mueble (decisiones AP): el horario de atención de Parámetros.
+  const taller = await tallerParaCliente();
   return Promise.all(pedidos.map(async (p) => {
     const s = p.solicitud;
     const cot = p.cotizacion;
@@ -60,7 +64,7 @@ export async function misPedidosEnCurso(usuarioId: number, almacen: AlmacenArchi
     const r = p.recojo && p.recojo.estado !== 'Cancelado' ? p.recojo : null;
     return {
       codigo: p.codigo, estado: p.estado, descripcion: p.descripcion,
-      creado: p.fechaCreacion.toISOString(),
+      creado: p.fechaCreacion.toISOString(), taller,
       solicitud: s.codigo, cotizacion: cot?.codigo ?? null,
       traslado: s.traslado, telaOpcion: s.telaOpcion,
       // Fabricación a medida: no hay mueble del cliente que recoger (decisiones P). Recibido: ya llegó al taller.
@@ -76,6 +80,8 @@ export async function misPedidosEnCurso(usuarioId: number, almacen: AlmacenArchi
       entrega: await entregaDelPedido(p.id),
       cuenta: {
         total, transporte: num(cot?.transporte), pagado, saldo: Math.max(0, Math.round((total - pagado) * 100) / 100),
+        // Lo que informó (Zelle) o cobró el repartidor y el taller todavía no confirma (decisiones AQ).
+        porConfirmar: num((await prisma.pago.aggregate({ where: { pedidoId: p.id, estado: 'Por confirmar' }, _sum: { monto: true } }))._sum.monto),
         pagos: p.pagos.map((x) => ({ concepto: x.concepto, metodo: x.metodo, monto: num(x.monto), fecha: x.fecha.toISOString() })),
       },
     };
