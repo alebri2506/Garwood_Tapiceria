@@ -57,6 +57,10 @@ siendo los del prototipo y de `decisiones-recientes.md`.
   el ícono «i» junto al título (`shared/ui/Ayuda.tsx`, con `details`/`summary`; se abre con clic, Enter o Espacio
   y se cierra con Escape o con un clic fuera).
   No se dejan como párrafos sueltos debajo de cada bloque.
+- **Excepción:** la nota que dice **qué pasa al pulsar el botón de al lado** se queda visible junto a ese botón
+  (por ejemplo «Si no asiste, el cliente puede reprogramar una vez; la segunda inasistencia vence la solicitud»),
+  igual que las instrucciones del paso en curso de un asistente. Esconderlas haría decidir sin esa información.
+- Si la nota no cabe a la derecha (panel lateral), se abre sola hacia la izquierda.
 - Cargando: una línea «Cargando…» con `role="status"`. Error: `Alert` con botón «Reintentar».
 
 ## 6. Interacción y accesibilidad (AA)

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+﻿import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
@@ -365,7 +366,8 @@ export function AgendaPage() {
         <div className="wide">
           <section className="ag-calcard" aria-labelledby="ag-titulo">
             <div className="ag-calhd">
-              <b id="ag-titulo">{vista === 'semana' ? tituloSemana : `${capital(largo(diaSel.fecha))}${diaSel.fecha === sem.hoy ? ' · hoy' : ''}`}</b>
+              <div><b id="ag-titulo">{vista === 'semana' ? tituloSemana : `${capital(largo(diaSel.fecha))}${diaSel.fecha === sem.hoy ? ' · hoy' : ''}`}</b>
+                <Ayuda tema="la agenda">Las citas se agendan desde la solicitud (Solicitudes › Agendar cita); aquí se elige el turno.</Ayuda></div>
               <div className="ag-fchips" role="group" aria-label="Filtrar">
                 {FILTROS.map((f, i) => (
                   <button key={f} type="button" className="ag-fchip" aria-pressed={filtro === i} onClick={() => setFiltro(i)}>
@@ -404,22 +406,22 @@ export function AgendaPage() {
             )}
             <div className="ag-lgf">
               <span><i style={{ background: 'var(--primary)' }} />Programada</span>
-              <span><i style={{ background: '#0891B2' }} />En atención</span>
+              <span><i style={{ background: 'var(--cat-cyan)' }} />En atención</span>
               <span><i style={{ background: 'var(--success-500)' }} />Atendida</span>
               <span><i style={{ background: 'var(--error-500)' }} />No asistió</span>
-              <span><i style={{ background: '#7C3AED' }} />Visita a domicilio</span>
-              <span><i style={{ background: '#D97706' }} />Recojo del delivery</span>
+              <span><i style={{ background: 'var(--cat-violet)' }} />Visita a domicilio</span>
+              <span><i style={{ background: 'var(--cat-amber)' }} />Recojo del delivery</span>
               <span><i style={{ background: 'repeating-linear-gradient(135deg,var(--line-strong) 0 2px,transparent 2px 4px)' }} />Bloqueado</span>
-              <span>Las citas se agendan desde la solicitud (Solicitudes › Agendar cita); aquí se elige el turno</span>
             </div>
           </section>
         </div>
 
         <aside className="aside">
           {cfg && !blk && (
-            <section className="ag-det" style={{ border: '2px solid var(--primary)' }} aria-label="Configurar la agenda">
+            <section className="ag-det ag-det-acc" aria-label="Configurar la agenda">
               <div className="between"><span className="ov">Configurar la agenda</span><button type="button" className="gw-btn gw-btn-sm gw-btn-ghost" onClick={() => setCfg(false)}>Cerrar</button></div>
-              <b style={{ fontSize: 15 }}>Horario de atención</b>
+              <div className="ag-dett"><b style={{ fontSize: 15 }}>Horario de atención</b>
+                <Ayuda tema="Horario de atención">Turnos de {sem.duracionMin} min (parámetro, en <Link to="/admin/parametros">Parámetros</Link>). Un turno = un cliente. El cliente solo ve los turnos libres.</Ayuda></div>
               <div className="ag-hrs">
                 {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => (
                   <div key={d} className="ag-hr"><b>{d}</b>
@@ -429,7 +431,6 @@ export function AgendaPage() {
                   </div>
                 ))}
               </div>
-              <p className="audit">Turnos de {sem.duracionMin} min (parámetro, en <Link to="/admin/parametros">Parámetros</Link>). Un turno = un cliente. El cliente solo ve los turnos libres.</p>
               <hr className="stitch" />
               <div className="between"><b style={{ fontSize: 15 }}>Bloqueos</b><button type="button" className="gw-btn gw-btn-sm gw-btn-secondary" onClick={() => { setBlk(true); setBsel([]); setCfg(false); setBlkOk(null); salirDeAgendar(); }}>+ Bloquear horario</button></div>
               {blkOk && <Alert tone="success" title={blkOk.titulo} compact>{blkOk.texto}</Alert>}
@@ -446,8 +447,9 @@ export function AgendaPage() {
           )}
 
           {blk && (
-            <section className="ag-det" style={{ border: '2px solid #334155' }} aria-label="Bloquear horario">
-              <span className="ov">Bloquear horario</span>
+            <section className="ag-det ag-det-blk" aria-label="Bloquear horario">
+              <div className="ag-dett"><span className="ov">Bloquear horario</span>
+                <Ayuda tema="Bloquear horario">El cliente deja de ver estos turnos en la web. Queda registrado quién bloqueó y cuándo.</Ayuda></div>
               {bsel.length === 0
                 ? <Alert tone="info" title="Elija los bloques en el calendario" compact>Solo se pueden bloquear turnos libres. Si un turno ya tiene cita, primero reprográmela.</Alert>
                 : <><span className="gw-field-label">{bsel.length} {bsel.length === 1 ? 'bloque elegido' : 'bloques elegidos'}</span>
@@ -456,12 +458,11 @@ export function AgendaPage() {
               <button type="button" className="gw-btn gw-btn-primary gw-btn-block" disabled={!bsel.length || ocupado} onClick={guardarBloqueo}>
                 {bsel.length ? `Bloquear ${bsel.length} ${bsel.length === 1 ? 'bloque' : 'bloques'}` : 'Elija al menos un bloque'}
               </button>
-              <p className="audit" style={{ margin: 0 }}>El cliente deja de ver estos turnos en la web. Queda registrado quién bloqueó y cuándo.</p>
             </section>
           )}
 
           {ag && !blk && (
-            <section className="ag-det" style={{ border: '2px solid var(--primary)' }} aria-label={ag.mover ? 'Reprogramar' : `Agendar ${W}`}>
+            <section className="ag-det ag-det-acc" aria-label={ag.mover ? 'Reprogramar' : `Agendar ${W}`}>
               <div className="between"><span className="ov">{ag.mover ? 'Reprogramar' : `Agendar ${W}`}</span><StatusChip status={ag.estado} tone="info" /></div>
               <div className="ag-who"><span className="ag-av" aria-hidden="true">{iniciales(ag.nombre)}</span><div><h2>{ag.nombre}</h2><small>{[telefono(ag.telefono), ag.email].filter(Boolean).join(' · ')}</small></div></div>
               <span className="ov" style={{ marginTop: 4 }}>Solicitud vinculada</span>
@@ -507,7 +508,8 @@ export function AgendaPage() {
           {!ag && !blk && r && (
             // Recojo del delivery: solo vista. Se agenda al generar el pedido (A2b o W4) y lo gestiona Despacho.
             <section className="ag-det ag-det-rec" aria-labelledby="ag-rec-nombre">
-              <div className="between"><span className="ov">Recojo seleccionado</span><StatusChip status="Programado" tone="warning" /></div>
+              <div className="between"><div className="ag-dett"><span className="ov">Recojo seleccionado</span>
+                <Ayuda tema="Recojo seleccionado">Solo vista. El recojo ocupa estos turnos de la agenda: ninguna cita se puede agendar encima.</Ayuda></div><StatusChip status="Programado" tone="warning" /></div>
               <div className="ag-who">
                 <span className="ag-av ag-av-rec" aria-hidden="true"><Icon name="truck" size={20} /></span>
                 <div><h2 id="ag-rec-nombre">{r.cliente}</h2><small>{capital(largo(r.fecha))} · {r.hora}–{r.fin}</small></div>
@@ -524,14 +526,14 @@ export function AgendaPage() {
               {r.direccion && <a className="gw-btn gw-btn-secondary gw-btn-block" href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(r.direccion)}`} target="_blank" rel="noreferrer">Abrir en Google Maps</a>}
               {r.solicitud && <Link className="gw-btn gw-btn-ghost gw-btn-block" to={`/admin/solicitudes?ver=${r.solicitud}`}>Ver la solicitud</Link>}
               <button type="button" className="gw-btn gw-btn-ghost gw-btn-sm" style={{ alignSelf: 'flex-start' }} onClick={() => setSelRec(null)}>Cerrar</button>
-              <p className="audit" style={{ margin: 0 }}>Solo vista. El recojo ocupa estos turnos de la agenda: ninguna cita se puede agendar encima.</p>
             </section>
           )}
 
           {!ag && !blk && !r && (s ? (
             <section className="ag-det" aria-labelledby="ag-sel-nombre">
               {aviso && <Toast title={aviso.titulo} onClose={() => setAviso(null)}>{aviso.texto}</Toast>}
-              <div className="between"><span className="ov">Cita seleccionada</span><StatusChip status={s.solicitud.estado === 'Vencida' ? 'Vencida' : s.estado} /></div>
+              <div className="between"><div className="ag-dett"><span className="ov">Cita seleccionada</span>
+                {s.estado === 'Programada' && s.tipo !== 'domicilio' && <Ayuda tema="Atender la cita">Guía paso a paso: telas, medidas, traslado, cotización y respuesta de la clienta, en el mismo momento.</Ayuda>}</div><StatusChip status={s.solicitud.estado === 'Vencida' ? 'Vencida' : s.estado} /></div>
               <div className="ag-who">
                 <span className="ag-av" aria-hidden="true">{iniciales(s.solicitud.cliente)}</span>
                 <div><h2 id="ag-sel-nombre">{s.solicitud.cliente}</h2><small>{capital(largo(s.fecha))} · {s.hora ?? `franja de la ${s.franja === 'manana' ? 'mañana' : 'tarde'}`}</small></div>
@@ -566,7 +568,6 @@ export function AgendaPage() {
                       )}
                     </>
                   )}
-                  {s.tipo !== 'domicilio' && <p className="audit" style={{ margin: 0 }}>Guía paso a paso: telas, medidas, traslado, cotización y respuesta de la clienta, en el mismo momento.</p>}
                   <div className="row">
                     <button type="button" className="gw-btn gw-btn-secondary" style={{ flex: 1 }} onClick={() => { setAg(desdeCita(s, max, 'mover')); setBk(null); setCfg(false); setAviso(null); }}>Reprogramar</button>
                     <button type="button" className="gw-btn gw-btn-danger" style={{ flex: 1 }} disabled={ocupado || !pasado(s.fecha, s.hora ?? '00:00')}

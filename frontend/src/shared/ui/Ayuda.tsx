@@ -9,6 +9,8 @@ import { Icon } from './Icon';
 export function Ayuda({ tema, children }: { tema: string; children: ReactNode }) {
   const ref = useRef<HTMLDetailsElement>(null);
   const [abierta, setAbierta] = useState(false);
+  // Si la nota no cabe a la derecha (por ejemplo, en el panel lateral), se abre hacia la izquierda.
+  const [izquierda, setIzquierda] = useState(false);
 
   // Los oyentes solo existen mientras la nota está abierta.
   useEffect(() => {
@@ -29,7 +31,18 @@ export function Ayuda({ tema, children }: { tema: string; children: ReactNode })
   }, [abierta]);
 
   return (
-    <details ref={ref} className="gw-ayuda" onToggle={(e) => setAbierta(e.currentTarget.open)}>
+    <details
+      ref={ref}
+      className={izquierda ? 'gw-ayuda gw-ayuda-izq' : 'gw-ayuda'}
+      onToggle={(e) => {
+        const d = e.currentTarget;
+        setAbierta(d.open);
+        // Se mide con la nota abierta hacia la derecha (la posición normal): si se sale de la pantalla, se voltea.
+        if (!d.open) { setIzquierda(false); return; }
+        const nota = d.querySelector('p');
+        setIzquierda(!!nota && !d.classList.contains('gw-ayuda-izq') && nota.getBoundingClientRect().right > window.innerWidth - 8);
+      }}
+    >
       <summary aria-label={`Qué significa: ${tema}`} title="Qué significa">
         <Icon name="info" size={16} />
       </summary>
