@@ -1,4 +1,5 @@
-import type { Serie } from './datos';
+import { useId } from 'react';
+import type { Serie } from './vista';
 
 const dolares = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
 
@@ -22,8 +23,28 @@ function curva(P: { px: number; py: number }[], desde: number, hasta: number) {
 
 /** Margen bruto día a día o de los últimos 12 meses, con el pico marcado y el detalle al pasar el mouse. */
 export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string }) {
+  // Un id propio por gráfico: con uno fijo, dos gráficos en la misma página compartirían (y pisarían) el degradado.
+  const relleno = `gw-margen-${useId().replace(/:/g, '')}`;
   const { puntos, lo, hi, proyeccion } = serie;
   const n = puntos.length;
+  // Todo en $0 (todavía no hay pedidos cerrados): una raya plana no dice nada; se explica con texto.
+  if (puntos.every((p) => p.v === 0)) {
+    return (
+      <div className="p-chart">
+        <h3>{titulo}</h3>
+        <p className="muted">Todavía no hay pedidos cerrados en este periodo. El gráfico aparece con el primero.</p>
+      </div>
+    );
+  }
+  // Una curva necesita al menos dos puntos (el 1.° del mes, el día a día tiene uno solo).
+  if (n < 2) {
+    return (
+      <div className="p-chart">
+        <h3>{titulo}</h3>
+        <p className="muted">El gráfico aparece desde el segundo día del mes. Hoy: {dolares(puntos[0]?.v ?? 0)}.</p>
+      </div>
+    );
+  }
   const P = puntos.map((p, i) => ({ ...p, px: X0 + ((X1 - X0) * i) / (n - 1), py: ABAJO - ((p.v - lo) / (hi - lo)) * (ABAJO - ARRIBA) }));
   const ultimo = proyeccion ? n - 2 : n - 1;
   const linea = curva(P, 0, ultimo);
@@ -32,7 +53,7 @@ export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string 
   const pico = P.slice(0, ultimo + 1).reduce((m, p) => (p.v > m.v ? p : m));
   const total = P.slice(0, ultimo + 1).reduce((s, p) => s + p.v, 0);
   const descripcion = proyeccion
-    ? `${titulo}: pico en ${pico.t} con ${dolares(pico.v)}, octubre proyectado en ${dolares(P[n - 1]!.v)}`
+    ? `${titulo}: pico en ${pico.t} con ${dolares(pico.v)}, el mes en curso proyectado en ${dolares(P[n - 1]!.v)}`
     : `${titulo}: suma ${dolares(total)}, pico el ${pico.t} con ${dolares(pico.v)}`;
 
   return (
@@ -41,21 +62,21 @@ export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string 
       <div className="p-plot" role="img" aria-label={descripcion}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs>
-            <linearGradient id="gwTrendFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#2563EB" stopOpacity=".22" />
-              <stop offset="1" stopColor="#2563EB" stopOpacity="0" />
+            <linearGradient id={relleno} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" style={{ stopColor: 'var(--primary)' }} stopOpacity=".14" />
+              <stop offset="1" style={{ stopColor: 'var(--primary)' }} stopOpacity="0" />
             </linearGradient>
           </defs>
-          <path d={area} fill="url(#gwTrendFill)" />
-          <path d={linea} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+          <path d={area} fill={`url(#${relleno})`} />
+          <path d={linea} fill="none" style={{ stroke: 'var(--primary)' }} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {proyeccion && (
-            <path d={curva(P, n - 2, n - 1)} fill="none" stroke="#2563EB" strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" opacity=".55" vectorEffect="non-scaling-stroke" />
+            <path d={curva(P, n - 2, n - 1)} fill="none" style={{ stroke: 'var(--primary)' }} strokeWidth="2.5" strokeDasharray="5 6" strokeLinecap="round" opacity=".55" vectorEffect="non-scaling-stroke" />
           )}
         </svg>
         <span className="peak" style={{ left: `${pico.px}%`, top: `${pico.py}%` }} aria-hidden="true" />
         <span className="pk" style={{ left: `${pico.px}%`, top: `${pico.py}%` }} aria-hidden="true">{dolares(pico.v)}</span>
         {P.map((p) => (
-          <div key={p.t} className="hit" style={{ left: `${p.px - paso / 2}%`, width: `${paso}%` }} aria-hidden="true">
+          <div key={p.t} className="hit" style={{ left: `${p.px - paso / 2}%`, width: `${paso}%` }} tabIndex={0} role="img" aria-label={`${p.t}: ${dolares(p.v)}, ${p.n}`}>
             <span className="guide" />
             <span className="pt" style={{ top: `calc(${p.py}% + 30px)` }} />
             <span className={p.px > 85 ? 'tip r' : p.px < 15 ? 'tip l' : 'tip'} style={{ top: `calc(${p.py}% + 30px)` }}>
@@ -67,9 +88,8 @@ export function GraficoMargen({ serie, titulo }: { serie: Serie; titulo: string 
       <div className="p-xl" aria-hidden="true">
         {P.map((p, i) => <span key={p.t} className={i === n - 1 ? 'now' : undefined} style={{ left: `${p.px}%` }}>{p.x}</span>)}
       </div>
-      <div className="p-cap">
-        {serie.nota} · Margen bruto = lo cobrado de los pedidos cerrados − materiales reales − transporte. No descuenta sueldos ni alquiler.
-      </div>
+      {/* La definición del margen está en la ayuda del título; aquí solo la nota de esta serie. */}
+      <p className="p-cap">{serie.nota}</p>
     </div>
   );
 }

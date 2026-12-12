@@ -12,7 +12,7 @@ export function ConductorLayout() {
   return (
     <MapsProvider>
       <SalidaProvider>
-        <div className="movil"><Outlet /></div>
+        <main className="movil"><Outlet /></main>
       </SalidaProvider>
     </MapsProvider>
   );

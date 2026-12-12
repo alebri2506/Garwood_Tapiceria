@@ -119,7 +119,7 @@ export function PasoMuebles(p: PropsPaso) {
                 </button>
               ))}
             </div>
-            <small className="muted" style={{ fontSize: 12.5 }}>Solo en fabricación a medida. El capitoneado y los canales llevan más horas de trabajo.</small>
+            <small className="muted" style={{ fontSize: 13 }}>Solo en fabricación a medida. El capitoneado y los canales llevan más horas de trabajo.</small>
           </>
         )}
         <div className="ydrow">
@@ -214,7 +214,7 @@ export function PasoTelaW2(p: PropsPaso) {
       {e.tela === 'trae' && (
         <div className="yd">
           <TextField label="¿Qué tela trae?" optional maxLength={200} placeholder="Ej.: lino gris claro, liso" value={e.telaTraida} onChange={(x) => set({ telaTraida: x.target.value })} />
-          <small className="muted" style={{ fontSize: 12.5 }}>No necesita saber cuántas yardas trae: el taller la mide y le avisa si alcanza antes de empezar.</small>
+          <small className="muted" style={{ fontSize: 13 }}>No necesita saber cuántas yardas trae: el taller la mide y le avisa si alcanza antes de empezar.</small>
         </div>
       )}
 
@@ -313,7 +313,7 @@ function CatalogoW2(p: PropsPaso) {
               })}
             </div>
           </div>
-          <small className="muted" style={{ fontSize: 12.5 }}>El dibujo y sus partes cambian según el tipo de mueble elegido en el paso 1. Si su mueble tiene otra parte, la vemos con usted.</small>
+          <small className="muted" style={{ fontSize: 13 }}>El dibujo y sus partes cambian según el tipo de mueble elegido en el paso 1. Si su mueble tiene otra parte, la vemos con usted.</small>
         </div>
       )}
 
@@ -336,7 +336,7 @@ function CatalogoW2(p: PropsPaso) {
         })}
       </div>
       <ErrorCampo texto={errores[`muebles.${iTela}.telas`]} />
-      <small className="muted" style={{ fontSize: 12.5 }}>Las yardas las calcula el taller con las fotos y medidas: no tiene que saberlo.</small>
+      <small className="muted" style={{ fontSize: 13 }}>Las yardas las calcula el taller con las fotos y medidas: no tiene que saberlo.</small>
 
       <TextField label="¿Ya conoce la tela?" optional maxLength={80} placeholder="Escriba el pattern y el color, ej.: 42015 · color 9" hint="Cada tela se identifica por su modelo (pattern) y su número de color."
         value={e.telaConocida} onChange={(x) => set({ telaConocida: x.target.value })} />

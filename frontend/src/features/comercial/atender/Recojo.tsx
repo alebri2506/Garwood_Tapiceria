@@ -67,7 +67,7 @@ export function PasoRecojo({ a, set }: { a: Atencion; set(c: CambioAtencion): vo
       {a.recojo === 'llevar' && enCasa ? (
         <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
           <button type="button" className="gw-btn gw-btn-primary" onClick={() => set({ recojoHecho: 'llevado' })}>Registrar recojo y llevármelo</button>
-          <span className="muted" style={{ fontSize: 12.5, flex: '1 1 280px' }}>
+          <span className="muted" style={{ fontSize: 13, flex: '1 1 280px' }}>
             Queda como recojo hecho, sin agendar camión; el transporte cotizado no cambia (este viaje es el recojo y falta la entrega).
             Las piezas y las fotos de llegada se registran al recibirlo en el taller.
           </span>
@@ -100,7 +100,7 @@ export function PasoRecojo({ a, set }: { a: Atencion; set(c: CambioAtencion): vo
                 <span><small>{elegido ? MESES[deIso(elegido.fecha).getMonth()]!.slice(0, 3) : '—'}</small>{elegido ? deIso(elegido.fecha).getDate() : '?'}</span>
                 <div><b>{elegido ? fechaLarga(deIso(elegido.fecha)) : 'Elija un día y una hora'}</b><em>{elegido ? `Recojo · ${textoRecojo(elegido).split(', ')[1]}` : 'En la agenda de la izquierda'}</em></div>
               </div>
-              <span className="muted" style={{ fontSize: 12.5, lineHeight: 1.45 }}>Muéstrele a la clienta las horas libres y elija con ella. Le llega la confirmación por correo y la ve en su cuenta; puede cambiarla hasta 24 h antes.</span>
+              <span className="muted" style={{ fontSize: 13, lineHeight: 1.45 }}>Muéstrele a la clienta las horas libres y elija con ella. Le llega la confirmación por correo y la ve en su cuenta; puede cambiarla hasta 24 h antes.</span>
               <button type="button" className="gw-btn gw-btn-primary gw-btn-block" disabled={!elegido} onClick={() => set({ recojoHecho: 'agendado' })}>Confirmar día del recojo</button>
             </div>
           </div>

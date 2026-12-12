@@ -29,7 +29,7 @@ export function ProduccionPedido({ codigo, estado }: { codigo: string; estado: s
 
   return (
     <section ref={seccion} id="produccion" className="card pd-sec" aria-labelledby="pd-produ-t">
-      <h2 id="pd-produ-t" style={{ fontSize: 17 }}>Producción</h2>
+      <h2 id="pd-produ-t" style={{ fontSize: 16 }}>Producción</h2>
       {!p.inicio ? <p className="muted" style={{ margin: 0 }}>El taller todavía no empieza. Aquí verá las horas, los materiales usados, las pérdidas y las fotos que registre el taller.</p> : (
         <>
           <h3 className="pd-sub3">Pérdidas y retazos</h3>

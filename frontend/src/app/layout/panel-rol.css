@@ -1,5 +1,5 @@
 .panel-rol { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
-.panel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--navy-950); color: var(--on-dark); }
+.panel-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 24px; background: var(--sidebar); color: var(--on-dark); }
 .panel-brand { display: flex; align-items: baseline; gap: 10px; }
 .panel-brand b { font: 800 20px/1 var(--font-display); letter-spacing: -.02em; }
 .panel-brand span { font-size: 13px; color: var(--cyan-300); font-weight: 600; }

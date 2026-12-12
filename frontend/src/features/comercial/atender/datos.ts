@@ -24,12 +24,12 @@ export const PEDIDO_SOLICITUD = [
   { l: 'Medidas', v: 'No indicó' },
 ];
 
-/** Fotos y video de la solicitud (color de la miniatura de ejemplo; vendrán de Supabase Storage). */
+/** Fotos y video de la solicitud (de ejemplo; vendrán de Supabase Storage). */
 export const ADJUNTOS = [
-  { nombre: 'sofa-frente.jpg', color: '#1E3A8A' },
-  { nombre: 'sofa-lateral.jpg', color: '#2563EB' },
-  { nombre: 'cojines.jpg', color: '#0EA5E9' },
-  { nombre: 'brazo.mp4', color: '#475569', duracion: '0:42' },
+  { nombre: 'sofa-frente.jpg' },
+  { nombre: 'sofa-lateral.jpg' },
+  { nombre: 'cojines.jpg' },
+  { nombre: 'brazo.mp4', duracion: '0:42' },
 ];
 
 export const PLANTILLA = 'Sofá 3 cuerpos · Retapizado completo + espuma (v3)';

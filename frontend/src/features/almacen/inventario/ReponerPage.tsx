@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { Aviso, CabeceraInventario, Pasos, cantidad, diaCorto, dinero, enUnidadTela } from './comunes';
 import { inventarioApi, type Reponer } from './inventarioApi';
@@ -56,7 +57,12 @@ export function ReponerPage() {
 
       {datos && (
         <>
-          <div className="sh"><h2>Telas para encargar <em>{datos.telasParaEncargar.length}</em></h2><p>Bajo pedido · no hay stock de telas</p></div>
+          <div className="sh">
+            <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+              <h2>Telas para encargar <em>{datos.telasParaEncargar.length}</em></h2>
+              <Ayuda tema="Telas para encargar">La tela se elige en el <b>libro de muestras</b> del proveedor (modelo y color) y se encarga recién cuando el cliente paga el adelanto. Al llegar queda asignada a su pedido, no entra al stock; si sobra, es del cliente.</Ayuda>
+            </span>
+            <p>Bajo pedido · no hay stock de telas</p></div>
           <section className="pv">
             {datos.telasParaEncargar.map((t) => (
               <div key={t.materialId} className="ln tl3">
@@ -75,11 +81,15 @@ export function ReponerPage() {
               </div>
             ))}
             {datos.telasParaEncargar.length === 0 && <p className="vacio">No hay telas por encargar.</p>}
-            <p className="hint3">La tela se elige en el <b>libro de muestras</b> del proveedor (modelo y color) y se encarga recién cuando el cliente paga el adelanto. Al llegar queda asignada a su pedido, no entra al stock; si sobra, es del cliente.</p>
           </section>
 
-          <div className="sh"><h2>Materiales de stock por reponer <em>{datos.porProveedor.length} {datos.porProveedor.length === 1 ? 'proveedor' : 'proveedores'}</em></h2><p>Revise la cantidad sugerida, pida al proveedor como siempre y márquelo como pedido</p></div>
-          <p className="why">Cantidad sugerida = consumo de {datos.semanas} {datos.semanas === 1 ? 'semana' : 'semanas'} − disponible − lo que ya viene (nunca menos de lo que falta para el mínimo). Las semanas se cambian en Parámetros.</p>
+          <div className="sh">
+            <span className="row" style={{ gap: 4, alignItems: 'center' }}>
+              <h2>Materiales de stock por reponer <em>{datos.porProveedor.length} {datos.porProveedor.length === 1 ? 'proveedor' : 'proveedores'}</em></h2>
+              <Ayuda tema="Cantidad sugerida">Cantidad sugerida = consumo de {datos.semanas} {datos.semanas === 1 ? 'semana' : 'semanas'} − disponible − lo que ya viene (nunca menos de lo que falta para el mínimo). Las semanas se cambian en Parámetros.</Ayuda>
+            </span>
+            <p>Revise la cantidad sugerida, pida al proveedor como siempre y márquelo como pedido</p>
+          </div>
           {datos.sinProveedor.length > 0 && <Alert tone="warning" title="Materiales sin proveedor" compact>{datos.sinProveedor.join(', ')}: asígneles un proveedor en Stock para poder pedirlos.</Alert>}
           {datos.porProveedor.map((p) => {
             const total = p.lineas.reduce((s, l) => s + (cantidades[l.materialId] ?? 0) * l.precio, 0);

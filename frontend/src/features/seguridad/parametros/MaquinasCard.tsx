@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Toast } from '../../../shared/ui/Toast';
 import { parametrosApi, type Maquina } from './parametrosApi';
 
@@ -104,15 +105,17 @@ export function MaquinasCard({ alCambiar }: { alCambiar(): void }) {
   return (
     <section className="card stack" aria-labelledby="grp-maquinas">
       <div className="between">
-        <h2 id="grp-maquinas" style={{ fontSize: 18 }}>Máquinas</h2>
+        <div className="row" style={{ gap: 4, alignItems: 'center' }}>
+          <h2 id="grp-maquinas" style={{ fontSize: 18 }}>Máquinas</h2>
+          <Ayuda tema="Máquinas">
+            La tarifa por hora de cada máquina se suma al precio sugerido de las <Link to="/admin/plantillas">Plantillas</Link>. Cada cambio queda en el
+            historial. Una máquina que ya no se usa se desactiva: deja de ofrecerse, pero las plantillas que la tienen la siguen mostrando.
+          </Ayuda>
+        </div>
         {!borrador && maquinas && (
           <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => editar({ id: 'nueva', nombre: '', tarifaHora: '' })}>+ Agregar máquina</button>
         )}
       </div>
-      <p className="muted pr-nota">
-        La tarifa por hora de cada máquina se suma al precio sugerido de las <Link to="/admin/plantillas">Plantillas</Link>. Cada cambio queda en el
-        historial. Una máquina que ya no se usa se desactiva: deja de ofrecerse, pero las plantillas que la tienen la siguen mostrando.
-      </p>
 
       {aviso && <Toast tone={aviso.tono ?? 'success'} title={aviso.titulo} onClose={() => setAviso(null)}>{aviso.texto}</Toast>}
       {errorCarga && (

@@ -83,7 +83,7 @@ export function TerminarPage() {
         <div className="movil-body">
           <div className="movil-aviso ok" role="status"><b>{codigo} está terminado.</b> Se avisó al Administrador y al cliente.</div>
           <div className="movil-card">
-            <div className="between"><b style={{ fontSize: 17 }}>{o.descripcion}</b><StatusChip status="Terminado" /></div>
+            <div className="between"><b style={{ fontSize: 16 }}>{o.descripcion}</b><StatusChip status="Terminado" /></div>
             <div className="tl-sum">
               <span>Terminado</span><b>{hecho.cuando}</b>
               <span>Horas reales</span><b>{cifra(o.horas.reales)} h</b>
@@ -130,7 +130,7 @@ export function TerminarPage() {
         </section>
 
         <section className="movil-card" aria-label="Resumen para el Administrador">
-          <b style={{ fontSize: 17 }}>Resumen para el Administrador</b>
+          <b style={{ fontSize: 16 }}>Resumen para el Administrador</b>
           <div className="tl-sum">
             <span>Actividades</span><b>{o.actividades.length} de {o.actividades.length}</b>
             <span>Horas reales</span><b>{cifra(o.horas.reales)} h (planificado {cifra(o.horas.plan)} h)</b>

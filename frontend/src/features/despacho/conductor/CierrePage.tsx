@@ -95,7 +95,7 @@ export function CierrePage() {
             {devolver.map((d) => (
               <div key={d.p.n} className="fila"><Icon name="package" size={20} /><div><b>{d.p.codigo} · {d.texto}</b></div><span className="num">{cuantasPiezas(d.piezas)}</span></div>
             ))}
-            <p className="audit">Las piezas pasan a la recepción del taller (A18).</p>
+            <p className="audit">Las piezas pasan a la recepción del taller.</p>
           </section>
         )}
       </div>

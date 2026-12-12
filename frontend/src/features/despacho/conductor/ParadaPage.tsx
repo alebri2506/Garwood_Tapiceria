@@ -199,8 +199,8 @@ function Entrega({ p }: { p: Parada }) {
     : fallida ? null
       : incid === 'Rechaza una pieza' && fotosIncid.length === 0 ? 'Falta la foto del daño'
         : !observacion && !confirmado ? (lleva === 1 ? 'Confirme que el cliente recibió la pieza' : `Confirme que el cliente recibió las ${lleva} piezas`)
-            : fotos.length === 0 ? 'Falta la foto de la entrega'
-              : cobra && !medio ? 'Elija cómo pagó' : null;
+          : fotos.length === 0 ? 'Falta la foto de la entrega'
+            : cobra && !medio ? 'Elija cómo pagó' : null;
   // Se guarda en el servidor; sin backend, la salida de ejemplo lo deja solo en memoria.
   const guardar = async () => {
     setEnviando(true);

@@ -8,4 +8,4 @@
 .equipo .eq-area { display: flex; align-items: center; gap: 12px; }
 .equipo .eq-area > svg { flex: none; color: var(--primary); }
 .equipo .eq-area > div { flex: 1; display: flex; flex-direction: column; font-size: 15px; }
-.equipo .eq-area .muted { font-size: 13.5px; }
+.equipo .eq-area .muted { font-size: 14px; }

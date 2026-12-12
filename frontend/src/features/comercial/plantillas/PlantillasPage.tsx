@@ -4,11 +4,13 @@ import { PiezasPorTipoMueble } from './PiezasPorTipo';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { Toast } from '../../../shared/ui/Toast';
 import { copiar, num } from './datos';
 import { costearCon, plantillasApi, type ActividadApi, type CatalogoPlantillas, type Costeo, type DetallePlantilla } from './plantillasApi';
 import './plantillas.css';
+import { conUnidad } from '../../../shared/unidades';
 
 const dinero = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
 const cant = (n: number | string) => String(Math.round(num(n) * 100) / 100);
@@ -148,7 +150,7 @@ function PlantillasCotizacion() {
 
       <section className="card stack" style={{ gap: 12 }} aria-labelledby="pt-mx">
         <div className="between" style={{ flexWrap: 'wrap', gap: 8 }}>
-          <h2 id="pt-mx" style={{ fontSize: 19 }}>¿Qué combinaciones tienen plantilla?</h2>
+          <h2 id="pt-mx" style={{ fontSize: 18 }}>¿Qué combinaciones tienen plantilla?</h2>
           <span className="muted" style={{ fontSize: 13 }}>{cat.plantillas.length} de {cat.tiposMueble.length * cat.servicios.length} · <span style={{ color: 'var(--success-ink)' }}>■</span> con plantilla (precio sugerido, sin tela) · + crear</span>
         </div>
         <div className="pt-scroll">
@@ -238,10 +240,9 @@ function PlantillasCotizacion() {
         </div>
         {acts.length === 0 && <div className="pt-empty">{cargando ? 'Cargando…' : 'Sin actividades todavía. Agregue la primera o copie una plantilla parecida.'}</div>}
         <div className="between" style={{ flexWrap: 'wrap', fontSize: 14 }}>
-          <span className="muted">{acts.length} actividades · total {horas(c.horas)}</span>
+          <span className="row" style={{ gap: 4 }}><span className="muted">{acts.length} actividades · total {horas(c.horas)}</span><Ayuda tema="las actividades">La tela no va en la plantilla: la elige el cliente y se agrega en la cotización. Los materiales salen del stock del Inventario; grapas, hilo y pegamento van como materiales de la actividad que los usa.</Ayuda></span>
           {editando && <button type="button" className="gw-btn gw-btn-secondary gw-btn-sm" onClick={() => cambiar((d) => { d.push({ nombre: 'Nueva actividad', horasPersona: 1, maquinaId: null, horasMaquina: 0, materiales: [], nueva: true }); })}>+ Agregar actividad</button>}
         </div>
-        <p className="audit" style={{ margin: 0 }}>La tela no va en la plantilla: la elige el cliente y se agrega en la cotización. Los materiales salen del stock del Inventario; grapas, hilo y pegamento van como materiales de la actividad que los usa.</p>
       </section>
     </>
   );
@@ -265,7 +266,7 @@ function FilaActividad({ a, i, editando, cat, cambio, cambiar, nombreMaterial, u
         <td className="r"><span className="num">{cant(a.horasPersona)}</span></td>
         <td><span className={a.maquinaId == null ? 'muted' : undefined}>{nombreMaquina(a.maquinaId)}</span></td>
         <td className="r"><span className="num">{num(a.horasMaquina) ? cant(a.horasMaquina) : '—'}</span></td>
-        <td><div className="pt-mats">{a.materiales.length === 0 ? <span className="muted">—</span> : a.materiales.map((m) => <span key={String(m.materialId)} className="pt-mat">{nombreMaterial(m.materialId)} · {cant(m.cantidad)} {unidadMaterial(m.materialId)}</span>)}</div></td>
+        <td><div className="pt-mats">{a.materiales.length === 0 ? <span className="muted">—</span> : a.materiales.map((m) => <span key={String(m.materialId)} className="pt-mat">{nombreMaterial(m.materialId)} · {conUnidad(num(m.cantidad), unidadMaterial(m.materialId))}</span>)}</div></td>
       </tr>
     );
   }

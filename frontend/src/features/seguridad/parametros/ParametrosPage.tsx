@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { TopAdmin } from '../../../app/layout/AdminLayout';
 import { ApiError } from '../../../shared/api/http';
 import { Alert } from '../../../shared/ui/Alert';
+import { Ayuda } from '../../../shared/ui/Ayuda';
 import { Icon } from '../../../shared/ui/Icon';
 import { TextField } from '../../../shared/ui/TextField';
 import { Toast } from '../../../shared/ui/Toast';
@@ -175,8 +176,13 @@ export function ParametrosPage() {
             {grupos.map((g) => g.parametros.every((p) => p.tipo === 'opcion') ? (
               // «Unidades de la solicitud y la cotización»: una tabla, como en el diseño.
               <section key={g.nombre} className="card stack" aria-labelledby={`grp-${g.nombre}`}>
-                <div className="between"><h2 id={`grp-${g.nombre}`} style={{ fontSize: 18 }}>{g.nombre}</h2><span className="pill">Telas y medidas del mueble</span></div>
-                <p className="muted pr-nota">Cómo se miden las telas que se cotizan y las medidas que el cliente escribe de su mueble. Lo guardado no cambia: solo cómo se muestra. La unidad de cada material del almacén se elige al registrarlo en <Link to="/admin/inventario">Inventario › Stock</Link>.</p>
+                <div className="between">
+                  <div className="row" style={{ gap: 4, alignItems: 'center' }}>
+                    <h2 id={`grp-${g.nombre}`} style={{ fontSize: 18 }}>{g.nombre}</h2>
+                    <Ayuda tema={g.nombre}>Cómo se miden las telas que se cotizan y las medidas que el cliente escribe de su mueble. Lo guardado no cambia: solo cómo se muestra. La unidad de cada material del almacén se elige al registrarlo en <Link to="/admin/inventario">Inventario › Stock</Link>.</Ayuda>
+                  </div>
+                  <span className="pill">Telas y medidas del mueble</span>
+                </div>
                 <div className="tbl-box pr-tabla">
                   <table className="t">
                     <thead><tr><th>Qué se mide</th><th>Unidad</th><th>Abreviatura</th><th>Equivalencia</th></tr></thead>
@@ -237,7 +243,7 @@ export function ParametrosPage() {
 
           <aside className="aside">
             <div className="card stack">
-              <div className="between"><h2 style={{ fontSize: 17 }}>Historial de cambios</h2><Icon name="history" /></div>
+              <div className="between"><h2 style={{ fontSize: 16 }}>Historial de cambios</h2><Icon name="history" /></div>
               {historial.length === 0 ? (
                 <p className="muted pr-vacio">Todavía no hay cambios. Cada cambio queda aquí con quién lo hizo y cuándo.</p>
               ) : (

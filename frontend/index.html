@@ -10,6 +10,15 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <script>
+      // Tema antes de dibujar (sin destello): igual que src/shared/tema/tema.ts. «sistema» sigue el ajuste del dispositivo.
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('garweb.tema'); } catch (e) {}
+        var oscuro = t === 'oscuro' || (t !== 'claro' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.setAttribute('data-theme', oscuro ? 'dark' : 'light');
+      })();
+    </script>
+    <script>
       // Una sola app instalable para el personal («Garwood Equipo»): /equipo, /taller y /conductor. El cliente y el
       // Administrador usan la web normal (sin manifiesto).
       (function () {

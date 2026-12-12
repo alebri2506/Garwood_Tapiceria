@@ -22,10 +22,10 @@ const SIT: Record<Situacion, { icono: IconName; tono: 'ok' | 'info' | 'mal' | 'g
 };
 type Grupo = 'recibir' | 'revisar' | 'llegan';
 const grupoDe = (p: PorRecibir): Grupo => (p.sePuedeRecibir ? 'recibir' : p.situacion === 'detenido' ? 'revisar' : 'llegan');
-const GRUPOS: { id: Grupo; titulo: string; icono: IconName; clase: string; vacio: string }[] = [
-  { id: 'recibir', titulo: 'Por recibir', icono: 'sofa', clase: 'ok', vacio: 'No hay muebles esperando en la puerta.' },
-  { id: 'revisar', titulo: 'Revisar con el cliente', icono: 'alert', clase: 'mal', vacio: 'Ninguno detenido.' },
-  { id: 'llegan', titulo: 'Todavía no llegan', icono: 'truck', clase: 'gris', vacio: 'Nada en camino.' },
+const GRUPOS: { id: Grupo; titulo: string; clase: string; vacio: string }[] = [
+  { id: 'recibir', titulo: 'Por recibir', clase: 'ok', vacio: 'No hay muebles esperando en la puerta.' },
+  { id: 'revisar', titulo: 'Revisar con el cliente', clase: 'mal', vacio: 'Ninguno detenido.' },
+  { id: 'llegan', titulo: 'Todavía no llegan', clase: 'gris', vacio: 'Nada en camino.' },
 ];
 const mensaje = (e: unknown, defecto: string) => (e instanceof ApiError ? Object.values(e.errores)[0] ?? e.message : defecto);
 const telefono = (t: string) => t.replace(/^\+1(\d{3})(\d{3})(\d{4})$/, '($1) $2-$3');
@@ -63,8 +63,7 @@ export function RecepcionesPage() {
             const lista = pedidos.filter((p) => grupoDe(p) === g.id);
             return (
               <button key={g.id} type="button" className="rc-st" disabled={!lista.length} onClick={() => lista[0] && elegir(lista[0].codigo)}>
-                <span className={`rc-ic ${g.clase}`}><Icon name={g.icono} size={22} /></span>
-                <span><b>{lista.length}</b><small>{g.titulo}</small></span>
+                <span><b className={g.clase === 'mal' && lista.length ? 'rc-mal' : undefined}>{lista.length}</b><small>{g.titulo}</small></span>
               </button>
             );
           })}
