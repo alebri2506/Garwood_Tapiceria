@@ -24,14 +24,14 @@ export interface MuebleArmado {
 }
 export interface Armado {
   solicitud: { codigo: string; estado: string; fecha: string; esperaFotos: boolean };
-  cotizacion: { codigo: string | null; estado: string; editable: boolean; vigenciaHasta: string | null; fechaModificacion: string | null; editadoPor: string | null; fechaPublicacion: string | null; total: number | null };
+  cotizacion: { codigo: string | null; estado: string; editable: boolean; vigenciaHasta: string | null; fechaModificacion: string | null; editadoPor: string | null; fechaPublicacion: string | null; total: number | null; impuesto?: number | null };
   cliente: { nombre: string; ciudad: string | null; pedidosCerrados: number; historial: string };
   muebles: MuebleArmado[];
   transporte: {
     aplica: boolean; porDefinir: boolean; direccion: string | null; origen: string; millas: number | null; porMilla: number;
     distancia: number | null; carga: number; cargaTexto: string; calculado: number | null; manual: boolean; monto: number; motivo: string;
   };
-  condiciones: { vigenciaDias: number; adelantoPct: number; adelantoMaxPct: number; adelanto: number | null; razon: string };
+  condiciones: { vigenciaDias: number; adelantoPct: number; adelantoMaxPct: number; adelanto: number | null; razon: string; impuestoPct: number };
   observaciones: string;
   costos: { tarifaHora: number; costosFijos: number; margenPct: number };
   catalogo: { maquinas: { id: number; nombre: string; tarifaHora: number }[]; materiales: { id: number; nombre: string; unidad: string; precio: number }[] };
@@ -81,7 +81,7 @@ function ejemplo(): Armado {
     cliente: { nombre: 'Laura Méndez', ciudad: 'Montclair', pedidosCerrados: 0, historial: 'sin pedidos cerrados' },
     muebles,
     transporte: { aplica: true, porDefinir: false, direccion: '48 Park St, Montclair, NJ 07042', origen: '469 South Avenue E B, Westfield, NJ 07090', millas: 14, porMilla: 1.6, distancia: 45, carga: 75, cargaTexto: 'sofá de 3 cuerpos (grande) + otomán (chica) + cojines (chica)', calculado: 120, manual: false, monto: 120, motivo: '' },
-    condiciones: { vigenciaDias: 30, adelantoPct: 40, adelantoMaxPct: 50, adelanto: null, razon: 'sin pedidos cerrados' },
+    condiciones: { vigenciaDias: 30, adelantoPct: 40, adelantoMaxPct: 50, adelanto: null, razon: 'sin pedidos cerrados', impuestoPct: 6.625 },
     observaciones: '',
     costos: { tarifaHora: 15, costosFijos: 60, margenPct: 75 },
     catalogo: { maquinas: MAQUINAS, materiales: [] },

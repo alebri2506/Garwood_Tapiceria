@@ -51,8 +51,10 @@ export function validarValor(p: ReglaParametro, entrada: string): { valor: strin
   if (p.tipo === 'texto') return texto.length > 200 ? { error: 'Es muy largo: máximo 200 caracteres.' } : { valor: texto };
 
   const entero = p.tipo === 'entero';
-  if (!(entero ? /^-?\d{1,9}$/ : /^-?\d{1,9}(\.\d{1,2})?$/).test(texto)) {
-    return { error: entero ? 'Escriba un número entero, sin decimales.' : 'Escriba un número, con hasta 2 decimales.' };
+  // Los porcentajes admiten 3 decimales: el impuesto de NJ es 6.625 % (decisiones BA).
+  const decimales = p.tipo === 'porcentaje' ? 3 : 2;
+  if (!(entero ? /^-?\d{1,9}$/ : new RegExp(`^-?\\d{1,9}(\\.\\d{1,${decimales}})?$`)).test(texto)) {
+    return { error: entero ? 'Escriba un número entero, sin decimales.' : `Escriba un número, con hasta ${decimales} decimales.` };
   }
   const n = Number(texto);
   const unidad = p.unidad ? ` ${p.unidad}` : '';

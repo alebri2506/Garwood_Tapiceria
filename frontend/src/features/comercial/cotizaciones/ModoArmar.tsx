@@ -9,7 +9,7 @@ import { PricePanel } from '../../../shared/ui/PricePanel';
 import { StatusChip } from '../../../shared/ui/StatusChip';
 import { TextField } from '../../../shared/ui/TextField';
 import { Toast } from '../../../shared/ui/Toast';
-import { dolares } from '../atender/estado';
+import { dolares, dolaresExacto, impuestoDe } from '../atender/estado';
 import { cotizacionesApi, type ActividadArmada, type Armado, type EntradaCotizacion, type MuebleArmado } from './cotizacionesApi';
 import { FotosMueble } from './VisorMedios';
 import type { Medio } from './datos';
@@ -143,7 +143,11 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
   // ---------------------------------------------------------------- Transporte, total y adelanto
   const t = a.transporte;
   const transporte = !t.aplica ? 0 : manual ? numero(montoManual) : (t.calculado ?? 0);
-  const total = forms.reduce((s, _x, i) => s + propuestoDe(i), 0) + transporte;
+  // Decisiones BA: servicio + transporte, más el impuesto a las ventas sumado aparte (el % viene de Parámetros).
+  const impuestoPct = a.condiciones.impuestoPct ?? 0;
+  const subtotal = forms.reduce((s, _x, i) => s + propuestoDe(i), 0) + transporte;
+  const impuesto = impuestoDe(subtotal, impuestoPct);
+  const total = Math.round((subtotal + impuesto) * 100) / 100;
   const sugeridoAdelanto = Math.round((total * a.condiciones.adelantoPct) / 100);
   const maxAdelanto = Math.round((total * a.condiciones.adelantoMaxPct) / 100);
   const valorAdelanto = adelanto == null ? sugeridoAdelanto : numero(adelanto);
@@ -244,7 +248,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
       <div className="wide">
         {!editable && (
           <Alert tone="info" title={`Cotización publicada · ${a.cotizacion.estado}`}>
-            Total {dolares(a.cotizacion.total ?? total)}{a.cotizacion.vigenciaHasta ? ` · vigente hasta el ${fechaLarga(a.cotizacion.vigenciaHasta)}` : ''}. Los precios quedaron congelados: ya no se puede cambiar.
+            Total {dolaresExacto(a.cotizacion.total ?? total)}{a.cotizacion.vigenciaHasta ? ` · vigente hasta el ${fechaLarga(a.cotizacion.vigenciaHasta)}` : ''}. Los precios quedaron congelados: ya no se puede cambiar.
           </Alert>
         )}
         <section className="card co-ficha" aria-label="Datos de la solicitud">
@@ -530,7 +534,8 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
               );
             })}
             <div className="co-mrow"><span>Transporte (una sola vez)</span><b className="num">{dolares(transporte)}</b></div>
-            <div className="co-mrow" style={{ borderBottom: 0 }}><b>Total para el cliente</b><b className="num" style={{ fontSize: 18 }}>{dolares(total)}</b></div>
+            {impuestoPct > 0 && <div className="co-mrow"><span>Impuesto ({impuestoPct} %)</span><b className="num">{dolaresExacto(impuesto)}</b></div>}
+            <div className="co-mrow" style={{ borderBottom: 0 }}><b>Total para el cliente</b><b className="num" style={{ fontSize: 18 }}>{dolaresExacto(total)}</b></div>
             <p className="audit" style={{ margin: '6px 0 0' }}>Adelanto: {dolares(valorAdelanto)} ({pctAdelanto} %) · Abajo, el precio de {m.corto}.</p>
           </section>
         )}
@@ -572,6 +577,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
             motivo={f.motivo}
             onMotivo={(v) => cambiarForm({ motivo: v })}
             transporte={varios ? 0 : transporte}
+            impuestoPct={impuestoPct}
             varios={varios ? { mueble: `este mueble (${m.titulo.replace(/^(\d+ × )?(\p{Lu})/u, (_x, n = '', l: string) => n + l.toLowerCase())})`, transporte, total } : undefined}
           >
             {editable && f.propuesto != null && (
@@ -590,7 +596,7 @@ export function Armar({ armado, onRecargar, enVisita }: { armado: Armado; onReca
             )}
           </PricePanel>
         </fieldset>
-        <p className="audit">El cliente verá los trabajos sin montos, el precio del servicio, el transporte y el total. Nunca el desglose ni el precio sugerido.</p>
+        <p className="audit">El cliente verá los trabajos sin montos, el precio del servicio, el transporte, el impuesto y el total. Nunca el desglose ni el precio sugerido.</p>
       </aside>
     </div>
   );

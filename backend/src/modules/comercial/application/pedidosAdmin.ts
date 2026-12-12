@@ -281,7 +281,7 @@ export async function fichaPedido(codigo: string) {
     fechaRecepcion: p.fechaRecepcion ? enNY(p.fechaRecepcion).fecha : null,
     solicitud: p.solicitud.codigo,
     cotizacion: cot ? {
-      codigo: cot.codigo, version: cot.version, total: num(cot.total), transporte: num(cot.transporte), adelanto: num(cot.adelanto),
+      codigo: cot.codigo, version: cot.version, total: num(cot.total), transporte: num(cot.transporte), impuestoPct: num(cot.impuestoPct), impuesto: num(cot.impuesto), adelanto: num(cot.adelanto),
       sugerido: cot.muebles.reduce((a, m) => a + num(m.precioSugerido), 0), propuesto: cot.muebles.reduce((a, m) => a + num(m.precioPropuesto), 0),
       aceptada: cot.fechaRespuesta?.toISOString() ?? null, medio: cot.medioRespuesta,
     } : null,

@@ -81,7 +81,7 @@ export interface FichaPedido {
   limite: number;
   fechaRecepcion: string | null;
   solicitud: string | null;
-  cotizacion: { codigo: string; version: number; total: number; transporte: number; adelanto: number; sugerido: number; propuesto: number; aceptada: string | null; medio: string | null } | null;
+  cotizacion: { codigo: string; version: number; total: number; transporte: number; impuestoPct: number; impuesto: number; adelanto: number; sugerido: number; propuesto: number; aceptada: string | null; medio: string | null } | null;
   muebles: { tipo: string; cantidad: number; servicio: string; telas: { nombre: string; color: string | null; colorHex: string | null; yardas: number }[]; actividades: { nombre: string; hecha: boolean }[] }[];
   avance: Avance;
   ot: OrdenTrabajo | null;

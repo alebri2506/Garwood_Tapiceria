@@ -115,6 +115,7 @@ export function FichaPedidoConectada({ codigo }: { codigo: string }) {
               <div className="pd-ver"><div><b>V{f.cotizacion.version} · {f.cotizacion.codigo}</b><div className="muted" style={{ fontSize: 13 }}>{f.cotizacion.aceptada ? `Aceptada el ${diaCorto(f.cotizacion.aceptada)}${f.cotizacion.medio ? ` · ${f.cotizacion.medio.toLowerCase()}` : ''}` : 'Aceptada'}</div></div><div className="row"><b className="num">{dinero(f.cotizacion.total)}</b><StatusChip status="Aceptada" /></div></div>
               <div className="kv"><span>Precio sugerido · propuesto</span><b>{dinero(f.cotizacion.sugerido)} · {dinero(f.cotizacion.propuesto)}</b></div>
               <div className="kv"><span>Transporte</span><b>{f.cotizacion.transporte > 0 ? dinero(f.cotizacion.transporte) : 'Sin transporte'}</b></div>
+              {f.cotizacion.impuesto > 0 && <div className="kv"><span>Impuesto ({f.cotizacion.impuestoPct} %)</span><b>{dinero(f.cotizacion.impuesto)}</b></div>}
               <div className="kv"><span>Adelanto</span><b>{f.cotizacion.adelanto > 0 ? dinero(f.cotizacion.adelanto) : 'Sin adelanto (0 %)'}</b></div>
             </>
           ) : <p className="muted">Sin cotización enlazada (pedido de prueba).</p>}

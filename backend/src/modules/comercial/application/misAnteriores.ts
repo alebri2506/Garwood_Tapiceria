@@ -83,7 +83,7 @@ async function pedidosTerminados(filtro: Prisma.PedidoWhereInput, almacen: Almac
           telas: (cm?.telas ?? []).map((t) => ({ nombre: `${t.material.nombre}${t.material.numeroColor ? ` · color ${t.material.numeroColor}` : ''}`, yardas: num(t.yardas) })),
         };
       }),
-      total: num(cot?.total), transporte: num(cot?.transporte),
+      total: num(cot?.total), transporte: num(cot?.transporte), impuesto: num(cot?.impuesto),
       traslado: s.traslado, conMueble: tipo.conMueble, delivery: tipo.delivery, telaOpcion: s.telaOpcion,
       piezas: p.piezas,
       creado: enNY(p.fechaCreacion).fecha,
