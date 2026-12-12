@@ -92,7 +92,7 @@ Estas decisiones salieron de la revisión del prototipo con el asesor y el admin
 2. **Solo pantalla, con datos de ejemplo (falta el servidor):** A1 Panel, A21 Estadísticas y W6b Mis pedidos anteriores.
    *Nota:* casi todas las APIs del frontend usan datos de ejemplo cuando no hay `VITE_API_URL`. Eso no significa que les
    falte el servidor.
-3. **Todavía sin pantalla:** ~~W1 Inicio~~ (hecha el 06/12, ver BA), A12 Historial, A17 Clientes, A19 y W9 Reclamos, Términos y Privacidad.
+3. **Todavía sin pantalla:** ~~W1 Inicio~~ (hecha el 06/12, ver BE), A12 Historial, A17 Clientes, A19 y W9 Reclamos, Términos y Privacidad.
    - En el router son `PendientePage`.
    - La ruta `/cliente/entrega` (W7) sigue pendiente; el «No estaré» vive en la ficha del pedido.
 4. **Lo que falta:**
@@ -1179,7 +1179,8 @@ Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente pa
   movimientos; sin costos internos).
 - **Desactivar** pide motivo y no se permite con pedidos en curso (RG-03: nada se borra). **Registrar cliente**
   (llamada o visita): nombres y apellidos, teléfono de EE. UU., correo y dirección opcionales; con correo le llega la
-  invitación; avisa si el teléfono o el correo ya existen. Sin selector Persona/Empresa (decisión Y).
+  invitación; avisa si el teléfono o el correo ya existen. ~~Sin selector Persona/Empresa (decisión Y).~~ Corregido
+  en **BC** (12/12): sí lleva el selector, como A3.
 - **Rediseño (05/12):** la lista pasa a una **tabla a todo el ancho** con pestañas Activos · Con saldo · En curso ·
   Inactivos (cada una con su número), búsqueda y orden (nombre, saldo, más reciente), para comparar clientes de un
   vistazo. El expediente se abre en un **panel lateral** con pestañas Resumen · Pedidos · Pagos, así no se pierde la
@@ -1199,7 +1200,68 @@ Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente pa
 - Pendiente: agregar correo a un cliente que se registró sin él (hoy solo desde una solicitud nueva) y editar direcciones
   desde el expediente.
 
-## BA. W1 Inicio: página pública (06/12 · Jesús)
+## BA. Impuesto a las ventas en la cotización (12/12 · pedido del asesor · CU-C08)
+- El asesor pidió tener en cuenta los impuestos. Se cobra el **sales tax de New Jersey (6.625 %)**, guardado en
+  Parámetros (`impuesto.venta_pct`, grupo «Cotización y pagos», editable por el Administrador; RG-04).
+- **Sobre todo el total:** servicio (materiales y mano de obra) + transporte. **Se suma aparte:** servicio + transporte +
+  impuesto = total. Redondeado al centavo. **Sin clientes exentos** por ahora.
+- Se calcula **una sola vez, en la cotización**, y se congela con ella (`cotizacion.impuesto_pct` e `impuesto`). El
+  adelanto, los pagos en partes, el saldo y el cierre automático salen de ese total, así que ya lo llevan incluido.
+- **No se usa Stripe Tax:** solo vería los cobros con tarjeta (no el efectivo, el cheque ni el Zelle), calcularía el
+  impuesto en cada cobro (un pago en partes lo duplicaría), cobra una comisión aparte y NJ tiene una sola tasa.
+- Se muestra en el panel de precio de «Solicitudes y cotizaciones», en la cotización del cliente (W4) y en la ficha del
+  pedido. Las cotizaciones publicadas antes del 12/12 quedan como estaban (impuesto $0, sin línea).
+- Parámetros acepta hasta 3 decimales en los porcentajes (6.625).
+- Por confirmar con el dueño o su contador: si algún cliente es exento (por ejemplo, con certificado de reventa).
+
+## BB. Anticipación mínima de la cita en el local (12/12 · decisión de Alejandro · CU-C03, C04)
+1. **Problema:** a las 10:59 el cliente podía tomar el turno de las 11:00 del mismo día.
+2. **Regla:** el cliente toma un turno en el local solo si empieza al menos **`cita.anticipacion_min` minutos** después
+   de la hora actual de New York (valor inicial **120 min**, en Parámetros › Agenda y despacho; 0 = cualquier turno que
+   aún no empezó). Es parámetro y no un valor fijo, igual que `recojo.dias_anticipacion_min` (RG-04).
+3. **Dónde se aplica:** en los turnos libres que ve el cliente (W3 y reprogramar) y, otra vez, en el backend al
+   confirmar: «Las citas en el local se piden con al menos 2 horas de anticipación. Elija un turno más tarde.».
+4. **El Administrador queda exento** (A2, A3 y solicitudes registradas por él): solo se valida que el turno no haya
+   empezado, para atender al cliente que llama o llega al local.
+5. La visita a domicilio no cambia: sigue desde el día siguiente.
+6. **Reprogramaciones del cliente (cita en el local):** por su cuenta puede reprogramar hasta
+   **`cita.reprogramaciones_cliente`** veces (valor inicial **1**). Después, el botón «Reprogramar» se cambia por
+   «Ya usó su reprogramación · comuníquese con el taller» y el backend lo rechaza. Solo cuentan los cambios que hizo el
+   cliente: lo que mueve el Administrador no le resta. La reprogramación tras una inasistencia sigue aparte
+   (`cita.reprogramaciones_inasistencia`). En W3, «Reprogramaciones» muestra «1 de 1» (y «· 1 por
+   inasistencia» si corresponde) en lugar de «Ninguna».
+7. **Plazo para reprogramar o cancelar:** el cliente cambia o cancela la cita en el local hasta
+   **`cita.anticipacion_min` antes del turno** (el mismo parámetro del punto 2). Después ve «Faltan menos de 2 horas
+   para su cita: comuníquese con el taller». El Administrador puede hacerlo hasta que empiece.
+
+## BC. A17 «Nuevo cliente»: persona o empresa (12/12 · decisión de Alejandro · CU-H01)
+1. **Problema:** A17 registraba a todos como persona (valor fijo en el backend), mientras que el registro de cuenta y A3
+   sí preguntan el tipo. Un hotel quedaba sin nombre legal ni EIN, y eso afecta el nombre que se muestra y el comprobante
+   (C13). La nota de AZ («sin selector, decisión Y») era una mala lectura: Y.1 lo quitó de **Mi perfil** porque lo decide
+   el taller.
+2. **Ahora:** «Nuevo cliente» tiene el selector **Persona / Empresa** con los mismos campos y reglas que A3 (una sola
+   validación en el backend, `revisarTipoCliente`):
+   - persona: nombres, apellidos, teléfono; correo opcional;
+   - empresa: nombre legal, EIN (12-3456789, no se repite), persona de contacto (apellido opcional), teléfono y
+     **correo de trabajo obligatorio**.
+3. **El tipo se elige solo al registrar y no se edita** («Editar datos» sigue con nombres, apellidos y teléfono): cambiarlo
+   descuadraría los comprobantes ya emitidos. El formulario lo advierte junto al selector. Si con el uso los errores de
+   tipo resultan frecuentes, se evaluará permitir el cambio solo mientras el cliente no tenga cotizaciones ni pedidos.
+
+## BD. A17 «Nuevo cliente»: dirección obligatoria con mapa y sin «¿Cómo nos contactó?» (12/12 · decisión de Alejandro)
+1. **Sin «¿Cómo nos contactó?»:** no aportaba. El cliente registrado desde A17 queda con `canal_registro = local`
+   («se registró en el taller»). A3 sigue guardando el canal de cada solicitud.
+2. **Dirección obligatoria** para persona y empresa (backend y pantalla). Debajo del campo hay un **mapa pequeño**:
+   - al elegir una sugerencia de Google, el pin se mueve a esa dirección;
+   - al tocar el mapa, se busca la dirección de ese punto (OpenStreetMap) y llena el campo;
+   - si se reescribe la dirección a mano, se quita el pin.
+   El punto se guarda en `direccion.latitud/longitud` (dirección principal) para el transporte y el repartidor. Sin
+   clave de Google se muestra el campo de texto y el mapa ilustrado, como en W2.
+3. **Correo:** se mantiene **opcional para persona** (hay clientes que no usan correo; sin él no tiene cuenta web ni
+   avisos por correo, y el taller lo atiende por teléfono) y **obligatorio para empresa** (ahí llegan la cotización y
+   los comprobantes).
+
+## BE. W1 Inicio: página pública (06/12 · Jesús)
 - **Ruta `/`** (antes redirigía a `/acceso`): se ve sin sesión. Botones: sin sesión, «Solicitar cotización» → `/registro`
   (al crear la cuenta abre W2), «Iniciar sesión» → `/acceso`, «Ver mis pedidos» → `/cliente/pedidos`. Con sesión de
   cliente van directo a W2 y a Mis pedidos; el personal ve un solo botón a su zona (RG-07).

@@ -19,7 +19,8 @@ export function citasRoutes(deps: { correo: Correo }) {
 
   r.get('/disponibilidad', async (req, res) => {
     const tipo = req.query.tipo === 'domicilio' ? 'domicilio' : 'local';
-    res.json(await disponibilidad(tipo, String(req.query.desde ?? ''), Number(req.query.dias ?? 42) || 42));
+    const paraCliente = req.usuario!.rol !== 'Administrador';
+    res.json(await disponibilidad(tipo, String(req.query.desde ?? ''), Number(req.query.dias ?? 42) || 42, { paraCliente }));
   });
 
   r.post('/', validar(agendarSchema), async (req, res) => {

@@ -22,6 +22,8 @@ type Franja = 'manana' | 'tarde';
 interface Eleccion { fecha: string; hora?: string; franja?: Franja }
 
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
+/** Igual que en el backend: «2 horas», «1 hora», «90 minutos». */
+const textoAnticipacion = (min: number) => (min >= 60 && min % 60 === 0 ? (min === 60 ? '1 hora' : `${min / 60} horas`) : `${min} minutos`);
 const largo = (iso: string) => { const d = fechaDe(iso); return `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
 const corto = (iso: string) => { const d = fechaDe(iso); return `${DIAS[d.getDay()]!.slice(0, 3)} ${d.getDate()} ${MESES[d.getMonth()]!.slice(0, 3)}`; };
 /** La solicitud aún no enviada (viene de W2) presentada como las ya guardadas, para mostrar "con lo que usted pidió". */
@@ -125,6 +127,17 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
   const [enviando, setEnviando] = useState(false);
 
   const noAsistio = s.inasistencias > 0;
+  // Decisiones BB.6/BB.7: en el local, el cliente reprograma hasta `maximo` veces y cambia la cita hasta `hasta`.
+  const cambios = casa ? null : s.cambiosCliente ?? null;
+  const sinReprogramar = Boolean(cambios && cambios.usadas >= cambios.maximo);
+  const fueraDePlazo = Boolean(cambios && Date.now() >= new Date(cambios.hasta).getTime());
+  const antes = cambios ? textoAnticipacion(cambios.anticipacionMin) : '';
+  const textoReprogramaciones = () => {
+    const partes = [];
+    if (cambios?.usadas) partes.push(`${cambios.usadas} de ${cambios.maximo}`);
+    if (programada?.reprogramaciones) partes.push(`${programada.reprogramaciones} por inasistencia`);
+    return partes.join(' · ') || 'Ninguna';
+  };
   const eligiendo = (!programada || reprogramando) && s.estado === 'En espera de cita';
   const mueble = s.muebles.map((m) => `${m.cantidad > 1 ? `${m.cantidad} × ` : ''}${m.tipo}`).join(', ');
   const fotos = s.muebles.reduce((t, m) => t + m.archivos.length, 0);
@@ -308,7 +321,7 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
                 <div className="between"><b>Solicitud {s.codigo}</b><StatusChip status="Programada" /></div>
                 <div className="kv"><span>{casa ? 'Día y hora' : 'Turno'}</span><b>{textoCita(programada)}</b></div>
                 <div className="kv"><span>Mueble</span><b>{mueble}</b></div>
-                <div className="kv"><span>Reprogramaciones</span><b>{programada.reprogramaciones ? `${programada.reprogramaciones} por inasistencia` : 'Ninguna'}</b></div>
+                <div className="kv"><span>Reprogramaciones</span><b>{textoReprogramaciones()}</b></div>
                 <Link className="gw-btn gw-btn-primary gw-btn-block" to="/cliente/pedidos/solicitudes">Ir a Mis pedidos › Solicitudes</Link>
               </div>
               {!cancelando ? (
@@ -317,11 +330,21 @@ function Agenda({ tipo, titulo, s, setS, local, visita, guardadas, nueva, recarg
                   <p className="muted" style={{ fontSize: 14 }}>
                     {casa
                       ? 'Puede reprogramar o cancelar hasta el día anterior. Si no lo encontramos en casa, podrá reprogramar una sola vez; si vuelve a pasar, la solicitud vence.'
-                      : 'Puede reprogramar o cancelar antes de la cita. Si no asiste, podrá reprogramar una sola vez; si vuelve a faltar, la solicitud vence.'}
+                      : cambios
+                        ? `${cambios.maximo ? `Puede reprogramar ${cambios.maximo === 1 ? 'una vez' : `${cambios.maximo} veces`} y cancelar` : 'Puede cancelar'} hasta ${antes} antes de la cita. Si no asiste, podrá reprogramar una sola vez; si vuelve a faltar, la solicitud vence.`
+                        : 'Puede reprogramar o cancelar antes de la cita. Si no asiste, podrá reprogramar una sola vez; si vuelve a faltar, la solicitud vence.'}
                   </p>
                   {falla && <Alert tone="danger" title="No se pudo" compact>{falla}</Alert>}
-                  <button type="button" className="gw-btn gw-btn-secondary gw-btn-block" onClick={() => { setReprogramando(true); setRecien(null); setFalla(null); }}>Reprogramar</button>
-                  <button type="button" className="gw-btn gw-btn-ghost gw-btn-block" onClick={() => setCancelando(true)}>Cancelar la {que}</button>
+                  {fueraDePlazo ? (
+                    <Alert tone="info" title="Ya no se puede cambiar desde aquí" compact>Faltan menos de {antes} para su cita. Para cambiarla o cancelarla, comuníquese con el taller.</Alert>
+                  ) : (
+                    <>
+                      {sinReprogramar
+                        ? <Alert tone="info" title={cambios!.maximo ? 'Ya usó su reprogramación' : 'Cambios por teléfono'} compact>Para cambiar el turno, comuníquese con el taller. Todavía puede cancelar la {que}.</Alert>
+                        : <button type="button" className="gw-btn gw-btn-secondary gw-btn-block" onClick={() => { setReprogramando(true); setRecien(null); setFalla(null); }}>Reprogramar</button>}
+                      <button type="button" className="gw-btn gw-btn-ghost gw-btn-block" onClick={() => setCancelando(true)}>Cancelar la {que}</button>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="card stack w3-peligro" role="alertdialog" aria-labelledby="w3-cancelar">

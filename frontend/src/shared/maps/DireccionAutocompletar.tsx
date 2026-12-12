@@ -13,6 +13,8 @@ interface Props {
   value: string;
   onChange(texto: string): void;
   onElegir(d: DireccionElegida): void;
+  required?: boolean;
+  error?: string;
 }
 
 const ESPERA_MS = 250;
@@ -21,7 +23,7 @@ const ESPERA_MS = 250;
  * Campo de dirección con sugerencias de Google Places (API nueva: AutocompleteSuggestion).
  * Se dibuja con el TextField del sistema de diseño en lugar del widget de Google.
  */
-export function DireccionAutocompletar({ label, value, onChange, onElegir }: Props) {
+export function DireccionAutocompletar({ label, value, onChange, onElegir, required, error }: Props) {
   const places = useMapsLibrary('places');
   const listaId = useId();
   const [sugerencias, setSugerencias] = useState<google.maps.places.PlacePrediction[]>([]);
@@ -89,6 +91,8 @@ export function DireccionAutocompletar({ label, value, onChange, onElegir }: Pro
     <div className="ac">
       <TextField
         label={label}
+        required={required}
+        error={error}
         placeholder="Empiece a escribir…"
         hint="Autocompletada con Google Maps"
         autoComplete="off"

@@ -102,3 +102,7 @@ export function calcular(a: Atencion) {
 export type Calculo = ReturnType<typeof calcular>;
 
 export const dolares = (v: number) => `$${Math.round(v).toLocaleString('en-US')}`;
+/** Con centavos cuando los hay: el impuesto y el total con impuesto (decisiones BA). */
+export const dolaresExacto = (v: number) => `$${v.toLocaleString('en-US', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+/** Impuesto a las ventas sobre servicio + transporte, al centavo; mismo cálculo que el servidor (decisiones BA). */
+export const impuestoDe = (subtotal: number, pct: number) => Math.round(subtotal * pct) / 100;

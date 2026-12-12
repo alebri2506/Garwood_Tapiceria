@@ -50,6 +50,30 @@ export function enNY(instante: Date) {
   return { fecha: `${p.year}-${p.month}-${p.day}`, hora: `${p.hour}:${p.minute}` };
 }
 
+/**
+ * Anticipación de la cita en el local (decisión BB · parámetro `cita.anticipacion_min`): el cliente solo puede tomar
+ * un turno que empiece al menos `anticipacionMin` minutos después de `ahora`. Un turno que ya empezó nunca vale.
+ */
+export function estadoTurnoCliente(fecha: string, hora: string, ahora: Date, anticipacionMin: number): 'a_tiempo' | 'pasado' | 'muy_pronto' {
+  const falta = instanteNY(fecha, hora).getTime() - ahora.getTime();
+  if (falta <= 0) return 'pasado';
+  return falta < Math.max(anticipacionMin, 0) * 60_000 ? 'muy_pronto' : 'a_tiempo';
+}
+
+/**
+ * Decisión BB.6: cuántas veces reprogramó el propio cliente su cita. Las citas van en el orden en que se registraron:
+ * cada una «Reprogramada» la reemplaza la siguiente, y cuenta si esa siguiente la registró el cliente (no el taller).
+ */
+export function reprogramacionesDelCliente(citas: { estado: string; delCliente: boolean }[]) {
+  return citas.filter((c, i) => c.estado === 'Reprogramada' && citas[i + 1]?.delCliente).length;
+}
+
+/** «2 horas», «90 minutos», «1 hora»: para los mensajes al cliente. */
+export function textoAnticipacion(minutos: number) {
+  if (minutos % 60 === 0 && minutos >= 60) return minutos === 60 ? '1 hora' : `${minutos / 60} horas`;
+  return `${minutos} minutos`;
+}
+
 export interface Bloqueo { fecha: string; horaInicio: string | null; horaFin: string | null }
 
 /** Días sin atención: domingos, feriados y bloqueos de todo el día. */

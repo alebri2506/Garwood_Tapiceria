@@ -7,7 +7,8 @@ import type { AlmacenArchivos, ArchivoSubido } from '../../../shared/infrastruct
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { SERVICIOS } from '../domain/solicitud.js';
-import { citaDto } from './citas.js';
+import { citaDto, reglasCambioCliente } from './citas.js';
+import { reprogramacionesDelCliente } from '../domain/agenda.js';
 import { adjuntosDe, archivosPorMueble, guardarGrupos } from './registrarSolicitud.js';
 
 const error = (m: string, status = 400) => new ReglaNegocioError(m, status);
@@ -25,7 +26,7 @@ export const incluirSolicitud = {
       adjuntos: { orderBy: { id: 'asc' } },
     },
   },
-  citas: { orderBy: { fechaRegistro: 'asc' }, include: { direccion: true } },
+  citas: { orderBy: { fechaRegistro: 'asc' }, include: { direccion: true, registrador: { select: { clienteId: true } } } },
 } satisfies Prisma.SolicitudInclude;
 
 export type SolicitudCompleta = Prisma.SolicitudGetPayload<{ include: typeof incluirSolicitud }>;
@@ -36,6 +37,13 @@ const nombreServicio = (codigo: string) => SERVICIOS.find((s) => s.codigo === co
 export async function solicitudDto(s: SolicitudCompleta, almacen: AlmacenArchivos) {
   const citaActual = [...s.citas].reverse().find((c) => c.estado !== 'Reprogramada') ?? null;
   const inasistencias = s.citas.filter((c) => c.estado === 'No asistió').length;
+  // Decisión BB.6/BB.7: cuántas veces reprogramó el cliente su cita en el local y hasta cuándo puede cambiarla.
+  let cambiosCliente = null;
+  if (citaActual?.tipo === 'local') {
+    const { maximo, anticipacion } = await reglasCambioCliente();
+    const usadas = reprogramacionesDelCliente(s.citas.map((c) => ({ estado: c.estado, delCliente: c.registrador.clienteId === s.clienteId })));
+    cambiosCliente = { usadas, maximo, anticipacionMin: anticipacion, hasta: new Date(citaActual.fechaHora.getTime() - anticipacion * 60_000).toISOString() };
+  }
   return {
     codigo: s.codigo!,
     estado: s.estado,
@@ -55,6 +63,7 @@ export async function solicitudDto(s: SolicitudCompleta, almacen: AlmacenArchivo
     fechaDescarte: s.fechaDescarte,
     cita: citaActual ? { ...citaDto(citaActual), direccion: citaActual.direccion?.direccion ?? null } : null,
     inasistencias,
+    cambiosCliente,
     muebles: await Promise.all(s.muebles.map(async (m) => ({
       orden: m.orden,
       tipo: m.tipoMueble.nombre,

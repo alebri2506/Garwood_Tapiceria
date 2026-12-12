@@ -122,7 +122,10 @@ async function telefonoOcupado(telefono: string, salvoId?: number) {
   return prisma.cliente.findFirst({ where: { telefono: { endsWith: digitos(telefono) }, ...(salvoId ? { id: { not: salvoId } } : {}) } });
 }
 
-export interface ClienteAdminNuevo { nombres: string; apellidos: string; telefono: string; email?: string; direccion?: string; canal: 'telefono' | 'local' }
+export interface ClienteAdminNuevo {
+  tipoPersona: 'persona' | 'empresa'; nombres: string; apellidos: string; razonSocial?: string; documento?: string;
+  telefono: string; email?: string; direccion: string; latitud?: number; longitud?: number;
+}
 
 /**
  * H01 por el Administrador (alguien llama o viene al taller). Mismo registro que A3: con correo se le crea la cuenta y le
@@ -133,10 +136,17 @@ export async function registrarClienteAdmin(e: ClienteAdminNuevo, usuarioId: num
   if (otro) throw new ReglaNegocioError(`Ya existe: ${nombreDe(otro)}. Ese teléfono ya es de un cliente.`, 409, { telefono: 'Ese teléfono ya es de un cliente.' });
   try {
     const { cliente, invitacion } = await prisma.$transaction(async (tx) => {
-      const r = await registrarClienteNuevo(tx, { tipoPersona: 'persona', nombres: e.nombres, apellidos: e.apellidos, telefono: e.telefono, email: e.email }, e.canal, usuarioId, ip);
-      if (e.direccion) {
-        await tx.direccion.create({ data: { clienteId: r.cliente.id, etiqueta: 'Principal', direccion: e.direccion, ciudad: ciudadDe(e.direccion), esPrincipal: true, guardada: true } });
-      }
+      const r = await registrarClienteNuevo(tx, {
+        tipoPersona: e.tipoPersona, nombres: e.nombres, apellidos: e.apellidos, razonSocial: e.razonSocial, documento: e.documento,
+        telefono: e.telefono, email: e.email,
+      }, 'local', usuarioId, ip); // Decisiones BD: sin «¿Cómo nos contactó?»; queda «se registró en el taller».
+      const conPunto = e.latitud != null && e.longitud != null;
+      await tx.direccion.create({
+        data: {
+          clienteId: r.cliente.id, etiqueta: 'Principal', direccion: e.direccion, ciudad: ciudadDe(e.direccion), esPrincipal: true, guardada: true,
+          latitud: conPunto ? e.latitud : null, longitud: conPunto ? e.longitud : null,
+        },
+      });
       return r;
     });
     if (invitacion) {
@@ -151,6 +161,9 @@ export async function registrarClienteAdmin(e: ClienteAdminNuevo, usuarioId: num
     }
     return expedienteCliente(cliente.id);
   } catch (err) {
+    if (err instanceof ReglaNegocioError && err.message.includes('EIN')) {
+      throw new ReglaNegocioError('Ya existe un cliente con ese EIN.', 409, { documento: 'Ese EIN ya es de un cliente.' });
+    }
     if (esDuplicado(err)) throw new ReglaNegocioError('Ya existe un cliente con ese correo.', 409, { email: 'Ese correo ya es de un cliente.' });
     if (err instanceof ReglaNegocioError && err.message.includes('correo')) {
       throw new ReglaNegocioError('Ya existe un cliente con ese correo.', 409, { email: 'Ese correo ya es de un cliente.' });

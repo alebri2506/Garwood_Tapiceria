@@ -6,7 +6,7 @@ import { avisoAlCliente, avisosAlTaller, enviarCorreos, guardarAvisos, type Avis
 import type { Correo } from '../../../shared/infrastructure/correo.js';
 import { ReglaNegocioError } from '../../../shared/domain/errores.js';
 import { hoyNegocio, leerFecha } from '../domain/calendario.js';
-import { diaCerrado, enNY, instanteNY, leerRango, minutosDe, sumarDias, sumarMinutos, turnoBloqueado, turnosDe, type Bloqueo } from '../domain/agenda.js';
+import { diaCerrado, enNY, estadoTurnoCliente, instanteNY, reprogramacionesDelCliente, leerRango, minutosDe, sumarDias, sumarMinutos, textoAnticipacion, turnoBloqueado, turnosDe, type Bloqueo } from '../domain/agenda.js';
 import type { NombreRol } from '../../seguridad/application/tokens.js';
 import type { DireccionEntrada } from '../http/solicitud.schemas.js';
 import { idDireccion, revisarDireccion } from './direcciones.js';
@@ -45,6 +45,24 @@ export async function reglasAgenda(db: Db = prisma) {
 }
 
 const textoFranja = (rango: string) => rango.replace('-', '–');
+
+/**
+ * Decisión BB: el cliente toma un turno en el local con `cita.anticipacion_min` minutos de anticipación; el
+ * Administrador (cliente que llama o llega al local) solo necesita que el turno no haya empezado.
+ */
+const anticipacionCita = async (paraCliente: boolean) => (paraCliente ? parametroNumero(prisma, 'cita.anticipacion_min') : 0);
+
+/** Decisión BB.6: cuántas veces puede el cliente reprogramar por su cuenta la cita en el local, y con qué anticipación. */
+export async function reglasCambioCliente() {
+  const [maximo, anticipacion] = await Promise.all([parametroNumero(prisma, 'cita.reprogramaciones_cliente'), anticipacionCita(true)]);
+  return { maximo, anticipacion };
+}
+
+/** Reprogramaciones que ya hizo el cliente en esta solicitud (no cuentan las que hizo el taller). */
+async function reprogramacionesUsadas(solicitudId: number, clienteId: number) {
+  const citas = await prisma.cita.findMany({ where: { solicitudId }, orderBy: { fechaRegistro: 'asc' }, select: { estado: true, registrador: { select: { clienteId: true } } } });
+  return reprogramacionesDelCliente(citas.map((c) => ({ estado: c.estado, delCliente: c.registrador.clienteId === clienteId })));
+}
 
 export async function bloqueosEntre(desde: string, hasta: string): Promise<(Bloqueo & { id: number; motivo: string; creadoPor: number | null })[]> {
   const filas = await prisma.agendaBloqueo.findMany({ where: { activo: true, fecha: { gte: leerFecha(desde)!, lte: leerFecha(hasta)! } }, orderBy: [{ fecha: 'asc' }, { horaInicio: 'asc' }] });
@@ -171,8 +189,8 @@ function motivoHoraVisita(fecha: string, hora: string, duracion: number, tramos:
 }
 
 /** CU-C04: días con turnos (local) u horas de visita (domicilio) libres entre `desde` y `desde + dias`. */
-export async function disponibilidad(tipo: TipoCita, desdePedido: string, diasPedidos: number) {
-  const r = await reglasAgenda();
+export async function disponibilidad(tipo: TipoCita, desdePedido: string, diasPedidos: number, opciones: { paraCliente?: boolean } = {}) {
+  const [r, anticipacion] = await Promise.all([reglasAgenda(), anticipacionCita(opciones.paraCliente ?? true)]);
   const hoy = hoyNegocio();
   // Las visitas a domicilio se piden desde el día siguiente.
   const primero = tipo === 'domicilio' ? sumarDias(hoy, 1) : hoy;
@@ -186,7 +204,8 @@ export async function disponibilidad(tipo: TipoCita, desdePedido: string, diasPe
     tipo === 'domicilio' ? tramosVisita(desde, hasta, r) : Promise.resolve(null),
   ]);
   const horas = horasVisita(r);
-  const ahora = enNY(new Date());
+  const momento = new Date();
+  const ahora = enNY(momento);
 
   const dias = [];
   for (let f = desde; f <= hasta; f = sumarDias(f, 1)) {
@@ -196,7 +215,7 @@ export async function disponibilidad(tipo: TipoCita, desdePedido: string, diasPe
         fecha: f, cerrado,
         turnos: r.turnos.map((hora) => ({
           hora,
-          libre: !cerrado && !turnoBloqueado(f, hora, bloqueos, r.duracion) && !porDia.get(f)?.has(hora) && !(f === ahora.fecha && hora <= ahora.hora),
+          libre: !cerrado && !turnoBloqueado(f, hora, bloqueos, r.duracion) && !porDia.get(f)?.has(hora) && estadoTurnoCliente(f, hora, momento, anticipacion) === 'a_tiempo',
         })),
       });
     } else {
@@ -223,7 +242,7 @@ export async function disponibilidad(tipo: TipoCita, desdePedido: string, diasPe
 export interface TurnoEntrada { fecha: string; hora?: string; franja?: Franja }
 
 /** Revisa que el turno pedido exista, esté libre y dentro del plazo; devuelve el instante y la duración. */
-export async function revisarTurno(tipo: TipoCita, t: TurnoEntrada, ignorarCitaId?: number) {
+export async function revisarTurno(tipo: TipoCita, t: TurnoEntrada, ignorarCitaId?: number, opciones: { paraCliente?: boolean } = {}) {
   const r = await reglasAgenda();
   const hoy = hoyNegocio();
   const d = leerFecha(t.fecha);
@@ -238,7 +257,10 @@ export async function revisarTurno(tipo: TipoCita, t: TurnoEntrada, ignorarCitaI
   if (tipo === 'local') {
     if (!t.hora || !r.turnos.includes(t.hora)) throw error('Elija uno de los turnos de la agenda.');
     if (turnoBloqueado(t.fecha, t.hora, bloqueos, r.duracion)) throw error('Ese turno no está disponible. Elija otro.');
-    if (t.fecha === ahora.fecha && t.hora <= ahora.hora) throw error('Ese turno ya pasó. Elija otro.');
+    const anticipacion = await anticipacionCita(opciones.paraCliente ?? true);
+    const estado = estadoTurnoCliente(t.fecha, t.hora, new Date(), anticipacion);
+    if (estado === 'pasado') throw error('Ese turno ya pasó. Elija otro.');
+    if (estado === 'muy_pronto') throw error(`Las citas en el local se piden con al menos ${textoAnticipacion(anticipacion)} de anticipación. Elija un turno más tarde.`);
     const ocupadas = (await turnosOcupados(t.fecha, t.fecha, r, ignorarCitaId)).get(t.fecha);
     if (ocupadas?.has(t.hora)) throw error('Ese turno se acaba de ocupar. Elija otro.', 409);
     return { fechaHora: instanteNY(t.fecha, t.hora), franja: null, duracion: r.duracion, texto: `${fechaLarga(t.fecha)}, ${t.hora}` };
@@ -294,7 +316,7 @@ export async function agendarCita(quien: Quien, e: AgendarEntrada, correo: Corre
   if (quien.rol !== 'Administrador' && inasistencias > maxInasistencias) {
     throw error('Ya usó su reprogramación por inasistencia: comuníquese con el taller.');
   }
-  const turno = await revisarTurno(e.tipo, e);
+  const turno = await revisarTurno(e.tipo, e, undefined, { paraCliente: quien.rol !== 'Administrador' });
 
   let avisos: Aviso[] = [];
   try {
@@ -332,11 +354,17 @@ async function citaPropia(quien: Quien, citaId: number) {
   if (!c) throw error('No encontramos esa cita.', 404);
   await solicitudDe(quien, c.solicitud.codigo!);
   if (c.estado !== 'Programada') throw error('Esta cita ya no está programada.');
-  // La cita en el local se cambia hasta antes del turno; la visita, hasta el día anterior.
-  const { fecha } = enNY(c.fechaHora);
-  const aTiempo = c.tipo === 'local' ? c.fechaHora.getTime() > Date.now() : fecha > hoyNegocio();
-  if (quien.rol !== 'Administrador' && !aTiempo) {
-    throw error(c.tipo === 'local' ? 'La cita ya empezó o pasó: comuníquese con el taller.' : 'La visita se cambia hasta el día anterior: comuníquese con el taller.');
+  if (quien.rol === 'Administrador') return c;
+  // El cliente cambia la cita en el local hasta `cita.anticipacion_min` antes del turno (decisión BB.7); la visita,
+  // hasta el día anterior.
+  const { fecha, hora } = enNY(c.fechaHora);
+  if (c.tipo === 'local') {
+    const anticipacion = await anticipacionCita(true);
+    const estado = estadoTurnoCliente(fecha, hora, new Date(), anticipacion);
+    if (estado === 'pasado') throw error('La cita ya empezó o pasó: comuníquese con el taller.');
+    if (estado === 'muy_pronto') throw error(`La cita se cambia o cancela hasta ${textoAnticipacion(anticipacion)} antes del turno: comuníquese con el taller.`);
+  } else if (fecha <= hoyNegocio()) {
+    throw error('La visita se cambia hasta el día anterior: comuníquese con el taller.');
   }
   return c;
 }
@@ -344,7 +372,14 @@ async function citaPropia(quien: Quien, citaId: number) {
 /** CU-C04 Reprogramar: la cita anterior queda "Reprogramada" y se crea la nueva (nada se borra). */
 export async function reprogramarCita(quien: Quien, citaId: number, t: TurnoEntrada, correo: Correo) {
   const anterior = await citaPropia(quien, citaId);
-  const turno = await revisarTurno(anterior.tipo as TipoCita, t, anterior.id);
+  if (quien.rol !== 'Administrador' && anterior.tipo === 'local') {
+    const { maximo } = await reglasCambioCliente();
+    if (await reprogramacionesUsadas(anterior.solicitudId, anterior.solicitud.clienteId) >= maximo) {
+      throw error(maximo === 0 ? 'Para cambiar su cita, comuníquese con el taller.'
+        : `Ya ${maximo === 1 ? 'usó su reprogramación' : `reprogramó su cita ${maximo} veces`}. Para otro cambio, comuníquese con el taller.`);
+    }
+  }
+  const turno = await revisarTurno(anterior.tipo as TipoCita, t, anterior.id, { paraCliente: quien.rol !== 'Administrador' });
   let avisos: Aviso[] = [];
   try {
     const nueva = await prisma.$transaction(async (tx) => {

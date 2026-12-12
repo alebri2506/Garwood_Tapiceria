@@ -20,7 +20,7 @@ const api = (metodo: 'get' | 'post' | 'patch', ruta: string, token = admin) => r
 let tel = 5550300;
 /** Un teléfono de EE. UU. que ninguna otra prueba usa. */
 const telefonoNuevo = () => `+1201${(tel++).toString()}`;
-const registrar = (extra: object = {}) => api('post', '/').send({ nombres: 'Pedro', apellidos: 'Ruiz', telefono: telefonoNuevo(), ...extra });
+const registrar = (extra: object = {}) => api('post', '/').send({ nombres: 'Pedro', apellidos: 'Ruiz', telefono: telefonoNuevo(), direccion: '31 Elm St, Westfield, NJ 07090', ...extra });
 
 beforeAll(async () => { admin = await login('admin'); });
 afterAll(() => prisma.$disconnect());
@@ -75,6 +75,64 @@ describe('H01 Registrar cliente (llamada o visita)', () => {
     const r = await api('post', '/').send({ nombres: '', apellidos: 'Ruiz', telefono: '9735550', email: 'malo' });
     expect(r.status).toBe(400);
     expect(Object.keys(r.body.errores)).toEqual(expect.arrayContaining(['nombres', 'telefono', 'email']));
+  });
+});
+
+describe('Decisiones BC · persona o empresa al registrar (como A3)', () => {
+  const ein = () => `${String(Date.now()).slice(-9, -7)}-${String(Date.now()).slice(-7)}`;
+
+  it('sin tipo sigue siendo persona; la persona pide apellido', async () => {
+    const r = await registrar();
+    expect(r.status).toBe(201);
+    expect(r.body.tipoPersona).toBe('persona');
+    const sinApellido = await registrar({ apellidos: '' });
+    expect(sinApellido.status).toBe(400);
+    expect(Object.keys(sinApellido.body.errores)).toContain('apellidos');
+  });
+
+  it('la empresa pide nombre legal, EIN y correo de trabajo; el apellido del contacto es opcional', async () => {
+    const r = await registrar({ tipoPersona: 'empresa', apellidos: '' });
+    expect(r.status).toBe(400);
+    expect(Object.keys(r.body.errores)).toEqual(expect.arrayContaining(['razonSocial', 'documento', 'email']));
+    expect(Object.keys(r.body.errores)).not.toContain('apellidos');
+    expect((await registrar({ tipoPersona: 'empresa', razonSocial: 'Hotel Uno LLC', documento: '123456789', email: `h${Date.now()}@hotel.test` })).body.errores).toHaveProperty('documento');
+  });
+
+  it('registra la empresa con su nombre legal y EIN, y no repite el EIN', async () => {
+    const documento = ein();
+    const r = await registrar({ tipoPersona: 'empresa', razonSocial: 'Maple Grove Offices LLC', documento, apellidos: '', email: `compras${Date.now()}@maple.test` });
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ tipoPersona: 'empresa', nombre: 'Maple Grove Offices LLC' });
+    expect(await prisma.cliente.findUniqueOrThrow({ where: { id: r.body.id } })).toMatchObject({ razonSocial: 'Maple Grove Offices LLC', documento });
+    const otra = await registrar({ tipoPersona: 'empresa', razonSocial: 'Otra LLC', documento, email: `otra${Date.now()}@otra.test` });
+    expect(otra.status).toBe(409);
+    expect(otra.body.errores).toHaveProperty('documento');
+  });
+
+  it('el tipo no se edita después', async () => {
+    const r = await registrar();
+    await api('patch', `/${r.body.id}`).send({ tipoPersona: 'empresa', nombres: 'Pedro José' });
+    expect((await prisma.cliente.findUniqueOrThrow({ where: { id: r.body.id } })).tipoPersona).toBe('persona');
+  });
+});
+
+describe('Decisiones BD · dirección obligatoria con su punto en el mapa', () => {
+  it('sin dirección no se registra (persona ni empresa)', async () => {
+    const persona = await registrar({ direccion: '' });
+    expect(persona.status).toBe(400);
+    expect(persona.body.errores).toHaveProperty('direccion');
+    const { direccion: _, ...sinDireccion } = { direccion: '', nombres: 'Ana', apellidos: 'Gil', telefono: telefonoNuevo() };
+    expect((await api('post', '/').send(sinDireccion)).body.errores).toHaveProperty('direccion');
+  });
+
+  it('guarda el punto elegido en el mapa y queda «se registró en el taller»', async () => {
+    const r = await registrar({ latitud: 40.6501, longitud: -74.3482 });
+    expect(r.status).toBe(201);
+    expect(r.body.canal).toBe('local');
+    const d = await prisma.direccion.findFirstOrThrow({ where: { clienteId: r.body.id } });
+    expect(Number(d.latitud)).toBeCloseTo(40.6501);
+    expect(Number(d.longitud)).toBeCloseTo(-74.3482);
+    expect(d.esPrincipal).toBe(true);
   });
 });
 

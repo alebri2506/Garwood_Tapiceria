@@ -5,6 +5,8 @@ import { Icon } from './Icon';
 export interface Parte { label: string; value: number }
 
 const dolares = (n: number) => `${n < 0 ? '−' : ''}$${Math.abs(Math.round(n)).toLocaleString('en-US')}`;
+/** Con centavos cuando los hay (impuesto y total con impuesto). */
+const exacto = (n: number) => `$${n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
 
 function Dona({ partes }: { partes: Parte[] }) {
   const total = partes.reduce((a, p) => a + p.value, 0) || 1;
@@ -33,6 +35,8 @@ interface Props {
   motivo: string;
   onMotivo(v: string): void;
   transporte: number;
+  /** Impuesto a las ventas que se suma aparte (decisiones BA). Sin él (o 0), no se muestra la línea. */
+  impuestoPct?: number;
   /**
    * Cotización con varios muebles: el panel muestra el precio de ESTE mueble y el total de toda la cotización; el
    * transporte va una sola vez en ese total (decisiones K), no en cada mueble.
@@ -43,7 +47,7 @@ interface Props {
 }
 
 /** Precio sugerido (calculado, no editable) y precio propuesto (editable, con motivo opcional): CU-C08, PricePanel del sistema GARWEB. */
-export function PricePanel({ desglose, propuesto, onPropuesto, motivo, onMotivo, transporte, varios, sugerencia, children }: Props) {
+export function PricePanel({ desglose, propuesto, onPropuesto, motivo, onMotivo, transporte, impuestoPct = 0, varios, sugerencia, children }: Props) {
   const id = useId();
   const sugerido = desglose.reduce((a, p) => a + p.value, 0);
   const dif = sugerido ? ((propuesto - sugerido) / sugerido) * 100 : 0;
@@ -82,19 +86,21 @@ export function PricePanel({ desglose, propuesto, onPropuesto, motivo, onMotivo,
         <label className="gw-field-label" htmlFor={`${id}-m`}>Motivo del cambio <span className="gw-optional">(opcional)</span></label>
         <input id={`${id}-m`} className="gw-input" value={motivo} placeholder="Ej.: retazo disponible" onChange={(e) => onMotivo(e.target.value)} />
       </div>
+      {/* Decisiones BA: el impuesto va sobre servicio + transporte. */}
       {varios ? (
         <>
           <dl className="gw-price-sum">
             <div><dt>Precio de {varios.mueble}</dt><dd>{dolares(propuesto)}</dd></div>
             <div className="gw-price-total"><dt>Total de la cotización</dt><dd>{dolares(varios.total)}</dd></div>
           </dl>
-          <p className="gw-price-nota">Incluye todos los muebles y el transporte ida y vuelta ({dolares(varios.transporte)}), que se cobra una sola vez.</p>
+          <p className="gw-price-nota">Incluye todos los muebles, el transporte ida y vuelta ({dolares(varios.transporte)}), que se cobra una sola vez{impuestoPct > 0 ? `, y el impuesto (${impuestoPct} %)` : ''}.</p>
         </>
       ) : (
         <dl className="gw-price-sum">
           <div><dt>Servicio</dt><dd>{dolares(propuesto)}</dd></div>
           <div><dt>Transporte ida y vuelta</dt><dd>{dolares(transporte)}</dd></div>
-          <div className="gw-price-total"><dt>Total para el cliente</dt><dd>{dolares(propuesto + transporte)}</dd></div>
+          {impuestoPct > 0 && <div><dt>Impuesto ({impuestoPct} %)</dt><dd>{exacto(Math.round((propuesto + transporte) * impuestoPct) / 100)}</dd></div>}
+          <div className="gw-price-total"><dt>Total para el cliente</dt><dd>{exacto(Math.round((propuesto + transporte) * (100 + impuestoPct)) / 100)}</dd></div>
         </dl>
       )}
       {sugerencia && <Alert tone="info" title="Sugerencia del sistema" compact>{sugerencia}</Alert>}

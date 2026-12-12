@@ -79,6 +79,8 @@ export interface SolicitudCliente {
   motivoDescarte: string | null;
   cita: CitaDto | null;
   inasistencias: number;
+  /** Cita en el local (decisiones BB.6/BB.7): reprogramaciones que hizo el cliente, cuántas puede y hasta cuándo cambiarla. */
+  cambiosCliente?: { usadas: number; maximo: number; anticipacionMin: number; hasta: string } | null;
   /** Su última cotización publicada (sin el borrador del taller ni el desglose de costos). */
   cotizacion?: CotizacionCliente | null;
   muebles: {
