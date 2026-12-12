@@ -101,7 +101,7 @@ export async function registrarSolicitud(e: SolicitudEntrada, archivos: ArchivoS
   if (cita && quien.canal === 'web' && !e.cita) throw error(e.tela === 'domicilio' ? 'Elija el día de la visita.' : 'Elija el día y la hora de su cita.');
   const tipoCita = tipoCitaDe(e.tela);
   // Diseño W3b del 13/11: el cliente elige el día y la hora de la visita (ocupa la agenda del administrador).
-  const turno = cita && e.cita ? await revisarTurno(tipoCita, e.cita) : null;
+  const turno = cita && e.cita ? await revisarTurno(tipoCita, e.cita, undefined, { paraCliente: quien.canal === 'web' }) : null;
   if (turno && tipoCita === 'domicilio') await revisarDireccion(e.cita!.direccion, clienteId);
 
   // Los archivos pasan a su lugar definitivo antes de la transacción; si algo falla, se borran.

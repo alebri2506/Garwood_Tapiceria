@@ -1,11 +1,11 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { crearApp } from '../src/app.js';
 import { prisma } from '../src/shared/infrastructure/prisma.js';
 import type { Correo, MensajeCorreo } from '../src/shared/infrastructure/correo.js';
 import type { AlmacenArchivos } from '../src/shared/infrastructure/archivos.js';
 import { hoyNegocio } from '../src/modules/comercial/domain/calendario.js';
-import { enNY, instanteNY, sumarDias, turnosDe } from '../src/modules/comercial/domain/agenda.js';
+import { enNY, estadoTurnoCliente, instanteNY, reprogramacionesDelCliente, sumarDias, textoAnticipacion, turnosDe } from '../src/modules/comercial/domain/agenda.js';
 import { unlink } from 'node:fs/promises';
 
 class CorreoEnMemoria implements Correo {
@@ -83,6 +83,117 @@ describe('CU-C03 agenda', () => {
     expect(r.body.desde).toBe(sumarDias(hoyNegocio(), 1));
     for (const d of r.body.dias) {
       if (new Date(`${d.fecha}T00:00:00Z`).getUTCDay() === 0) expect(d.cerrado).toBe(true);
+    }
+  });
+});
+
+describe('Decisiones BB · anticipación de la cita en el local', () => {
+  it('el turno vale si empieza al menos la anticipación después de ahora (hora de Nueva Jersey)', () => {
+    const ahora = instanteNY('2026-12-14', '10:59');
+    expect(estadoTurnoCliente('2026-12-14', '11:00', ahora, 120)).toBe('muy_pronto');
+    expect(estadoTurnoCliente('2026-12-14', '12:58', ahora, 120)).toBe('muy_pronto');
+    expect(estadoTurnoCliente('2026-12-14', '12:59', ahora, 120)).toBe('a_tiempo'); // justo en el límite
+    expect(estadoTurnoCliente('2026-12-14', '15:00', ahora, 120)).toBe('a_tiempo');
+    expect(estadoTurnoCliente('2026-12-14', '10:30', ahora, 120)).toBe('pasado');
+    expect(estadoTurnoCliente('2026-12-14', '10:59', ahora, 0)).toBe('pasado'); // el que ya empezó nunca vale
+    expect(estadoTurnoCliente('2026-12-14', '11:00', ahora, 0)).toBe('a_tiempo');
+    expect(estadoTurnoCliente('2026-12-15', '09:30', instanteNY('2026-12-14', '23:00'), 720)).toBe('muy_pronto'); // cruza la medianoche
+    expect(textoAnticipacion(120)).toBe('2 horas');
+    expect(textoAnticipacion(60)).toBe('1 hora');
+    expect(textoAnticipacion(90)).toBe('90 minutos');
+  });
+
+  it('el cliente no ve ni puede tomar un turno muy próximo; el Administrador sí puede agendarlo', async () => {
+    expect(await prisma.parametro.findUnique({ where: { clave: 'cita.anticipacion_min' } })).toMatchObject({ valor: '120' });
+    // Un día con 11:00 y 15:00 libres; se simula que son las 10:59 de ese día.
+    const r = await request(app).get(`/api/citas/disponibilidad?tipo=local&desde=${sumarDias(hoyNegocio(), 2)}&dias=30`).set(auth(admin));
+    const libre = (d: { turnos: { hora: string; libre: boolean }[] }, h: string) => d.turnos.some((t) => t.hora === h && t.libre);
+    const dia = r.body.dias.find((d: { turnos: { hora: string; libre: boolean }[] }) => libre(d, '11:00') && libre(d, '15:00'));
+    const a = await enEspera('local');
+    vi.useFakeTimers({ toFake: ['Date'], now: instanteNY(dia.fecha, '10:59') });
+    try {
+      // Con el reloj adelantado, las sesiones de antes ya vencieron: se vuelve a iniciar sesión.
+      const [cliente, admin] = [await login('laura.mendez@correo.com'), await login('admin')];
+      const turnos = async (token: string) => (await request(app).get(`/api/citas/disponibilidad?tipo=local&desde=${dia.fecha}&dias=1`).set(auth(token))).body.dias[0];
+      const delCliente = await turnos(cliente);
+      expect(libre(delCliente, '11:00')).toBe(false);
+      expect(libre(delCliente, '11:30')).toBe(false);
+      expect(libre(delCliente, '15:00')).toBe(true);
+      expect(libre(await turnos(admin), '11:00')).toBe(true);
+
+      const pronto = await request(app).post('/api/citas').set(auth(cliente)).send({ solicitud: a.body.codigo, tipo: 'local', fecha: dia.fecha, hora: '11:00' });
+      expect(pronto.status).toBe(400);
+      expect(pronto.body.mensaje).toMatch(/al menos 2 horas de anticipación/);
+
+      const delAdmin = await request(app).post('/api/citas').set(auth(admin)).send({ solicitud: a.body.codigo, tipo: 'local', fecha: dia.fecha, hora: '11:00' });
+      expect(delAdmin.status).toBe(201);
+      await request(app).post(`/api/citas/${delAdmin.body.id}/cancelar`).set(auth(admin));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Decisiones BB.6/BB.7 · el cliente reprograma una vez y hasta 2 horas antes', () => {
+  it('cuenta solo las reprogramaciones que registró el cliente', () => {
+    const c = (estado: string, delCliente: boolean) => ({ estado, delCliente });
+    expect(reprogramacionesDelCliente([c('Programada', true)])).toBe(0);
+    expect(reprogramacionesDelCliente([c('Reprogramada', true), c('Programada', true)])).toBe(1);
+    expect(reprogramacionesDelCliente([c('Reprogramada', true), c('Programada', false)])).toBe(0); // la movió el taller
+    expect(reprogramacionesDelCliente([c('Reprogramada', false), c('Reprogramada', true), c('Programada', true)])).toBe(2);
+    expect(reprogramacionesDelCliente([c('No asistió', true), c('Programada', true)])).toBe(0); // eso es por inasistencia
+  });
+
+  it('una vez por su cuenta; después solo el taller la mueve, y lo que mueve el taller no cuenta', async () => {
+    expect(await prisma.parametro.findUnique({ where: { clave: 'cita.reprogramaciones_cliente' } })).toMatchObject({ valor: '1' });
+    const a = await enEspera('local');
+    const c1 = await request(app).post('/api/citas').set(auth(cliente)).send({ solicitud: a.body.codigo, tipo: 'local', ...(await primerLibre('local')) });
+    expect(c1.status).toBe(201);
+    const detalle = async (codigo: string) => (await request(app).get(`/api/solicitudes/${codigo}`).set(auth(cliente))).body;
+    expect((await detalle(a.body.codigo)).cambiosCliente).toMatchObject({ usadas: 0, maximo: 1, anticipacionMin: 120 });
+
+    const r1 = await request(app).post(`/api/citas/${c1.body.id}/reprogramar`).set(auth(cliente)).send(await primerLibre('local'));
+    expect(r1.status).toBe(200);
+    expect((await detalle(a.body.codigo)).cambiosCliente).toMatchObject({ usadas: 1, maximo: 1 });
+    const r2 = await request(app).post(`/api/citas/${r1.body.id}/reprogramar`).set(auth(cliente)).send(await primerLibre('local'));
+    expect(r2.status).toBe(400);
+    expect(r2.body.mensaje).toMatch(/Ya usó su reprogramación/);
+    const delTaller = await request(app).post(`/api/citas/${r1.body.id}/reprogramar`).set(auth(admin)).send(await primerLibre('local'));
+    expect(delTaller.status).toBe(200);
+    await request(app).post(`/api/citas/${delTaller.body.id}/cancelar`).set(auth(admin));
+
+    // Si la movió el taller, el cliente conserva su reprogramación.
+    const b = await enEspera('local');
+    const c2 = await request(app).post('/api/citas').set(auth(cliente)).send({ solicitud: b.body.codigo, tipo: 'local', ...(await primerLibre('local')) });
+    const movida = await request(app).post(`/api/citas/${c2.body.id}/reprogramar`).set(auth(admin)).send(await primerLibre('local'));
+    expect((await detalle(b.body.codigo)).cambiosCliente.usadas).toBe(0);
+    const propia = await request(app).post(`/api/citas/${movida.body.id}/reprogramar`).set(auth(cliente)).send(await primerLibre('local'));
+    expect(propia.status).toBe(200);
+    await request(app).post(`/api/citas/${propia.body.id}/cancelar`).set(auth(cliente));
+  });
+
+  it('a menos de 2 horas del turno el cliente ya no reprograma ni cancela; el taller sí', async () => {
+    const r = await request(app).get(`/api/citas/disponibilidad?tipo=local&desde=${sumarDias(hoyNegocio(), 2)}&dias=30`).set(auth(admin));
+    const libre = (d: { turnos: { hora: string; libre: boolean }[] }, h: string) => d.turnos.some((t) => t.hora === h && t.libre);
+    const dia = r.body.dias.find((d: { turnos: { hora: string; libre: boolean }[] }) => ['11:30', '15:00', '15:30'].every((h) => libre(d, h)));
+    const a = await enEspera('local');
+    const cita = await request(app).post('/api/citas').set(auth(admin)).send({ solicitud: a.body.codigo, tipo: 'local', fecha: dia.fecha, hora: '11:30' });
+    expect(cita.status).toBe(201);
+    vi.useFakeTimers({ toFake: ['Date'], now: instanteNY(dia.fecha, '10:59') });
+    try {
+      const [cliente, admin] = [await login('laura.mendez@correo.com'), await login('admin')];
+      const d = (await request(app).get(`/api/solicitudes/${a.body.codigo}`).set(auth(cliente))).body;
+      expect(d.cambiosCliente.hasta).toBe(instanteNY(dia.fecha, '09:30').toISOString());
+      const rep = await request(app).post(`/api/citas/${cita.body.id}/reprogramar`).set(auth(cliente)).send({ fecha: dia.fecha, hora: '15:00' });
+      expect(rep.status).toBe(400);
+      expect(rep.body.mensaje).toMatch(/hasta 2 horas antes del turno/);
+      expect((await request(app).post(`/api/citas/${cita.body.id}/cancelar`).set(auth(cliente))).status).toBe(400);
+      const delTaller = await request(app).post(`/api/citas/${cita.body.id}/reprogramar`).set(auth(admin)).send({ fecha: dia.fecha, hora: '15:30' });
+      expect(delTaller.status).toBe(200);
+      // A las 10:59 faltan más de 2 horas para las 15:30: el cliente sí puede cancelarla.
+      expect((await request(app).post(`/api/citas/${delTaller.body.id}/cancelar`).set(auth(cliente))).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

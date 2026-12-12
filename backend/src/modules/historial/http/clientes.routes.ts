@@ -6,6 +6,7 @@ import type { Correo } from '../../../shared/infrastructure/correo.js';
 import {
   desactivarCliente, editarClienteAdmin, expedienteCliente, listaClientes, reactivarCliente, registrarClienteAdmin,
 } from '../application/clientesAdmin.js';
+import { revisarTipoCliente } from '../../comercial/http/comercial.schemas.js';
 
 /** Express 5 no admite expresiones en la ruta: el id se revisa aquí. */
 const idDe = (v: unknown) => {
@@ -17,14 +18,20 @@ const idDe = (v: unknown) => {
 const telefono = z.string().regex(/^\+1\d{10}$/, 'Código de área + 7 dígitos (EE. UU.)');
 const nombre = (que: string) => z.string({ required_error: `Ingrese ${que}` }).trim().min(1, `Ingrese ${que}`).max(80, 'Es muy largo');
 
+// Decisiones BC: el tipo (persona o empresa) se elige solo aquí, al registrar; después no se edita.
 const nuevoSchema = z.object({
+  tipoPersona: z.enum(['persona', 'empresa']).default('persona'),
   nombres: nombre('los nombres'),
-  apellidos: nombre('los apellidos'),
+  apellidos: z.string().trim().max(80, 'Es muy largo').default(''),
+  razonSocial: z.string().trim().max(160, 'Es muy largo').optional().transform((v) => v || undefined),
+  documento: z.string().trim().optional().transform((v) => v || undefined),
   telefono,
   email: z.string().trim().toLowerCase().max(160).email('Revise el correo').optional().or(z.literal('').transform(() => undefined)),
-  direccion: z.string().trim().max(200, 'La dirección es muy larga').optional().transform((v) => v || undefined),
-  canal: z.enum(['telefono', 'local']).default('telefono'),
-});
+  // Decisiones BD: la dirección es obligatoria y puede llevar el punto elegido en el mapa.
+  direccion: z.string({ required_error: 'Ingrese la dirección' }).trim().min(5, 'Ingrese la dirección').max(200, 'La dirección es muy larga'),
+  latitud: z.number().min(-90).max(90).optional(),
+  longitud: z.number().min(-180).max(180).optional(),
+}).superRefine(revisarTipoCliente);
 
 const editarSchema = z.object({
   nombres: nombre('los nombres').optional(),

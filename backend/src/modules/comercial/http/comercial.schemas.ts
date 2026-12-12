@@ -39,13 +39,22 @@ const clienteNuevoSchema = z
     telefono,
     email: z.string().trim().max(160).email('El correo no es válido').optional().or(z.literal('').transform(() => undefined)),
   })
-  .superRefine((c, ctx) => {
-    if (c.tipoPersona === 'persona' && !c.apellidos) ctx.addIssue({ code: 'custom', path: ['apellidos'], message: 'Falta el apellido' });
-    if (c.tipoPersona !== 'empresa') return;
-    if (!c.razonSocial) ctx.addIssue({ code: 'custom', path: ['razonSocial'], message: 'Falta el nombre legal de la empresa' });
-    if (!c.documento || !/^\d{2}-\d{7}$/.test(c.documento)) ctx.addIssue({ code: 'custom', path: ['documento'], message: 'El EIN tiene 9 dígitos: 12-3456789' });
-    if (!c.email) ctx.addIssue({ code: 'custom', path: ['email'], message: 'Falta el correo de trabajo' });
-  });
+  .superRefine(revisarTipoCliente);
+
+/**
+ * CU-H01: lo que pide cada tipo de cliente, igual en A3 y en A17 (decisiones BC). Persona: apellido. Empresa: nombre
+ * legal, EIN y correo de trabajo; el apellido del contacto es opcional.
+ */
+export function revisarTipoCliente(
+  c: { tipoPersona: 'persona' | 'empresa'; apellidos: string; razonSocial?: string; documento?: string; email?: string },
+  ctx: z.RefinementCtx,
+) {
+  if (c.tipoPersona === 'persona' && !c.apellidos) ctx.addIssue({ code: 'custom', path: ['apellidos'], message: 'Falta el apellido' });
+  if (c.tipoPersona !== 'empresa') return;
+  if (!c.razonSocial) ctx.addIssue({ code: 'custom', path: ['razonSocial'], message: 'Falta el nombre legal de la empresa' });
+  if (!c.documento || !/^\d{2}-\d{7}$/.test(c.documento)) ctx.addIssue({ code: 'custom', path: ['documento'], message: 'El EIN tiene 9 dígitos: 12-3456789' });
+  if (!c.email) ctx.addIssue({ code: 'custom', path: ['email'], message: 'Falta el correo de trabajo' });
+}
 
 export const solicitudAdminSchema = z.object({
   cliente: z.union([z.object({ id: z.number().int().positive() }), z.object({ nuevo: clienteNuevoSchema })], { errorMap: () => ({ message: 'Elija un cliente o registre uno nuevo' }) }),
