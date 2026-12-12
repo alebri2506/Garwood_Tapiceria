@@ -14,7 +14,7 @@ import { hoyNegocio, leerFecha } from '../domain/calendario.js';
 import { sumarDias } from '../domain/agenda.js';
 import { SERVICIOS } from '../domain/solicitud.js';
 import {
-  adelantoSugeridoPct, cargaDe, codigoCotizacion, costearMueble, dinero, montoDePct, revisarAdelanto, transporteDe,
+  adelantoSugeridoPct, cargaDe, impuestoDe, codigoCotizacion, costearMueble, dinero, montoDePct, revisarAdelanto, transporteDe,
   type TamanoCarga,
 } from '../domain/cotizacion.js';
 
@@ -75,18 +75,19 @@ type CotizacionCompleta = Prisma.CotizacionGetPayload<{ include: typeof incluirC
 /** RG-04: todo lo que usa el cálculo sale de Parámetros. */
 async function parametrosCotizacion(db: Db = prisma) {
   const n = (clave: string) => parametroNumero(db, clave);
-  const [tarifaHora, costosFijos, margenPct, porMilla, chica, mediana, grande, sinHistorial, conHistorial, vigenciaDias, taller, maxAdelanto] = await Promise.all([
+  const [tarifaHora, costosFijos, margenPct, porMilla, chica, mediana, grande, sinHistorial, conHistorial, vigenciaDias, taller, maxAdelanto, impuestoPct] = await Promise.all([
     n('tarifa.hora_persona'), n('tarifa.costos_fijos_pedido'), n('cotizacion.margen_pct'), n('transporte.por_milla'),
     n('transporte.carga_chica'), n('transporte.carga_mediana'), n('transporte.carga_grande'),
     n('pago.adelanto_sin_historial_pct'), n('pago.adelanto_con_historial_pct'), n('cotizacion.vigencia_dias'),
     parametroTexto(db, 'taller.direccion'),
     db.parametro.findUnique({ where: { clave: 'pago.adelanto_sin_historial_pct' } }),
+    n('impuesto.venta_pct'),
   ]);
   return {
     costos: { tarifaHora, costosFijos, margenPct },
     porMilla, tarifasCarga: { chica, mediana, grande } as Record<TamanoCarga, number>,
     adelanto: { sinHistorial, conHistorial, maxPct: maxAdelanto?.maximo != null ? Number(maxAdelanto.maximo) : 50 },
-    vigenciaDias, taller,
+    vigenciaDias, taller, impuestoPct,
   };
 }
 type ParametrosCot = Awaited<ReturnType<typeof parametrosCotizacion>>;
@@ -278,7 +279,7 @@ export async function armarCotizacion(codigoSolicitud: string, almacen: AlmacenA
       codigo: cot?.codigo ?? null, estado: cot?.estado ?? 'Borrador', editable,
       vigenciaHasta: cot?.vigenciaHasta?.toISOString().slice(0, 10) ?? null,
       fechaModificacion: cot?.fechaModificacion ?? null, editadoPor: cot ? (cot.publicador ?? cot.creador).nombre ?? (cot.publicador ?? cot.creador).nombreUsuario : null,
-      fechaPublicacion: cot?.fechaPublicacion ?? null, total: cot ? num(cot.total) : null,
+      fechaPublicacion: cot?.fechaPublicacion ?? null, total: cot ? num(cot.total) : null, impuesto: cot ? num(cot.impuesto) : null,
     },
     cliente: {
       nombre: nombreCliente(s.cliente), ciudad: s.direccion?.ciudad ?? null, pedidosCerrados: cerrados,
@@ -288,6 +289,8 @@ export async function armarCotizacion(codigoSolicitud: string, almacen: AlmacenA
     transporte: await transporteDeSolicitud(s, p,  rutas, cot ? { millas: cot.millas == null ? null : num(cot.millas), manual: cot.transporteManual, monto: num(cot.transporte), motivo: cot.motivoTransporte } : undefined, editable),
     condiciones: {
       vigenciaDias: p.vigenciaDias, adelantoPct: pct, adelantoMaxPct: p.adelanto.maxPct,
+      // Publicada: el % con que se congeló; en borrador, el de Parámetros hoy (decisiones BA).
+      impuestoPct: cot && !editable ? num(cot.impuestoPct) : p.impuestoPct,
       adelanto: cot?.adelantoModificado ? num(cot.adelanto) : null,
       razon: cerrados > 0 ? 'con pedidos cerrados' : 'sin pedidos cerrados',
     },
@@ -308,6 +311,7 @@ export interface Calculo {
     costeo: ReturnType<typeof costearMueble>;
   }[];
   transporte: number; millas: number | null; manual: boolean; motivoTransporte: string | null;
+  subtotal: number; impuestoPct: number; impuesto: number;
   total: number; adelanto: number; adelantoModificado: boolean; adelantoPct: number;
 }
 
@@ -394,7 +398,10 @@ export async function calcular(s: SolicitudCompleta, e: CotizacionEntrada, p: Pa
     errores['transporte'] = 'Falta definir el traslado (delivery o lo lleva el cliente).';
   }
 
-  const total = muebles.reduce((t, m) => t + m.entrada.propuesto, 0) + transporte;
+  // Decisiones BA: servicio + transporte, más el impuesto a las ventas (de Parámetros) sumado aparte.
+  const subtotal = muebles.reduce((t, m) => t + m.entrada.propuesto, 0) + transporte;
+  const impuesto = impuestoDe(subtotal, p.impuestoPct);
+  const total = Math.round((subtotal + impuesto) * 100) / 100;
   const adelantoPct = adelantoSugeridoPct(pedidosCerrados, p.adelanto);
   const adelanto = e.adelanto ?? montoDePct(total, adelantoPct);
   if (e.adelanto != null) {
@@ -405,7 +412,7 @@ export async function calcular(s: SolicitudCompleta, e: CotizacionEntrada, p: Pa
     const n = Object.keys(errores).length;
     throw error(n === 1 ? `${Object.values(errores)[0]} No se ${publicar ? 'publicó' : 'guardó'} la cotización.` : `Revise los ${n} puntos marcados. No se ${publicar ? 'publicó' : 'guardó'} la cotización.`, 400, errores);
   }
-  return { muebles, transporte, millas, manual, motivoTransporte, total, adelanto, adelantoModificado: e.adelanto != null, adelantoPct };
+  return { muebles, transporte, millas, manual, motivoTransporte, subtotal, impuestoPct: p.impuestoPct, impuesto, total, adelanto, adelantoModificado: e.adelanto != null, adelantoPct };
 }
 
 /**
@@ -416,7 +423,7 @@ export async function escribir(tx: Db, s: SolicitudCompleta, c: Calculo, e: Coti
   const datos = {
     estado: 'Borrador', millas: c.millas == null ? null : D(c.millas), transporte: D(c.transporte), transporteManual: c.manual, motivoTransporte: c.motivoTransporte,
     adelantoPctSugerido: D(c.adelantoPct), adelanto: D(c.adelanto), adelantoModificado: c.adelantoModificado,
-    observaciones: e.observaciones.trim() || null, total: D(c.total), fechaModificacion: new Date(),
+    observaciones: e.observaciones.trim() || null, impuestoPct: new Prisma.Decimal(c.impuestoPct), impuesto: D(c.impuesto), total: D(c.total), fechaModificacion: new Date(),
     borrador: publicar ? Prisma.DbNull : (e as unknown as Prisma.InputJsonValue),
   };
   let cot: { id: number; codigo: string };

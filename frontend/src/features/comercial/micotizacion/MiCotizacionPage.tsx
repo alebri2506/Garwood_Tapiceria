@@ -134,7 +134,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
 
   const abierta = c.estado === 'Pendiente de respuesta';
   const varios = c.muebles.length > 1;
-  const saldo = c.total - c.adelanto;
+  const saldo = Math.round((c.total - c.adelanto) * 100) / 100;
   const servicio = c.muebles.reduce((t, m) => t + m.precio, 0);
   const conTela = c.muebles.some((m) => m.telas.length);
   const delivery = c.traslado === 'delivery';
@@ -308,6 +308,7 @@ function Vista({ c, recargar, retorno }: { c: MiCotizacion; recargar(): void; re
               ? c.muebles.map((m, i) => <div key={i} className="w4-line"><span>{nombreMueble(m)}</span><b>{dolares(m.precio)}</b></div>)
               : <div className="w4-line"><span>Precio del servicio</span><b>{dolares(servicio)}</b></div>}
             {c.transporte > 0 && <div className="w4-line"><span>{varios ? 'Transporte · un solo viaje' : 'Transporte ida y vuelta'}</span><b>{dolares(c.transporte)}</b></div>}
+            {c.impuesto > 0 && <div className="w4-line"><span>Impuesto ({c.impuestoPct} %)</span><b>{dolares(c.impuesto)}</b></div>}
             <hr className="stitch" />
             <div className="w4-big"><span>Total</span><b>{dolares(c.total)}</b></div>
           </section>

@@ -39,6 +39,9 @@ describe('Reglas de cada valor (sin base de datos)', () => {
     expect(validarValor({ tipo: 'monto', unidad: 'USD', minimo: 0, maximo: null }, '1.6')).toEqual({ valor: '1.60' });
     expect(validarValor({ tipo: 'monto', unidad: 'USD', minimo: 0, maximo: null }, '-1')).toEqual({ error: 'No puede ser menor que 0.' });
     expect(validarValor({ tipo: 'monto', unidad: 'USD', minimo: 0, maximo: null }, '1.555')).toHaveProperty('error');
+    // Decisiones BA: los porcentajes admiten 3 decimales (impuesto de NJ: 6.625 %).
+    expect(validarValor({ tipo: 'porcentaje', unidad: '%', minimo: 0, maximo: 20 }, '6.625')).toEqual({ valor: '6.625' });
+    expect(validarValor({ tipo: 'porcentaje', unidad: '%', minimo: 0, maximo: 20 }, '6.6255')).toEqual({ error: 'Escriba un número, con hasta 3 decimales.' });
   });
 
   it('acepta horarios con guion o raya y los guarda en el formato de la agenda', () => {

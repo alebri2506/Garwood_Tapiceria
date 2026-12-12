@@ -26,6 +26,11 @@ export function transporteDe(millas: number, porMilla: number, carga: number) {
 export function adelantoSugeridoPct(pedidosCerrados: number, pcts: { sinHistorial: number; conHistorial: number }) {
   return pedidosCerrados > 0 ? pcts.conHistorial : pcts.sinHistorial;
 }
+/**
+ * Impuesto a las ventas (decisiones BA): una sola vez, sobre servicio + transporte, redondeado al centavo. Se suma aparte
+ * al total; el adelanto y el saldo salen de ese total, así que los pagos en partes ya lo llevan incluido.
+ */
+export const impuestoDe = (subtotal: number, pct: number) => Math.round(subtotal * pct) / 100;
 export const montoDePct = (total: number, pct: number) => Math.round((total * pct) / 100);
 export function revisarAdelanto(monto: number, total: number, maxPct: number): string | null {
   const max = montoDePct(total, maxPct);

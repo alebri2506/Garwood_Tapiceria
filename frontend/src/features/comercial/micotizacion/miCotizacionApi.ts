@@ -29,6 +29,9 @@ export interface MiCotizacion {
   diasRestantes: number | null;
   muebles: MuebleCotizado[];
   transporte: number;
+  /** Impuesto a las ventas (decisiones BA); 0 en las cotizaciones de antes. */
+  impuestoPct: number;
+  impuesto: number;
   total: number;
   adelanto: number;
   adelantoPct: number;

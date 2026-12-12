@@ -88,7 +88,8 @@ export async function verMiCotizacion(usuarioId: number, codigo: string, almacen
     solicitud: s.codigo, codigo: cot.codigo, estado, nombre: s.cliente.nombres,
     publicada: cot.fechaPublicacion?.toISOString() ?? null, vigenciaHasta: vigencia,
     diasRestantes: vigencia && estado === 'Pendiente de respuesta' ? diasEntre(hoyNegocio(), vigencia) : null,
-    muebles, transporte: num(cot.transporte), total, adelanto,
+    // Decisiones BA: el impuesto se muestra aparte (las cotizaciones de antes tienen 0 y no muestran la línea).
+    muebles, transporte: num(cot.transporte), impuestoPct: num(cot.impuestoPct), impuesto: num(cot.impuesto), total, adelanto,
     adelantoPct: total > 0 ? Math.round((adelanto / total) * 100) : 0,
     traslado: s.traslado, direccion: s.direccion?.direccion ?? null,
     observaciones: (cot.observaciones ?? '').split('\n').map((x) => x.trim()).filter(Boolean),

@@ -1101,6 +1101,20 @@ Pedidos. No bloquea reclamos (el plazo se cuenta desde la entrega). Pendiente pa
 - Pendiente: agregar correo a un cliente que se registró sin él (hoy solo desde una solicitud nueva) y editar direcciones
   desde el expediente.
 
+## BA. Impuesto a las ventas en la cotización (12/12 · pedido del asesor · CU-C08)
+- El asesor pidió tener en cuenta los impuestos. Se cobra el **sales tax de New Jersey (6.625 %)**, guardado en
+  Parámetros (`impuesto.venta_pct`, grupo «Cotización y pagos», editable por el Administrador; RG-04).
+- **Sobre todo el total:** servicio (materiales y mano de obra) + transporte. **Se suma aparte:** servicio + transporte +
+  impuesto = total. Redondeado al centavo. **Sin clientes exentos** por ahora.
+- Se calcula **una sola vez, en la cotización**, y se congela con ella (`cotizacion.impuesto_pct` e `impuesto`). El
+  adelanto, los pagos en partes, el saldo y el cierre automático salen de ese total, así que ya lo llevan incluido.
+- **No se usa Stripe Tax:** solo vería los cobros con tarjeta (no el efectivo, el cheque ni el Zelle), calcularía el
+  impuesto en cada cobro (un pago en partes lo duplicaría), cobra una comisión aparte y NJ tiene una sola tasa.
+- Se muestra en el panel de precio de «Solicitudes y cotizaciones», en la cotización del cliente (W4) y en la ficha del
+  pedido. Las cotizaciones publicadas antes del 12/12 quedan como estaban (impuesto $0, sin línea).
+- Parámetros acepta hasta 3 decimales en los porcentajes (6.625).
+- Por confirmar con el dueño o su contador: si algún cliente es exento (por ejemplo, con certificado de reventa).
+
 ## AS. Usuarios y seguridad: sin «Dispositivo» (02/12 · decisión de Alejandro)
 Se quita el campo «Dispositivo» (Computadora / Celular / Tablet) de «Crear usuario», de la edición del usuario y de la
 tabla: no cambia nada en el sistema (cada rol ya abre su vista: el taller y el repartidor en la app del personal). La

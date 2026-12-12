@@ -909,6 +909,10 @@ model Cotizacion {
   // Lo que escribió el cliente al responder desde su cuenta (W4): una duda al aceptar o el detalle del rechazo.
   comentarioRespuesta String?            @map("comentario_respuesta") @db.VarChar(500)
   fechaRespuesta      DateTime?          @map("fecha_respuesta") @db.Timestamptz
+  // Impuesto a las ventas (decisiones BA): % de Parámetros al calcularla y el monto sobre servicio + transporte.
+  // total = servicio + transporte + impuesto. Las cotizaciones de antes quedan con 0.
+  impuestoPct         Decimal            @default(0) @map("impuesto_pct") @db.Decimal(6, 3)
+  impuesto            Decimal            @default(0) @db.Decimal(10, 2)
   total               Decimal            @default(0) @db.Decimal(10, 2)
   vigenciaHasta       DateTime?          @map("vigencia_hasta") @db.Date
   creadoPor           Int                @map("creado_por")

@@ -7,7 +7,7 @@ import { prisma } from '../src/shared/infrastructure/prisma.js';
 import { ConsolaCorreo } from '../src/shared/infrastructure/correo.js';
 import { rutasFijas, variantesDireccion } from '../src/shared/infrastructure/rutas.js';
 import {
-  adelantoSugeridoPct, cargaDe, costearMueble, revisarAdelanto, transporteDe,
+  adelantoSugeridoPct, cargaDe, costearMueble, impuestoDe, revisarAdelanto, transporteDe,
 } from '../src/modules/comercial/domain/cotizacion.js';
 import type { AlmacenArchivos } from '../src/shared/infrastructure/archivos.js';
 
@@ -84,6 +84,12 @@ describe('Reglas de la cotización (sin base de datos)', () => {
     expect(variantesDireccion('469 South Avenue E B, Westfield, NJ 07090')).toEqual(['469 South Avenue E B, Westfield, NJ 07090', '469 South Avenue E, Westfield, NJ 07090']);
     expect(variantesDireccion('12 Main St Apt 4B, Newark, NJ')).toEqual(['12 Main St Apt 4B, Newark, NJ', '12 Main St, Newark, NJ']);
     expect(variantesDireccion('10 Park Ave N, Summit, NJ')).toEqual(['10 Park Ave N, Summit, NJ']);
+  });
+
+  it('impuesto a las ventas (decisiones BA): sobre servicio + transporte, al centavo', () => {
+    expect(impuestoDe(1335, 6.625)).toBe(88.44);
+    expect(impuestoDe(1601, 6.625)).toBe(106.07);
+    expect(impuestoDe(1000, 0)).toBe(0);
   });
 
   it('adelanto: 40 % sin pedidos cerrados, 0 % con historial; nunca más del máximo', () => {
@@ -173,9 +179,9 @@ describe('A4 · Armar cotización', () => {
     expect(sinRevisar.body.errores).toHaveProperty('muebles.1.revisado');
     const sinYardas = await api('post', `/armar/${s.codigo}/publicar`).send(entradaDe(a, { yardas: 0 }));
     expect(sinYardas.body.errores).toHaveProperty(['muebles.0.telas.0.yardas']);
-    // Total = 500 + 500 + 105 = 1105 → máximo 50 % = $553.
+    // Total = 500 + 500 + 105 = 1105 + impuesto 6.625 % ($73.21) = $1,178.21 → máximo 50 % = $589.
     const alto = await api('post', `/armar/${s.codigo}/publicar`).send(entradaDe(a, { adelanto: 600 }));
-    expect(alto.body.errores.adelanto).toMatch(/50 %.*\$553/);
+    expect(alto.body.errores.adelanto).toMatch(/50 %.*\$589/);
     expect((await prisma.solicitud.findUniqueOrThrow({ where: { id: s.id } })).estado).toBe('Nueva');
   });
 
@@ -184,9 +190,11 @@ describe('A4 · Armar cotización', () => {
     const a = (await api('get', `/armar/${s.codigo}`)).body;
     const r = await api('post', `/armar/${s.codigo}/publicar`).send(entradaDe(a, { propuestos: [1050, 180], adelanto: 500 }));
     expect(r.status).toBe(200);
-    expect(r.body).toMatchObject({ total: 1050 + 180 + 105 });
+    // Decisiones BA: servicio + transporte ($1,335) más el impuesto de Parámetros (6.625 % = $88.44), sumado aparte.
+    expect(r.body).toMatchObject({ total: 1423.44 });
     const cot = await prisma.cotizacion.findUniqueOrThrow({ where: { codigo: r.body.codigo }, include: { muebles: { include: { telas: true, actividades: true } } } });
     expect(cot).toMatchObject({ estado: 'Pendiente de respuesta', borrador: null, adelantoModificado: true });
+    expect([Number(cot.impuestoPct), Number(cot.impuesto), Number(cot.total)]).toEqual([6.625, 88.44, 1423.44]);
     expect(Number(cot.adelanto)).toBe(500);
     expect(cot.vigenciaHasta).not.toBeNull();
     expect(cot.muebles).toHaveLength(2);
